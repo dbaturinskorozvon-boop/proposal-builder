@@ -119,7 +119,7 @@ function getDefaultAdminData() {
             {
                 id: "b1",
                 icon: "🎁",
-                title: "Подключение транка бесплатно",
+                title: "Подключение АТС бесплатно",
                 description: "При пополнении счёта от 50 000 ₽. Экономия 10 000 ₽!",
                 directions: ["kor2"]
             },
