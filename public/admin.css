@@ -129,6 +129,17 @@ body {
     display: none;
 }
 
+/* «пароль изменён, войдитесь новым» — то же место, что и ошибка, но без тревожной обводки */
+.login-note {
+    margin-top: 16px;
+    padding: 12px;
+    background: #F0FDF4;
+    border-radius: 8px;
+    color: var(--success);
+    font-size: 13px;
+    text-align: center;
+}
+
 .admin-layout {
     display: flex;
     height: 100dvh;

@@ -67,8 +67,16 @@ for (const path of ["/proposals.json", "/.git/config", "/package.json", "/src/da
 console.log("--- суперадмин: каждый раздел по своему адресу ---");
 const initial = initialPassword("admin@skorozvon.ru");
 check("вход", (await login("admin@skorozvon.ru", initial)) === 200);
+
+// выданный пароль ещё не заменён своим: сервер не отдаёт разделы, он отдаёт страницу смены
+page = await call("GET", "/admin/managers");
+check("выданный пароль: вместо раздела — страница смены", page.body.includes("changePasswordForm") && !page.body.includes('id="adminLayout"'));
+check("выданный пароль: на любом адресе та же страница", (await call("GET", "/admin")).body.includes("changePasswordForm"));
+
 await call("POST", "/api/password", { current: initial, next: "Super-Test-2026" });
 jar.clear();
+page = await call("GET", "/admin?changed=1&email=admin@skorozvon.ru");
+check("смена закрыла вход и вернула на вход с подсказкой", page.body.includes("Пароль изменён") && page.body.includes('value="admin@skorozvon.ru"'));
 check("вход после смены пароля", (await login("admin@skorozvon.ru", "Super-Test-2026")) === 200);
 
 const expect = {

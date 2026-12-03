@@ -23,7 +23,7 @@
                 <form id="loginForm" class="login-form">
                     <label>
                         <span>Email</span>
-                        <input type="email" id="loginEmail" placeholder="rop@skorozvon.ru" required>
+                        <input type="email" id="loginEmail" placeholder="rop@skorozvon.ru" value="{{email}}" required>
                     </label>
                     <label>
                         <span>Пароль</span>
@@ -32,6 +32,7 @@
                     <button type="submit" class="btn-primary">Войти</button>
                 </form>
                 <div class="login-hint">Для SSO свяжитесь с ИТ-отделом</div>
+                {{#if notice}}<div class="login-note">{{notice}}</div>{{/if}}
                 <div id="loginError" class="login-error"></div>
             </div>
         </div>

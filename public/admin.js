@@ -141,10 +141,12 @@ function on(id, event, handler) {
 }
 
 async function init() {
-    // экран входа — отдельная страница (views/login.html): здесь только форма,
-    // админного каркаса в ней нет
+    // экран входа и страница смены выданного пароля — отдельные страницы (views/login.hbs,
+    // views/change_password.hbs): админного каркаса в них нет, здесь только их формы
     if (!document.getElementById("adminLayout")) {
         on("loginForm", "submit", handleLogin);
+        on("changePasswordForm", "submit", handleChangePassword);
+        on("logoutBtn", "click", handleLogout);
         return;
     }
 
@@ -199,45 +201,32 @@ async function init() {
     if (currentUser) await showAdminLayout();
 }
 
-/** выданный пароль надо сменить до работы: модалка без кнопки «Отмена» */
-function showMustChangePassword() {
-    openModal("Смените пароль", `
-        <div class="admin-note"><p>Этот пароль выдали вам. Сначала введите его и придумайте свой — до этого админка ничего не показывает.</p></div>
-        <div class="form-group">
-            <label>Текущий пароль</label>
-            <input type="password" id="mustCurrentPassword" autocomplete="current-password">
-        </div>
-        <div class="form-group">
-            <label>Новый пароль</label>
-            <input type="password" id="mustNewPassword" autocomplete="new-password">
-            <small>Не короче 8 символов</small>
-        </div>
-        <div class="form-group">
-            <label>Повторите новый</label>
-            <input type="password" id="mustNewPasswordRepeat" autocomplete="new-password">
-        </div>
-    `, async () => {
-        const current = document.getElementById("mustCurrentPassword").value;
-        const next = document.getElementById("mustNewPassword").value;
-        const repeat = document.getElementById("mustNewPasswordRepeat").value;
-        const status = setPasswordStatus("passwordStatus", "");
-        if (next.length < 8) { alert("Новый пароль короче 8 символов"); return; }
-        if (next !== repeat) { alert("Новый пароль и повтор не совпадают"); return; }
-        try {
-            await changePassword(current, next);
-            closeModal();
-            // смена пароля закрывает открытые входы — входим заново новым
-            const email = currentUser.email;
-            currentUser = null;
-            showLoginScreen();
-            document.getElementById("loginEmail").value = email;
-            alert("Пароль изменён. Войдитесь новым паролем.");
-        } catch (e) {
-            alert(e.message);
-        }
-    });
-    document.getElementById("modalCancel").style.visibility = "hidden";
-    document.getElementById("modalClose").style.visibility = "hidden";
+/**
+ * Смена выданного пароля — отдельная страница, которую отдаёт сервер: пока пароль свой
+ * не поставили, он не показывает ни одного раздела (API на это отвечает 423). Здесь только
+ * длины да отправка: после смены сервер закрывает все входы, поэтому возвращаемся на вход.
+ */
+async function handleChangePassword(e) {
+    e.preventDefault();
+    const email = document.getElementById("changePasswordEmail").value;
+    const current = document.getElementById("currentPassword").value;
+    const next = document.getElementById("newPassword").value;
+    const repeat = document.getElementById("newPasswordRepeat").value;
+    const errorEl = document.getElementById("loginError");
+
+    if (next.length < 8) return showLoginError("Новый пароль короче 8 символов");
+    if (next !== repeat) return showLoginError("Новый пароль и повтор не совпадают");
+    try {
+        await changePassword(current, next);
+        window.location.href = `/admin?changed=1&email=${encodeURIComponent(email)}`;
+    } catch (err) {
+        showLoginError(err.message || "Не удалось сменить пароль");
+    }
+
+    function showLoginError(text) {
+        errorEl.textContent = text;
+        errorEl.style.display = "block";
+    }
 }
 
 function setPasswordStatus(id, text, ok) {
@@ -261,8 +250,8 @@ async function handleLogin(e) {
         errorEl.style.display = "none";
         document.getElementById("loginForm").reset();
         if (user.mustChangePassword) {
-            // пока выданный пароль не заменён, сервер отвечает 423 на всё, кроме /me и /password
-            showMustChangePassword();
+            // пока выданный пароль не заменён, сервер не отдаёт разделы: он отдаёт страницу смены
+            window.location.href = "/admin";
             return;
         }
         // вход открыл доступ к тому адресу, по которому человек пришёл: перечитываем страницу,
@@ -846,6 +835,13 @@ function actionLabel(title) {
 }
 
 function openModal(title, bodyHtml, onSave, options = {}) {
+    const overlay = document.getElementById("modalOverlay");
+    if (!overlay) {
+        // окно живёт в админном каркасе; на странице входа или смены пароля его нет,
+        // и падать из-за этого — значит оставить человека без объяснения (так и случилось раз)
+        console.warn("На этой странице нет окна:", title);
+        return false;
+    }
     document.getElementById("modalTitle").textContent = title;
     document.getElementById("modalBody").innerHTML = bodyHtml;
     document.getElementById("modalSave").textContent = options.okLabel || actionLabel(title);
@@ -855,10 +851,13 @@ function openModal(title, bodyHtml, onSave, options = {}) {
     document.getElementById("modalSave").onclick = () => {
         onSave();
     };
+    return true;
 }
 
 function closeModal() {
-    document.getElementById("modalOverlay").style.display = "none";
+    const overlay = document.getElementById("modalOverlay");
+    if (!overlay) return;
+    overlay.style.display = "none";
     // обязательная смена пароля прячет «Отмена» и крестик — вернуть для обычных окон
     document.getElementById("modalCancel").style.visibility = "";
     document.getElementById("modalClose").style.visibility = "";

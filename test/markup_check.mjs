@@ -39,7 +39,12 @@ const sectionTemplates = () => Object.fromEntries(
         .sort()
         .map(name => [name.replace(/\.hbs$/, ""), `${SECTIONS_DIR}${name}`]));
 
-const adminSources = [read("../views/partials/layout.hbs"), read("../views/login.hbs"), read("../views/error.hbs")]
+const adminSources = [
+    read("../views/partials/layout.hbs"),
+    read("../views/login.hbs"),
+    read("../views/change_password.hbs"),
+    read("../views/error.hbs"),
+]
     .concat(Object.values(sectionTemplates()).map(read));
 
 // — id из скрипта против разметки —

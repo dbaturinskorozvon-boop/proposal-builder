@@ -62,9 +62,21 @@ function assets(root: string) {
   return { cssVersion: stamp("admin.css"), jsVersion: stamp("admin.js") };
 }
 
-/** человек не вошёл: экрану входа нечего передавать, кроме версий ресурсов */
-export function loginModel(root: string): Record<string, unknown> {
-  return { ...assets(root) };
+/**
+ * Экран входа: делать нечего, кроме версий ресурсов. После смены пароля сервер закрывает все
+ * входы, поэтому сюда попадают с подсказкой (`?changed=1`) и с именем, чтобы не набирать его снова.
+ */
+export function loginModel(root: string, query: Record<string, string> = {}): Record<string, unknown> {
+  return {
+    ...assets(root),
+    email: String(query.email || ""),
+    notice: query.changed ? "Пароль изменён. Войдитесь новым паролем." : "",
+  };
+}
+
+/** выданный пароль ещё не заменён: вместо разделов отдаётся страница смены пароля */
+export function changePasswordModel(root: string, user: PageUser): Record<string, unknown> {
+  return { ...assets(root), email: user.email, fullName: user.fullName || user.email };
 }
 
 function directionsOf(catalog: Catalog): Direction[] {

@@ -4,7 +4,7 @@ import { AuthService } from "../auth/auth.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { PUBLIC_ROOT } from "../project-root";
 import { readSessionCookie } from "../auth/session-auth.guard";
-import { loginModel, notFoundModel, sectionModel } from "./page-model";
+import { changePasswordModel, loginModel, notFoundModel, sectionModel } from "./page-model";
 import { sendPublicFile } from "./static-files";
 import { ADMIN_SECTIONS, ADMIN_ROOT, sectionByPath, AdminSection } from "./sections";
 import { flatQuery } from "./query";
@@ -105,7 +105,13 @@ export class PagesController {
 
     if (!user) {
       // не вошёл: отдаём только экран входа — админной разметки в ответе нет
-      res.render("login", loginModel(this.assetsRoot));
+      res.render("login", loginModel(this.assetsRoot, flatQuery(query)));
+      return;
+    }
+
+    if (user.mustChangePassword) {
+      // выданный пароль пока свой не заменили: API на это отвечает 423, а страницей — форма смены
+      res.render("change_password", changePasswordModel(this.assetsRoot, user));
       return;
     }
 
