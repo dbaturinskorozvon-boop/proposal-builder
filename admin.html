@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Админка — Конструктор КП Скорозвон</title>
+    <!-- значок прямо в разметке: файла нет, и браузер не ходит за /favicon.ico (оттуда была 404 в консоли) -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E84A3C'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='18' font-weight='bold' fill='white' text-anchor='middle'%D0%A1%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,7 +14,7 @@
 </head>
 <body>
     <div class="app" id="app">
-        <div class="login-screen" id="loginScreen">
+        <div class="login-screen" id="loginScreen" style="display: none;">
             <div class="login-card">
                 <div class="login-logo">Скорозвон</div>
                 <h1>Админка конструктора КП</h1>
@@ -55,7 +57,7 @@
                     <a href="#" class="admin-nav-item" data-section="settings">Настройки</a>
                 </nav>
                 <div class="admin-sidebar-footer">
-                    <a href="/" class="btn-secondary btn-small">К конструктору</a>
+                    <a href="/" class="admin-back-link">К конструктору</a>
                     <button class="btn-secondary btn-small" id="logoutBtn">Выйти</button>
                 </div>
             </aside>
@@ -63,7 +65,7 @@
             <main class="admin-main">
                 <section class="admin-section active" id="dashboardSection">
                     <div class="admin-section-header">
-                        <h1>Обзор</h1>
+                        <h1 id="dashboardHeading">Обзор</h1>
                     </div>
                     <div class="dashboard-cards">
                         <div class="dashboard-card">
@@ -104,7 +106,7 @@
 
                 <section class="admin-section" id="managersSection">
                     <div class="admin-section-header">
-                        <h1>Менеджеры</h1>
+                        <h1 id="managersHeading">Менеджеры</h1>
                         <button class="btn-primary btn-small" id="addManagerBtn">+ Добавить менеджера</button>
                     </div>
                     <div class="admin-filter">
@@ -133,9 +135,11 @@
                     </div>
                 </section>
 
-                <section class="admin-section" id="specialOffersSection">
+                <!-- id блока = id раздела из api/src/pages/sections.ts + "Section": по нему админка
+                     понимает, какой раздел открыт по адресу /admin/special-offers -->
+                <section class="admin-section" id="special-offersSection">
                     <div class="admin-section-header">
-                        <h1>Спецпредложения</h1>
+                        <h1 id="offersHeading">Спецпредложения</h1>
                         <button class="btn-primary btn-small" id="addOfferBtn">+ Добавить спецпредложение</button>
                     </div>
                     <div class="admin-filter">
@@ -151,7 +155,7 @@
 
                 <section class="admin-section" id="bonusesSection">
                     <div class="admin-section-header">
-                        <h1>Бонусы</h1>
+                        <h1 id="bonusesHeading">Бонусы</h1>
                         <button class="btn-primary btn-small" id="addBonusBtn">+ Добавить бонус</button>
                     </div>
                     <div class="admin-filter">
@@ -303,7 +307,7 @@
 
                 <section class="admin-section" id="directionsSection">
                     <div class="admin-section-header">
-                        <h1>Направления</h1>
+                        <h1 id="directionsHeading">Направления</h1>
                     </div>
                     <div class="admin-note">
                         <h3>Что здесь решается</h3>
@@ -342,7 +346,7 @@
                         <div class="editor-card-actions">
                             <button class="btn-primary btn-small" id="changeOwnPasswordBtn">Сменить пароль</button>
                         </div>
-                        <div id="passwordStatus" style="margin-top: 12px; font-size: 13px;"></div>
+                        <div id="passwordStatus" class="password-status"></div>
                     </div>
                     <div class="editor-card">
                         <div class="editor-card-header">

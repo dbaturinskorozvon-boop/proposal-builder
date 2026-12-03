@@ -86,7 +86,8 @@ let adminData = null;
 let savedSnapshot = null;    // справочник в том виде, в каком его приняла база: по нему видно несохранённые правки
 let proposalsData = null;    // {rows: [...]} из /api/proposals
 let statsData = null;
-let usersData = [];
+let usersData = null;      // список учёток ещё не дочитан из API: пустой массив на этом месте выглядел бы
+                           // как «прочитано, но пусто», и повторного запроса бы не случилось
 let journalData = [];
 let dashboardStats = null;   // цифры за 30 дней: их рисуют карточки обзора
 
@@ -349,6 +350,8 @@ function showSection(section) {
     document.querySelectorAll(".admin-section").forEach(s => s.classList.remove("active"));
     document.querySelectorAll(".admin-nav-item").forEach(i => i.classList.remove("active"));
 
+    // блок раздела называется по его адресу: special-offers → special-offersSection
+    // (проверка есть в tests/pages_check.py: разнобой здесь молча оставляет раздел пустым)
     const target = document.getElementById(section + "Section");
     if (target) target.classList.add("active");
 
@@ -367,9 +370,20 @@ function showSection(section) {
 
 function renderDashboard() {
     const directions = getAccessibleDirections();
-    document.getElementById("dashboardManagersCount").textContent = filterByDirection(adminData.managers, directions).length;
+    const managersShown = filterByDirection(adminData.managers, directions).length;
+    const managersTotal = (adminData.managers || []).length;
+    document.getElementById("dashboardManagersCount").textContent = managersShown;
     document.getElementById("dashboardOffersCount").textContent = filterByDirection(adminData.specialOffers, directions).length;
     document.getElementById("dashboardBonusesCount").textContent = filterByDirection(adminData.bonuses, directions).length;
+
+    // сколько видно и по какому основанию: число без пояснения читается как «часть пропала»
+    const byDirection = directions
+        .map(d => `${d.name} ${(adminData.managers || []).filter(m => (m.directions || []).includes(d.id)).length}`)
+        .join(" · ");
+    setSectionHeading("dashboard", "Обзор",
+        directions.length === DIRECTIONS.length
+            ? `видно всех менеджеров справочника (${managersTotal}); по направлениям: ${byDirection}`
+            : `показано ${managersShown} из ${managersTotal}: у вас направления ${directions.map(d => d.name).join(", ")}; по направлениям: ${byDirection}`);
 
     const list = document.getElementById("directionsList");
     list.innerHTML = "";
@@ -397,10 +411,15 @@ function filterByDirection(items, directions) {
 
 function renderManagers() {
     const filter = document.getElementById("managersDirectionFilter").value;
+    const total = (adminData.managers || []).length;
     let managers = adminData.managers || [];
     if (filter !== "all") {
         managers = managers.filter(m => m.directions && m.directions.includes(filter));
     }
+    setSectionHeading("managers", `Менеджеры: ${managers.length}`,
+        filter === "all"
+            ? `справочник общий для всей компании, всего ${total}`
+            : `${plural(managers.length, "менеджер", "менеджера", "менеджеров")} в направлении «${directionName(filter)}», всего в справочнике ${total}`);
 
     const tbody = document.querySelector("#managersTable tbody");
     tbody.innerHTML = "";
@@ -454,10 +473,14 @@ function handleManagerAction(e) {
 
 function renderSpecialOffers() {
     const filter = document.getElementById("offersDirectionFilter").value;
+    const total = (adminData.specialOffers || []).length;
     let offers = adminData.specialOffers || [];
     if (filter !== "all") {
         offers = offers.filter(o => o.directions && o.directions.includes(filter));
     }
+    setSectionHeading("offers", `Спецпредложения: ${offers.length}`,
+        filter === "all" ? `в справочнике ${plural(total, "предложение", "предложения", "предложений")}`
+            : `в направлении «${directionName(filter)}» всего в справочнике ${total}`);
 
     const container = document.getElementById("offersList");
     container.innerHTML = "";
@@ -521,10 +544,14 @@ function handleOfferAction(e) {
 
 function renderBonuses() {
     const filter = document.getElementById("bonusesDirectionFilter").value;
+    const total = (adminData.bonuses || []).length;
     let bonuses = adminData.bonuses || [];
     if (filter !== "all") {
         bonuses = bonuses.filter(b => b.directions && b.directions.includes(filter));
     }
+    setSectionHeading("bonuses", `Бонусы: ${bonuses.length}`,
+        filter === "all" ? `в справочнике ${plural(total, "бонус", "бонуса", "бонусов")}`
+            : `в направлении «${directionName(filter)}» всего в справочнике ${total}`);
 
     const container = document.getElementById("bonusesList");
     container.innerHTML = "";
@@ -586,11 +613,12 @@ function renderDirections() {
 
     DIRECTIONS.forEach((direction, index) => {
         const counters = [
-            ["менеджеров", (adminData.managers || []).filter(m => (m.directions || []).includes(direction.id)).length],
-            ["спецпредложений", (adminData.specialOffers || []).filter(o => (o.directions || []).includes(direction.id)).length],
-            ["бонусов", (adminData.bonuses || []).filter(b => (b.directions || []).includes(direction.id)).length]
+            [plural((adminData.managers || []).filter(m => (m.directions || []).includes(direction.id)).length, "менеджер", "менеджера", "менеджеров")],
+            [plural((adminData.specialOffers || []).filter(o => (o.directions || []).includes(direction.id)).length, "спецпредложение", "спецпредложения", "спецпредложений")],
+            [plural((adminData.bonuses || []).filter(b => (b.directions || []).includes(direction.id)).length, "бонус", "бонуса", "бонусов")]
         ];
-        const inUse = counters.reduce((sum, pair) => sum + pair[1], 0);
+        const inUse = (adminData.managers || []).concat(adminData.specialOffers || [], adminData.bonuses || [])
+            .some(item => (item.directions || []).includes(direction.id));
         const button = inUse
             ? '<button class="btn-secondary btn-small" disabled>Направление занято</button>'
             : `<button class="btn-danger btn-small" data-action="delete-direction" data-id="${escapeHtml(direction.id)}">Убрать направление</button>`;
@@ -601,17 +629,19 @@ function renderDirections() {
             <div class="editor-card-header">
                 <div>
                     <div class="editor-card-title">${escapeHtml(direction.name)}</div>
-                    <div class="editor-card-subtitle">${counters.map(pair => `${pair[1]} ${pair[0]}`).join(" · ")}${inUse ? "" : " · в направлении никто не работает"}</div>
+                    <div class="editor-card-subtitle">${counters.map(pair => pair[0]).join(" · ")}${inUse ? "" : " · в направлении никто не работает"}</div>
                 </div>
             </div>
             <div class="editor-card-body">
-                <div class="form-group">
-                    <label>Название</label>
-                    <input type="text" data-direction-index="${index}" data-direction-field="name" value="${escapeHtml(direction.name)}">
-                </div>
-                <div class="form-group">
-                    <label>Подпись в меню конструктора</label>
-                    <input type="text" data-direction-index="${index}" data-direction-field="label" value="${escapeHtml(direction.label)}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Название</label>
+                        <input type="text" data-direction-index="${index}" data-direction-field="name" value="${escapeHtml(direction.name)}">
+                    </div>
+                    <div class="form-group">
+                        <label>Подпись в меню конструктора</label>
+                        <input type="text" data-direction-index="${index}" data-direction-field="label" value="${escapeHtml(direction.label)}">
+                    </div>
                 </div>
                 <div class="editor-card-meta">Код направления — <code>${escapeHtml(direction.id)}</code>: на него смотрит калькулятор, его не меняют.</div>
             </div>
@@ -703,13 +733,19 @@ async function discardCatalogChanges() {
 }
 
 function renderCurrentSection() {
+    const section = activeSectionId();
+    if (!section) return;
+    if (section === "dashboard") renderDashboard();
+    if (section === "managers") renderManagers();
+    if (section === "special-offers") renderSpecialOffers();
+    if (section === "bonuses") renderBonuses();
+    if (section === "directions") renderDirections();
+}
+
+/** какой раздел сейчас открыт — по его блоку: адрес и имя блока различаются, сравнение по id хрупкое */
+function activeSectionId() {
     const active = document.querySelector(".admin-section.active");
-    if (!active) return;
-    if (active.id === "dashboardSection") renderDashboard();
-    if (active.id === "managersSection") renderManagers();
-    if (active.id === "specialOffersSection") renderSpecialOffers();
-    if (active.id === "bonusesSection") renderBonuses();
-    if (active.id === "directionsSection") renderDirections();
+    return active ? active.id.replace(/Section$/, "") : null;
 }
 
 function renderSettings() {
@@ -1213,6 +1249,30 @@ function directionName(id) {
     return d ? d.name : id;
 }
 
+/** «1 бонус», «2 бонуса», «5 бонусов»: счётчик должен читаться как текст */
+function plural(count, one, few, many) {
+    const last = count % 10, tail = count % 100;
+    const word = last === 1 && tail !== 11 ? one : (last >= 2 && last <= 4 && (tail < 12 || tail > 14) ? few : many);
+    return `${count} ${word}`;
+}
+
+/**
+ * Заголовок раздела говорит, сколько в нём записей и почему именно столько: число без основания
+ * читается как потерянные данные (на этом не раз останавливались).
+ */
+function setSectionHeading(section, title, scope) {
+    const heading = document.getElementById(section + "Heading");
+    if (!heading) return;
+    if (heading.firstChild) heading.firstChild.nodeValue = title; else heading.textContent = title;
+    let note = heading.querySelector(".admin-section-scope");
+    if (!note) {
+        note = document.createElement("span");
+        note.className = "admin-section-scope";
+        heading.appendChild(note);
+    }
+    note.textContent = scope ? ` — ${scope}` : "";
+}
+
 /**
  * Сохранение справочника: только через API и только с sha прочитанной версии.
  * 409 означает, что тем временем сохранял кто-то другой — перезатирать его правку не будем.
@@ -1232,10 +1292,7 @@ async function saveData() {
         dataUpdatedAt = result.updatedAt;
         savedSnapshot = JSON.parse(JSON.stringify(adminData));
         renderDashboard();
-        if (document.getElementById("managersSection").classList.contains("active")) renderManagers();
-        if (document.getElementById("specialOffersSection").classList.contains("active")) renderSpecialOffers();
-        if (document.getElementById("bonusesSection").classList.contains("active")) renderBonuses();
-        if (document.getElementById("directionsSection").classList.contains("active")) renderDirections();
+        renderCurrentSection();          // перерисовать тот раздел, в котором сейчас работают
         renderDirty();
         alert("Сохранено. Конструктор подхватит новые цены при следующем открытии.");
     } catch (e) {
