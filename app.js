@@ -1120,6 +1120,8 @@ async function init() {
         console.error("Failed to load data.json", e);
     }
 
+    // прошлое скачивание могло прийти на offline — доотправляем записи, пока человек работает
+    sendProposalsOfflineQueue();
     populateManagers();
     populateDiscoveryManagers();
     populateServiceManagers();
