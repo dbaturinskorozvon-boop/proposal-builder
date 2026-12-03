@@ -1,1 +1,9 @@
 .DS_Store
+
+# локальные данные сервера (SQLite и бэкапы) — не коммитить никогда
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+kp-data/
+backup/
