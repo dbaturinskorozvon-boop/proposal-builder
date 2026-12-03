@@ -169,7 +169,9 @@ export class ProposalsService {
     const offset = Math.max(Number(query.offset) || 0, 0);
     const rows = await this.builder(user, query).take(limit).skip(offset).getMany();
     // к каждой строке прикладываем то, что знаем о сделке из amoCRM: этап, сумму, ответственного
-    const snapshots = await this.amocrm.snapshotsFor(rows.map((row) => (row.dealId === null ? null : String(row.dealId))));
+    const snapshots = await this.amocrm.snapshotsFor(
+      rows.map((row) => (row.dealId === null ? null : String(row.dealId))),
+    );
     return {
       rows: rows.map((row) => ({ ...toProposalJson(row), deal: dealSnapshotJson(row, snapshots) })),
       role: user.role,
@@ -184,7 +186,9 @@ export class ProposalsService {
    */
   async syncDeals(user: SessionUser, query: Record<string, unknown>, ip: string | null) {
     const rows = await this.allWindow(user, query);
-    const ids = [...new Set(rows.map((row) => row.dealId).filter((id): id is number => id !== null && id !== undefined))];
+    const ids = [
+      ...new Set(rows.map((row) => row.dealId).filter((id): id is number => id !== null && id !== undefined)),
+    ];
     const result = await this.amocrm.sync(ids);
     await this.audit.write(user, "amocrm.sync_visible", { deals: ids.length, ...result }, ip);
     return { ...result, deals: ids.length };

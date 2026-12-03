@@ -17,7 +17,9 @@ import { PagesModule } from "./pages/pages.module";
 @Module({
   imports: [
     // .env — удобство для запуска вне контейнера: если файл не читается, живём на переменных окружения
-    ConfigModule.forRoot(readableEnvFile() ? { isGlobal: true, envFilePath: readableEnvFile()! } : { isGlobal: true, ignoreEnvFile: true }),
+    ConfigModule.forRoot(
+      readableEnvFile() ? { isGlobal: true, envFilePath: readableEnvFile()! } : { isGlobal: true, ignoreEnvFile: true },
+    ),
     // часы для фоновых задач (синхронизация сделок); самих задач пока одна — deal_sync
     ScheduleModule.forRoot(),
     TypeOrmModule.forRoot(dataSourceOptions),

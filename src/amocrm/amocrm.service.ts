@@ -17,13 +17,14 @@ type DealPayload = {
   _embedded?: { tags?: { name: string }[] };
 };
 
-const chunk = <T,>(list: T[], size: number): T[][] => {
+const chunk = <T>(list: T[], size: number): T[][] => {
   const out: T[][] = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
   return out;
 };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const num = (value: unknown): number | null => (value === null || value === undefined || value === "" ? null : Number(value));
+const num = (value: unknown): number | null =>
+  value === null || value === undefined || value === "" ? null : Number(value);
 
 /**
  * Клиент amoCRM и синхронизация сделок. Нам нужна только одна вещь: чем живёт сделка, на которую
@@ -216,7 +217,7 @@ export class AmocrmService {
           continue;
         }
         row.pipelineId = num(deal.pipeline_id);
-        row.pipelineName = row.pipelineId !== null ? pipelines.get(row.pipelineId) ?? null : null;
+        row.pipelineName = row.pipelineId !== null ? (pipelines.get(row.pipelineId) ?? null) : null;
         row.stageId = num(deal.status_id);
         const stages = row.pipelineId !== null ? await this.stagesOf(row.pipelineId) : new Map<number, Stage>();
         const stage = row.stageId !== null ? stages.get(row.stageId) : undefined;
@@ -226,7 +227,11 @@ export class AmocrmService {
         row.responsibleName = await this.userName(deal.responsible_user_id);
         row.sector =
           deal.custom_fields_values?.find((f) => f.field_name === "Сфера")?.values?.[0]?.value?.toString() ?? null;
-        row.tags = (deal._embedded?.tags ?? []).map((t) => t.name).slice(0, 30).join(", ") || null;
+        row.tags =
+          (deal._embedded?.tags ?? [])
+            .map((t) => t.name)
+            .slice(0, 30)
+            .join(", ") || null;
         row.dealUpdatedAt = num(deal.updated_at);
         rows.push(row);
       }
@@ -249,7 +254,10 @@ export class AmocrmService {
 
   /** все dealId реестра, снимки по которым устарели */
   private async recentDealIds(limit: number): Promise<string[]> {
-    const fresh = await this.snapshots.find({ where: { syncedAt: MoreThan(new Date(Date.now() - 12 * 3600 * 1000).toISOString()) }, select: ["dealId"] });
+    const fresh = await this.snapshots.find({
+      where: { syncedAt: MoreThan(new Date(Date.now() - 12 * 3600 * 1000).toISOString()) },
+      select: ["dealId"],
+    });
     const skip = new Set(fresh.map((r) => r.dealId));
     const rows = await this.proposals.find({ select: ["dealId"], order: { createdAt: "DESC" }, take: 2000 });
     const ids = rows.map((r) => (r.dealId === null || r.dealId === undefined ? null : String(r.dealId)));

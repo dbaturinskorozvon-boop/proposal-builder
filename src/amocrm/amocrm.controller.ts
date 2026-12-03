@@ -25,7 +25,11 @@ export class AmocrmController {
 
   /** обновить конкретные сделки; список присылает реестр — своих сделок здесь не видно, кроме тех, что видны человеку */
   @Post("sync")
-  async sync(@Body() body: { dealIds?: (string | number)[] }, @Req() request: Request, @currentUser() user: SessionUser) {
+  async sync(
+    @Body() body: { dealIds?: (string | number)[] },
+    @Req() request: Request,
+    @currentUser() user: SessionUser,
+  ) {
     const ids = Array.isArray(body?.dealIds) ? body.dealIds.map(String).slice(0, 500) : [];
     const result = await this.amocrm.sync(ids);
     await this.audit.write(user, "amocrm.sync", { requested: ids.length, ...result }, request.ip ?? null);

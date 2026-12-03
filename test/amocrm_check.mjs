@@ -71,6 +71,7 @@ const child = spawn("node", ["dist/main.js"], {
     KP_AMOCRM_BASE_URL: `http://127.0.0.1:${CRM_PORT}`,
     KP_AMOCRM_SUBDOMAIN: "skorozvon.amocrm.ru",
     KP_AMOCRM_ACCESS_TOKEN: "test-token",
+    KP_AMOCRM_WEBHOOK_SECRET: "wh-test-secret",
   },
   stdio: ["ignore", "ignore", "inherit"],
 });
@@ -163,6 +164,27 @@ const byCompany = (part) => (list2.body?.rows || []).find((r) => r.company.inclu
 ok("этап «в работе» не считается оплатой", byCompany("555002")?.outcome === "in_work", JSON.stringify(byCompany("555002")));
 ok("провальный этап — отказ", byCompany("555003")?.outcome === "refused", JSON.stringify(byCompany("555003")));
 ok("сделки нет — причина в строке", (byCompany("Сделки нет") || {}).error === "сделка не найдена в amoCRM", JSON.stringify(byCompany("Сделки нет")));
+
+// вебхук: без секрета дверь закрыта, с секретом — обновление конкретной сделки
+const hookNoSecret = await call("/api/webhooks/amocrm", { method: "POST", body: JSON.stringify({ type: "lead", entity_id: 555001 }) });
+ok("вебхук без секрета не принимается", hookNoSecret.status === 503, String(hookNoSecret.status));
+
+const beforeHook = seen.length;
+const hookResponse = await fetch(`${app}/api/webhooks/amocrm`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "x-kp-webhook-secret": "wh-test-secret" },
+  body: JSON.stringify({ type: "lead", entity_id: 555002 }),
+});
+const hookBody = await hookResponse.json().catch(() => null);
+ok("вебхук принят", hookResponse.status === 200, String(hookResponse.status));
+ok("событие заставило сходить в CRM за сделкой", seen.length > beforeHook && hookBody?.updated === 1, JSON.stringify(hookBody));
+
+const hookUnknown = await fetch(`${app}/api/webhooks/amocrm`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "x-kp-webhook-secret": "wh-test-secret" },
+  body: JSON.stringify({ type: "contact", entity_id: 777 }),
+});
+ok("чужое событие игнорируется, но не злит CRM", hookUnknown.status === 200 && (await hookUnknown.json()).ignored === true);
 
 // выключенный модуль: ни одного запроса в CRM и честный ответ «недоступно»
 const before = seen.length;
