@@ -3,10 +3,14 @@
 
 Запускается против поднятого kp-api на ОТДЕЛЬНОЙ тестовой базе, боевую не трогает:
 
-    KP_DB_PATH=/tmp/kptest/kp.sqlite PORT=18081 node --experimental-sqlite server/index.js &
-    ADMIN_PASS=<из /tmp/kptest/INITIAL_ACCESS.txt> python3 tests/api_acceptance.py
+    cd tests && ./run-instance.sh && ./acceptance.sh
 
-Выход 0 — все проверки пройдены. Код конструктора (app.js) тест не меняет.
+или вручную:
+
+    cd api && KP_DB_PATH=/tmp/kptest/kp.sqlite PORT=18081 node dist/main.js &
+    cd .. && ACCESS_FILE=/tmp/kptest/INITIAL_ACCESS.txt BASE=http://127.0.0.1:18081 python3 tests/api_acceptance.py
+
+Выход 0 — все проверки пройдены. Расчёты конструктора (app.js) тест не меняет.
 """
 import base64
 import json
