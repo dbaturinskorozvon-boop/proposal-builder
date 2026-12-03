@@ -1,21 +1,24 @@
-.DS_Store
+# зависимости ставит npm ci, в репозитории им не место
+node_modules/
 
-# локальные данные сервера (SQLite и бэкапы) — не коммитить никогда
+# сборка: `npm run build`, в git бексортованный JS не нужен
+dist/
+coverage/
+*.tsbuildinfo
+
+# локальные данные сервера: база SQLite (создаётся при первом запуске), первичные пароли,
+# бэкапы — боевые данные, в git их быть не может
+/data/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
 *.db
-kp-data/
-backup/
-
-# сборка Nest и служебные файлы тестового запуска
-dist/
 INITIAL_ACCESS.txt
+backup/
+kp-data/
+
+# кадры, которые снимает test/shoot.mjs: их смотрят глазами, в истории они не нужны
+/docs/screenshots/
+
 npm-debug.log*
-
-# зависимости ставит npm ci, в репозитории им не место
-node_modules/
-
-# база создаётся при первом запуске в api/data (см. api/src/data-source.ts): файл и первичные
-# пароли — боевые данные, в git их быть не может
-/api/data/
+.DS_Store

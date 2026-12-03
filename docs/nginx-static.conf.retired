@@ -1,0 +1,39 @@
+# Конструктор КП — прежний вариант раздачи (2026-12-03), когда статика жила на nginx.
+# Не используется: страницы и API отдаёт одно приложение. Файл оставлен вместе со
+# stacks/kp.dva-konteynera.yml.example — чтобы возврат не требовал писать конфиг заново.
+server {
+    listen       80;
+    server_name  _;
+
+    root  /usr/share/nginx/html;
+    index index.html;
+
+    charset utf-8;
+    sendfile on;
+
+    # код правится часто и лежит текстом: no-cache, чтобы у менеджера не остался старый app.js
+    add_header Cache-Control "no-cache" always;
+
+    # справочник весит ~60 КБ в base64 при сохранении
+    client_max_body_size 5m;
+
+    location ~ /\. { deny all; }
+    location ~ ^/(tests|node_modules|backup|data)/ { deny all; }
+
+    # бэкенд: учётки, реестр КП, справочник, журнал; сам слушает только внутри сети kp
+    location ^~ /api/ {
+        proxy_pass         http://api:8080;
+        proxy_http_version 1.1;
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    # справочник цен отдаёт API (его версия — действительная), файл data.json с диска не идёт
+    location = /data.json {
+        proxy_pass         http://api:8080/data.json;
+        proxy_set_header   Host              $host;
+    }
+}
