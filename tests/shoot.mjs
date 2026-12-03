@@ -16,9 +16,10 @@ const base = process.argv[2] || "http://176.53.245.238:8180";
 const cookie = process.argv[3] || "";
 const out = process.argv[4] || "/tmp/shots";
 const pages = (process.argv[5] || "/admin").split(",").filter(Boolean);
+const width = Number(process.argv[6] || 1440);   // на широком экране видны пролёты, которых нет на 1440
 
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const context = await browser.newContext({ viewport: { width, height: 900 } });
 if (cookie) {
     const [name, ...rest] = cookie.split("=");
     await context.addCookies([{ name, value: rest.join("="), url: base }]);

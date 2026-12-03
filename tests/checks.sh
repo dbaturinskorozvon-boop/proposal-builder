@@ -6,6 +6,7 @@
 #   ./checks.sh acceptance   только API
 #   ./checks.sh pages        только разделы админки и раздача файлов
 #   ./checks.sh markup       только разметка и скрипт (без сервера)
+#   ./checks.sh layout       только вид админки в Chromium (нужен контейнер browser-playwright)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -29,12 +30,20 @@ run_pages() {
     python3 pages_check.py
 }
 
+run_layout() {
+    echo "== Вид: первый кадр раздела, галочки, отступы, ширина =="
+    ./layout.sh
+}
+
 case "$which" in
     acceptance) run_acceptance || failed=1 ;;
     pages)      run_pages || failed=1 ;;
+    layout)     run_layout || failed=1 ;;
     markup)     run_markup || failed=1 ;;
-    all)        run_markup || failed=1; run_acceptance || failed=1; run_pages || failed=1 ;;
-    *) echo "не понимаю: $which (markup | acceptance | pages | all)"; exit 2 ;;
+    all)        run_markup || failed=1; run_acceptance || failed=1; run_pages || failed=1
+              # выход 3 — браузера нет: это не отказ, а отсутствие проверки
+              run_layout || [ $? -eq 3 ] || failed=1 ;;
+    *) echo "не понимаю: $which (markup | acceptance | pages | layout | all)"; exit 2 ;;
 esac
 
 if [ "$failed" -eq 0 ]; then echo; echo "все проверки пройдены"; else

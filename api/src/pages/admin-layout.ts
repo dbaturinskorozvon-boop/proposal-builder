@@ -55,6 +55,13 @@ export function renderAdminPage(root: string, active: AdminSection | null, canSe
     return html
         .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
         .replace(/<nav class="admin-nav">[\s\S]*?<\/nav>/, `<nav class="admin-nav">\n${navigation(active, canSee)}\n                </nav>`)
+        // открытый раздел подсвечивается сразу в ответе, а не после того, как доедут данные:
+        // иначе человек успевает увидеть обзор и только потом — то, что выбрал
+        .replace(/class="admin-section active"/g, 'class="admin-section"')
+        .replace(
+            new RegExp(`<section class="admin-section" id="${(active ? active.id : "dashboard")}Section"`),
+            (matched) => matched.replace('class="admin-section"', 'class="admin-section active"')
+        )
         // ссылки на ресурсы делаем абсолютными: у разделов теперь свои адреса, и относительный путь искал бы файл рядом с адресом
         .replace(/<link rel="stylesheet" href="[^"]*admin\.css[^"]*">/, `<link rel="stylesheet" href="${versionedAsset(root, "admin.css")}">`)
         .replace(

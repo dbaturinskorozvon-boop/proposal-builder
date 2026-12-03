@@ -225,7 +225,9 @@ body {
 
 .admin-section {
     display: none;
-    max-width: 1000px;
+    /* ширины не ограничиваем: на большом экране правая половина оставалась пустой,
+       а таблицы из-за этого резали колонку «Действия» */
+    max-width: none;
 }
 
 .admin-section.active {
@@ -293,7 +295,6 @@ body {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 16px;
-    margin-bottom: 32px;
 }
 
 .dashboard-card {
@@ -320,7 +321,6 @@ body {
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 24px;
-    margin-bottom: 24px;
 }
 
 .dashboard-directions h2 {
@@ -365,7 +365,7 @@ body {
 }
 
 .admin-filter {
-    margin-bottom: 20px;
+    margin-bottom: 0;
 }
 
 .admin-filter label {
@@ -394,7 +394,6 @@ body {
     border: 1px solid var(--border);
     border-radius: 12px;
     overflow-x: auto;/* широкая таблица прокручивается в своей рамке, а не режет действия */
-    margin-top: 24px;/* без этого таблицы впритык липли к пояснению сверху */
 }
 
 .data-table {
@@ -672,7 +671,7 @@ body {
 .report-subtitle {
     font-size: 18px;
     font-weight: 600;
-    margin: 28px 0 14px;
+    margin: 0 0 14px;
 }
 
 @media (max-width: 900px) {
@@ -700,6 +699,15 @@ body {
     padding-bottom: 40px;
 }
 
+/*
+ * Блоки раздела разводит одно правило, а не каждое по отдельности: карточка за таблицей,
+ * подсказка за заголовком, две карточки настроек подряд — везде 24 px, независимо от того,
+ * положили блоки в обёртку с gap или прямо в раздел (на этом и «пропадали» отступы).
+ */
+.admin-section > * + * {
+    margin-top: 24px;
+}
+
 /* панель инструментов над таблицей: отдельный блок, а не строка впритык */
 .editor-toolbar {
     display: flex;
@@ -707,7 +715,7 @@ body {
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    margin: 24px 0 12px;
+    margin: 0 0 12px;
 }
 
 .editor-toolbar > div {
@@ -729,7 +737,6 @@ body {
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 16px;
-    margin-bottom: 20px;
 }
 
 
@@ -814,14 +821,20 @@ select:focus {
     box-shadow: 0 0 0 3px rgba(232, 74, 60, 0.1);
 }
 
-/* чекбокс — маленький квадрат: галочка не должна растягиваться на всю строку */
+/* чекбокс — маленький квадрат: галочка не должна растягиваться на всю строку.
+   padding здесь обязателен: .form-group input задаёт 10px 12px, и при box-sizing: border-box
+   квадрат вырастал до 27×23 — неквадратный, как раз то, что видно на большом экране. */
 input[type="checkbox"] {
     appearance: none;
     -webkit-appearance: none;
+    box-sizing: border-box;
     width: 16px;
     height: 16px;
+    min-width: 16px;
+    min-height: 16px;
+    padding: 0;
     flex: 0 0 auto;
-    margin: 2px 0 0;
+    margin: 0;
     border: 1.5px solid var(--border-strong);
     border-radius: 4px;
     background: var(--white);
