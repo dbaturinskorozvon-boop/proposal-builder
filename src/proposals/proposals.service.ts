@@ -12,6 +12,8 @@ import { CreateProposalDto } from "./dto/proposal.dto";
 import { AuditService } from "../audit/audit.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { DEAL_LINK_ERROR, parseDealLink } from "./deal-link";
+import { AmocrmService } from "../amocrm/amocrm.service";
+import { DealSync } from "../entities/deal-sync.entity";
 
 /** тип КП -> направление. Совпадает с DIRECTIONS в admin.js; если придёт неизвестный — пишем как есть. */
 const TYPE_TO_DEPARTMENT: Record<string, string> = {
@@ -44,6 +46,7 @@ export class ProposalsService {
     @InjectRepository(Proposal) private readonly proposals: Repository<Proposal>,
     private readonly audit: AuditService,
     private readonly catalog: CatalogService,
+    private readonly amocrm: AmocrmService,
   ) {}
 
   /**
@@ -165,7 +168,26 @@ export class ProposalsService {
     const limit = Math.min(Math.max(Number(query.limit) || 500, 1), 5000);
     const offset = Math.max(Number(query.offset) || 0, 0);
     const rows = await this.builder(user, query).take(limit).skip(offset).getMany();
-    return { rows: rows.map(toProposalJson), role: user.role, limit, offset };
+    // к каждой строке прикладываем то, что знаем о сделке из amoCRM: этап, сумму, ответственного
+    const snapshots = await this.amocrm.snapshotsFor(rows.map((row) => (row.dealId === null ? null : String(row.dealId))));
+    return {
+      rows: rows.map((row) => ({ ...toProposalJson(row), deal: dealSnapshotJson(row, snapshots) })),
+      role: user.role,
+      limit,
+      offset,
+    };
+  }
+
+  /**
+   * Кнопка «обновить сделки из amoCRM» для видимых человеку строк: берём dealId его реестра
+   * и просим CRM только их — чужие сделки через эту дверь не обновить.
+   */
+  async syncDeals(user: SessionUser, query: Record<string, unknown>, ip: string | null) {
+    const rows = await this.allWindow(user, query);
+    const ids = [...new Set(rows.map((row) => row.dealId).filter((id): id is number => id !== null && id !== undefined))];
+    const result = await this.amocrm.sync(ids);
+    await this.audit.write(user, "amocrm.sync_visible", { deals: ids.length, ...result }, ip);
+    return { ...result, deals: ids.length };
   }
 
   /** все записи окна без лимита: для CSV и для метрик (иначе «сумма отчёта ≠ сумме строк») */
@@ -278,4 +300,25 @@ export class ProposalsService {
       window: { from: query.from ?? null, to: query.to ?? null },
     };
   }
+}
+
+/**
+ * Снимок сделки для строки реестра. Своих сумм из CRM мы не показываем там, где их не просили:
+ * только этап, исход, сумму и ответственного — этого хватает, чтобы увидеть «КП отправлено, счёт оплачен».
+ */
+function dealSnapshotJson(row: Proposal, snapshots: Map<string, DealSync>) {
+  const snapshot = row.dealId === null ? undefined : snapshots.get(String(row.dealId));
+  if (!snapshot) return null;
+  return {
+    stage: snapshot.stageName,
+    pipeline: snapshot.pipelineName,
+    outcome: snapshot.outcome,
+    price: snapshot.price,
+    responsible: snapshot.responsibleName,
+    sector: snapshot.sector,
+    tags: snapshot.tags,
+    syncedAt: snapshot.syncedAt,
+    error: snapshot.error,
+    diff: snapshot.price ? Math.round((snapshot.price - row.total) * 100) / 100 : null,
+  };
 }

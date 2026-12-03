@@ -22,3 +22,8 @@ kp-data/
 
 npm-debug.log*
 .DS_Store
+
+# локальные настройки запуска (токены, пути): их не публикуют
+.env
+.env.*
+!.env.example

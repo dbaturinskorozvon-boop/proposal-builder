@@ -39,6 +39,13 @@ export class ProposalsController {
     return proposalsCsv(await this.proposals.csvRows(user, query));
   }
 
+  /** обновить из amoCRM то, что человек видит в реестре: этап, сумма и ответственный сделки */
+  @Post("proposals/sync-deals")
+  @UseGuards(SessionAuthGuard)
+  syncDeals(@Query() query: Record<string, string>, @Req() request: Request, @currentUser() user: SessionUser) {
+    return this.proposals.syncDeals(user, query, request.ip ?? null);
+  }
+
   /** метрики дашборда: тот же скоуп и те же числа, что в реестре */
   @Get("stats")
   @UseGuards(SessionAuthGuard)

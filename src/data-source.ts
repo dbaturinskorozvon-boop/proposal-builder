@@ -8,6 +8,7 @@ import { Proposal } from "./entities/proposal.entity";
 import { CatalogDoc } from "./entities/catalog-doc.entity";
 import { CatalogHistory } from "./entities/catalog-history.entity";
 import { AuditLog } from "./entities/audit-log.entity";
+import { DealSync } from "./entities/deal-sync.entity";
 
 /**
  * Файл базы живёт в проекте — `data/kp.sqlite` в корне (в `.gitignore`: боевые данные
@@ -24,7 +25,7 @@ export const DB_PATH = process.env.KP_DB_PATH || DEFAULT_DB_PATH;
 mkdirSync(dirname(DB_PATH), { recursive: true });
 
 /** Один список сущностей общий для приложения и CLI миграций. */
-export const entities = [User, Session, Department, Proposal, CatalogDoc, CatalogHistory, AuditLog];
+export const entities = [User, Session, Department, Proposal, CatalogDoc, CatalogHistory, AuditLog, DealSync];
 
 export const dataSourceOptions: DataSourceOptions = {
   type: "better-sqlite3",

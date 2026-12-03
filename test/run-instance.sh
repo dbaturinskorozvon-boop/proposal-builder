@@ -20,7 +20,8 @@ if sudo fuser "$PORT/tcp" >/dev/null 2>&1; then echo "порт $PORT всё ещ
 
 rm -rf "$KP_DIR"
 mkdir -p "$KP_DIR"
-setsid env KP_DB_PATH="$KP_DIR/kp.sqlite" PORT="$PORT" node dist/main.js > "$KP_DIR/api.log" 2>&1 &
+# KP_AMOCRM_DISABLE=1: даже если рядом лежит .env с ключом, тесты не должны ничего слать в CRM
+setsid env KP_DB_PATH="$KP_DIR/kp.sqlite" PORT="$PORT" KP_AMOCRM_DISABLE=1 node dist/main.js > "$KP_DIR/api.log" 2>&1 &
 disown
 
 ready=no
