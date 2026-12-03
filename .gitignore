@@ -7,3 +7,11 @@
 *.db
 kp-data/
 backup/
+
+# сборка Nest и служебные файлы тестового запуска
+dist/
+INITIAL_ACCESS.txt
+npm-debug.log*
+
+# зависимости ставит npm ci, в репозитории им не место
+node_modules/
