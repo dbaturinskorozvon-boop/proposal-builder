@@ -24,7 +24,7 @@ export class AuthController {
       user.id, request.ip ?? null, String(request.headers["user-agent"] || "").slice(0, 300) || null
     );
     setSessionCookie(response, token, expiresAt);
-    return { user };
+    return user;    // плоский ответ, как /api/me: фронту не нужно угадывать обёртку
   }
 
   @Post("logout")
