@@ -29,6 +29,13 @@ function checkCatalog(parsed: any): string | null {
     if (!value || (Array.isArray(value) ? !value.length : !Object.keys(value).length)) return `В справочнике не осталось раздела «${key}»`;
   }
   if (!parsed.managers.length) return "В справочнике не осталось менеджеров";
+  // направления — справочник видов КП: админка умеет их переименовывать, поэтому проверяем форму
+  if (parsed.directions !== undefined && parsed.directions !== null) {
+    if (!Array.isArray(parsed.directions)) return "«directions» должен быть списком";
+    for (const item of parsed.directions) {
+      if (!item || typeof item !== "object" || !String(item.id || "").trim()) return "У направления должен быть код (id)";
+    }
+  }
   return null;
 }
 

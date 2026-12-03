@@ -6,7 +6,7 @@
  * Коды ответа, на которые здесь реагируем: 401 — входа нет (час сел), 403 — не та роль,
  * 423 — выданный пароль ещё не сменили, 409 — справочник изменил кто-то другой, 429 — перебор пароля.
  */
-const API_BASE = "api";
+const API_BASE = "/api";   // адреса абсолютные: разделы админки лежат по своим путям (/admin/managers)
 
 class ApiError extends Error {
     constructor(status, message) {
@@ -53,22 +53,37 @@ function toBase64(text) {
 
 async function loadData() {
     // справочник читается из API: он же единственный источник для конструктора
-    const response = await fetch("data.json?v=" + Date.now(), { credentials: "same-origin" });
+    const response = await fetch("/data.json?v=" + Date.now(), { credentials: "same-origin" });
     if (!response.ok) throw new Error("Не удалось получить справочник: HTTP " + response.status);
     return await response.json();
 }
 
-const DIRECTIONS = [
+const DEFAULT_DIRECTIONS = [
     { id: "kor2", name: "КОР-2", label: "Основной продукт" },
     { id: "discovery", name: "Дискавери", label: "Дискавери-продукты" },
     { id: "active", name: "Активные", label: "Активные продажи" },
     { id: "service", name: "Сервисные", label: "Сервисные продажи" }
 ];
 
+/**
+ * Направления читаются из справочника, а не только из кода: иначе переименование,
+ * сделанное в админке, жило бы до первой перезагрузки страницы.
+ * Если в справочнике их нет — берём четыре вида КП, которые знает калькулятор.
+ */
+let DIRECTIONS = DEFAULT_DIRECTIONS.slice();
+
+function useCatalogDirections(catalog) {
+    const stored = catalog && Array.isArray(catalog.directions) && catalog.directions.length ? catalog.directions : null;
+    const list = stored || DEFAULT_DIRECTIONS;
+    DIRECTIONS = list.map(item => ({ id: String(item.id), name: String(item.name || item.id), label: String(item.label || "") }));
+    if (!stored) catalog.directions = DIRECTIONS.map(item => ({ ...item }));
+}
+
 let currentUser = null;
 let dataSha = null;          // версия справочника, которую прочитали: без неё сохранение нельзя
 let dataUpdatedAt = null;
 let adminData = null;
+let savedSnapshot = null;    // справочник в том виде, в каком его приняла база: по нему видно несохранённые правки
 let proposalsData = null;    // {rows: [...]} из /api/proposals
 let statsData = null;
 let usersData = [];
@@ -119,14 +134,7 @@ async function init() {
     document.getElementById("modalCancel").addEventListener("click", closeModal);
     document.getElementById("modalSave").addEventListener("click", saveModal);
 
-    document.querySelectorAll(".admin-nav-item").forEach(item => {
-        item.addEventListener("click", e => {
-            e.preventDefault();
-            const section = item.dataset.section;
-            showSection(section);
-        });
-    });
-
+    // пункты меню — обычные ссылки на разделы: адрес раздела показывает сервер, а не переключает скрипт
     document.getElementById("addManagerBtn").addEventListener("click", () => openManagerModal());
     document.getElementById("addOfferBtn").addEventListener("click", () => openOfferModal());
     document.getElementById("addBonusBtn").addEventListener("click", () => openBonusModal());
@@ -134,6 +142,12 @@ async function init() {
     document.getElementById("usersTable").addEventListener("click", handleUserAction);
     document.getElementById("changeOwnPasswordBtn").addEventListener("click", changeOwnPassword);
     document.getElementById("showCatalogHistoryBtn").addEventListener("click", showCatalogHistory);
+    document.getElementById("saveCatalogBtn").addEventListener("click", saveData);
+    document.getElementById("discardCatalogBtn").addEventListener("click", discardCatalogChanges);
+
+    // правки справочника видны сразу, без кнопки «проверить»: пересчитываем состояние на любое изменение формы
+    document.body.addEventListener("input", renderDirty);
+    document.body.addEventListener("click", () => setTimeout(renderDirty, 0));
     document.getElementById("refreshJournalBtn").addEventListener("click", () => loadJournal(true));
     document.getElementById("exportReportCsvBtn").addEventListener("click", exportReportCsv);
 
@@ -235,7 +249,9 @@ async function handleLogin(e) {
             showMustChangePassword();
             return;
         }
-        showAdminLayout();
+        // вход открыл доступ к тому адресу, по которому человек пришёл: перечитываем страницу,
+        // чтобы сервер отдал нужный раздел с активным пунктом меню
+        window.location.reload();
     } catch (err) {
         errorEl.textContent = err.message || "Неверный email или пароль";
         errorEl.style.display = "block";
@@ -264,13 +280,14 @@ async function showAdminLayout() {
     document.getElementById("adminUserRole").textContent = ROLE_NAMES[currentUser.role] || currentUser.role;
 
     // пункты меню, которых нет у роли, не показываем (права всё равно проверяет сервер)
-    document.getElementById("directionsNav").style.display = currentUser.role === "superadmin" ? "block" : "none";
-    document.getElementById("usersNav").style.display = currentUser.role === "superadmin" ? "block" : "none";
-    document.getElementById("journalNav").style.display = currentUser.role === "manager" ? "none" : "block";
+    // какие пункты меню показывать, решает сервер: он отдаёт меню раздела по роли человека,
+    // лишних ссылок в разметке просто нет
 
     showGlobalLoading(true);
     try {
         adminData = await loadData();
+        useCatalogDirections(adminData);
+        savedSnapshot = JSON.parse(JSON.stringify(adminData));
         const meta = await api("/doc/data.json");
         dataSha = meta.sha;
         dataUpdatedAt = meta.updatedAt;
@@ -284,7 +301,7 @@ async function showAdminLayout() {
 
     populateDirectionFilters();
     await loadDashboardStats();
-    showSection("dashboard");
+    showSection(window.__ADMIN_SECTION__ || "dashboard");   // адрес раздела знает сервер
     renderDashboard();
 }
 
@@ -344,7 +361,7 @@ function showSection(section) {
     if (section === "directions") renderDirections();
     if (section === "settings") renderSettings();
     if (section === "report") showReport();
-    if (section === "users") renderUsers();
+    if (section === "users") { renderUsers(); loadUsers(); }
     if (section === "journal") loadJournal();
 }
 
@@ -389,7 +406,10 @@ function renderManagers() {
     tbody.innerHTML = "";
 
     if (managers.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Нет менеджеров</td></tr>';
+        const total = (adminData.managers || []).length;
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${total === 0
+            ? "Менеджеров нет — добавьте его кнопкой выше"
+            : `В направлении «${escapeHtml(directionName(filter))}» менеджеров нет. Всего в справочнике ${total} — снимите фильтр.`}</td></tr>`;
         return;
     }
 
@@ -415,6 +435,8 @@ function renderManagers() {
     tbody.querySelectorAll("[data-action]").forEach(btn => {
         btn.addEventListener("click", handleManagerAction);
     });
+
+    renderDirty();
 }
 
 function handleManagerAction(e) {
@@ -441,7 +463,11 @@ function renderSpecialOffers() {
     container.innerHTML = "";
 
     if (offers.length === 0) {
-        container.innerHTML = '<div class="empty-state">Нет спецпредложений</div>';
+        const total = (adminData.specialOffers || []).length;
+        // пустой раздел без объяснения выглядит как потерянные данные: говорим, пуст ли справочник или виноват фильтр
+        container.innerHTML = `<div class="empty-state">${total === 0
+            ? "Спецпредложений нет ни в одном направлении — добавьте его кнопкой выше"
+            : `В направлении «${escapeHtml(directionName(filter))}» спецпредложений нет. Всего в справочнике ${total} — снимите фильтр.`}</div>`;
         return;
     }
 
@@ -476,6 +502,8 @@ function renderSpecialOffers() {
     container.querySelectorAll("[data-action]").forEach(btn => {
         btn.addEventListener("click", handleOfferAction);
     });
+
+    renderDirty();
 }
 
 function handleOfferAction(e) {
@@ -502,7 +530,10 @@ function renderBonuses() {
     container.innerHTML = "";
 
     if (bonuses.length === 0) {
-        container.innerHTML = '<div class="empty-state">Нет бонусов</div>';
+        const total = (adminData.bonuses || []).length;
+        container.innerHTML = `<div class="empty-state">${total === 0
+            ? "Бонусов нет ни в одном направлении — добавьте его кнопкой выше"
+            : `В направлении «${escapeHtml(directionName(filter))}» бонусов нет. Всего в справочнике ${total} — снимите фильтр.`}</div>`;
         return;
     }
 
@@ -528,6 +559,8 @@ function renderBonuses() {
     container.querySelectorAll("[data-action]").forEach(btn => {
         btn.addEventListener("click", handleBonusAction);
     });
+
+    renderDirty();
 }
 
 function handleBonusAction(e) {
@@ -543,28 +576,145 @@ function handleBonusAction(e) {
     }
 }
 
+/**
+ * Раздел «Направления»: здесь направление переименовывают и убирают. Рядом — сколько в нём
+ * менеджеров и предложений, чтобы решать про пустое направление не на глаз.
+ */
 function renderDirections() {
     const container = document.getElementById("directionsEditorList");
     container.innerHTML = "";
-    DIRECTIONS.forEach(d => {
+
+    DIRECTIONS.forEach((direction, index) => {
+        const counters = [
+            ["менеджеров", (adminData.managers || []).filter(m => (m.directions || []).includes(direction.id)).length],
+            ["спецпредложений", (adminData.specialOffers || []).filter(o => (o.directions || []).includes(direction.id)).length],
+            ["бонусов", (adminData.bonuses || []).filter(b => (b.directions || []).includes(direction.id)).length]
+        ];
+        const inUse = counters.reduce((sum, pair) => sum + pair[1], 0);
+        const button = inUse
+            ? '<button class="btn-secondary btn-small" disabled>Направление занято</button>'
+            : `<button class="btn-danger btn-small" data-action="delete-direction" data-id="${escapeHtml(direction.id)}">Убрать направление</button>`;
+
         const card = document.createElement("div");
         card.className = "editor-card";
         card.innerHTML = `
             <div class="editor-card-header">
                 <div>
-                    <div class="editor-card-title">${d.name}</div>
-                    <div class="editor-card-subtitle">${d.label}</div>
+                    <div class="editor-card-title">${escapeHtml(direction.name)}</div>
+                    <div class="editor-card-subtitle">${counters.map(pair => `${pair[1]} ${pair[0]}`).join(" · ")}${inUse ? "" : " · в направлении никто не работает"}</div>
                 </div>
             </div>
-            <div class="editor-card-body">ID: ${d.id}</div>
+            <div class="editor-card-body">
+                <div class="form-group">
+                    <label>Название</label>
+                    <input type="text" data-direction-index="${index}" data-direction-field="name" value="${escapeHtml(direction.name)}">
+                </div>
+                <div class="form-group">
+                    <label>Подпись в меню конструктора</label>
+                    <input type="text" data-direction-index="${index}" data-direction-field="label" value="${escapeHtml(direction.label)}">
+                </div>
+                <div class="editor-card-meta">Код направления — <code>${escapeHtml(direction.id)}</code>: на него смотрит калькулятор, его не меняют.</div>
+            </div>
+            <div class="editor-card-actions">
+                ${button}
+            </div>
         `;
         container.appendChild(card);
     });
+
+    container.querySelectorAll("[data-direction-index]").forEach(input => {
+        input.addEventListener("input", () => {
+            const direction = DIRECTIONS[Number(input.dataset.directionIndex)];
+            direction[input.dataset.directionField] = input.value;
+            adminData.directions = DIRECTIONS.map(item => ({ ...item }));
+            renderDirty();
+        });
+    });
+
+    container.querySelectorAll("[data-action='delete-direction']").forEach(button => {
+        button.addEventListener("click", () => deleteDirection(button.dataset.id));
+    });
+
+    renderDirty();
+}
+
+function deleteDirection(id) {
+    const occupied = ["managers", "specialOffers", "bonuses"].some(key => (adminData[key] || []).some(item => (item.directions || []).includes(id)));
+    if (occupied) {
+        alert("Направление занято: сначала уберите его у менеджеров и из предложений");
+        return;
+    }
+    if (!confirm("Убрать направление из справочника? Уже выставленные КП от этого не изменятся.")) return;
+
+    DIRECTIONS = DIRECTIONS.filter(d => d.id !== id);
+    adminData.directions = DIRECTIONS.map(item => ({ ...item }));
+    renderDirections();
+}
+
+/**
+ * Панель несохранённых правок. Правку вносят в менеджерах, а кнопку сохранения искали
+ * в «Настройках» — отсюда вопрос «что сохранять-то?». Теперь видно, что изменено, там, где работают.
+ */
+const CATALOG_PART_LABELS = {
+    managers: "менеджеры",
+    specialOffers: "спецпредложения",
+    bonuses: "бонусы",
+    directions: "направления",
+    features: "услуги",
+    discoveryProducts: "дисcovery-продукты",
+    clientProblems: "проблемы клиентов",
+    clientLogos: "логотипы клиентов",
+    sharedContacts: "общие контакты",
+    tariffs: "тарифы"
+};
+
+function renderDirty() {
+    const bar = document.getElementById("unsavedBar");
+    const note = document.getElementById("unsavedNote");
+    if (!bar || !note || !adminData || !savedSnapshot) return;
+
+    const changed = Object.keys(CATALOG_PART_LABELS)
+        .filter(key => JSON.stringify(adminData[key] ?? null) !== JSON.stringify(savedSnapshot[key] ?? null))
+        .map(key => CATALOG_PART_LABELS[key]);
+
+    if (!changed.length) {
+        bar.style.display = "none";
+        return;
+    }
+    bar.style.display = "flex";
+    note.textContent = `Изменено: ${changed.join(", ")}. В конструкторе правка появится после сохранения.`;
+}
+
+/** отменить правки = перечитать то, что лежиt в базе: своих черновиков мы не держим */
+async function discardCatalogChanges() {
+    if (!confirm("Отменить несохранённые правки и заново прочитать справочник из базы?")) return;
+    showGlobalLoading(true);
+    try {
+        adminData = await loadData();
+        useCatalogDirections(adminData);
+        savedSnapshot = JSON.parse(JSON.stringify(adminData));
+        renderCurrentSection();
+        renderDirty();
+    } catch (e) {
+        alert("Не удалось прочитать справочник: " + e.message);
+    } finally {
+        showGlobalLoading(false);
+    }
+}
+
+function renderCurrentSection() {
+    const active = document.querySelector(".admin-section.active");
+    if (!active) return;
+    if (active.id === "dashboardSection") renderDashboard();
+    if (active.id === "managersSection") renderManagers();
+    if (active.id === "specialOffersSection") renderSpecialOffers();
+    if (active.id === "bonusesSection") renderBonuses();
+    if (active.id === "directionsSection") renderDirections();
 }
 
 function renderSettings() {
     setPasswordStatus("passwordStatus", dataUpdatedAt
-        ? `Спраочник сохранён ${new Date(dataUpdatedAt).toLocaleString("ru-RU")}`
+        ? `Справочник сохранён ${new Date(dataUpdatedAt).toLocaleString("ru-RU")}`
         : "");
 }
 
@@ -617,10 +767,13 @@ async function showCatalogHistory() {
                     const result = await api("/doc/data.json/restore", { method: "POST", body: { sha: button.dataset.restoreSha } });
                     dataSha = result.sha;
                     adminData = await loadData();
+                    useCatalogDirections(adminData);
+                    savedSnapshot = JSON.parse(JSON.stringify(adminData));
                     closeModal();
                     renderManagers();
                     renderSpecialOffers();
                     renderBonuses();
+                    renderDirty();
                     alert("Вернули прежнюю версию.");
                 } catch (e) {
                     alert(e.message);
@@ -632,9 +785,26 @@ async function showCatalogHistory() {
     }
 }
 
-function openModal(title, bodyHtml, onSave) {
+/**
+ * Модалка в админке одна, поэтому надпись главной кнопки берётся из названия окна:
+ * безликое «Сохранить» не отличает добавление менеджера от смены пароля.
+ * options.okLabel и options.hideCancel — когда названия мало.
+ */
+function actionLabel(title) {
+    if (/^(Добавить |Новый |Новая )/.test(title)) return title;
+    if (/^Изменить /.test(title)) return "Сохранить";
+    if (/Смен.*парол/i.test(title)) return "Сменить пароль";
+    if (/История/.test(title)) return "Закрыть";
+    if (/выдан/i.test(title)) return "Готово";
+    return "Сохранить";
+}
+
+function openModal(title, bodyHtml, onSave, options = {}) {
     document.getElementById("modalTitle").textContent = title;
     document.getElementById("modalBody").innerHTML = bodyHtml;
+    document.getElementById("modalSave").textContent = options.okLabel || actionLabel(title);
+    // в окнах без выбора (история, выданный пароль) вторая кнопка только путает
+    document.getElementById("modalCancel").style.display = ("hideCancel" in options ? options.hideCancel : /История|выдан/.test(title)) ? "none" : "";
     document.getElementById("modalOverlay").style.display = "flex";
     document.getElementById("modalSave").onclick = () => {
         onSave();
@@ -1060,22 +1230,28 @@ async function saveData() {
         });
         dataSha = result.sha;
         dataUpdatedAt = result.updatedAt;
+        savedSnapshot = JSON.parse(JSON.stringify(adminData));
         renderDashboard();
         if (document.getElementById("managersSection").classList.contains("active")) renderManagers();
         if (document.getElementById("specialOffersSection").classList.contains("active")) renderSpecialOffers();
         if (document.getElementById("bonusesSection").classList.contains("active")) renderBonuses();
+        if (document.getElementById("directionsSection").classList.contains("active")) renderDirections();
+        renderDirty();
         alert("Сохранено. Конструктор подхватит новые цены при следующем открытии.");
     } catch (e) {
         if (e.status === 409) {
-            const reload = confirm("Спраочник изменил кто-то другой. Перечитать актуальную версию? Ваша правка не сохранится.");
+            const reload = confirm("Справочник изменил кто-то другой. Перечитать актуальную версию? Ваша правка не сохранится.");
             if (reload) {
                 try {
                     adminData = await loadData();
+                    useCatalogDirections(adminData);
+                    savedSnapshot = JSON.parse(JSON.stringify(adminData));
                     const meta = await api("/doc/data.json");
                     dataSha = meta.sha;
                     renderManagers();
                     renderSpecialOffers();
                     renderBonuses();
+                    renderDirty();
                     alert("Загрузили актуальную версию.");
                 } catch (err) {
                     alert(err.message);

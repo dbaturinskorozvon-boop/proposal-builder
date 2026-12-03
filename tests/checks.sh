@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Все проверки конструктора КП одной командой. Каждый прогон поднимает свой экземпляр
+# на свежей базе в /tmp — боевая база не участвует.
+#
+#   ./checks.sh              оба набора
+#   ./checks.sh acceptance   только API
+#   ./checks.sh pages        только разделы админки и раздача файлов
+#   ./checks.sh markup       только разметка и скрипт (без сервера)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+which=${1:-all}
+failed=0
+
+run_acceptance() {
+    echo "== API: права, реестр, метрики, справочник, журнал =="
+    ./run-instance.sh >/dev/null
+    ./acceptance.sh
+}
+
+run_markup() {
+    echo "== Разметка: id из скрипта есть на странице =="
+    python3 markup_check.py
+}
+
+run_pages() {
+    echo "== Страницы: адреса разделов, меню по роли, закрытые файлы =="
+    ./run-instance.sh >/dev/null
+    python3 pages_check.py
+}
+
+case "$which" in
+    acceptance) run_acceptance || failed=1 ;;
+    pages)      run_pages || failed=1 ;;
+    markup)     run_markup || failed=1 ;;
+    all)        run_markup || failed=1; run_acceptance || failed=1; run_pages || failed=1 ;;
+    *) echo "не понимаю: $which (markup | acceptance | pages | all)"; exit 2 ;;
+esac
+
+if [ "$failed" -eq 0 ]; then echo; echo "все проверки пройдены"; else
+    echo; echo "есть отказы — подробности выше"
+fi
+exit $failed

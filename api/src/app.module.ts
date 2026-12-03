@@ -9,6 +9,7 @@ import { CatalogModule } from "./catalog/catalog.module";
 import { AuditModule } from "./audit/audit.module";
 import { HealthModule } from "./health/health.module";
 import { SeedModule } from "./seed/seed.module";
+import { PagesModule } from "./pages/pages.module";
 
 @Module({
   imports: [
@@ -20,7 +21,8 @@ import { SeedModule } from "./seed/seed.module";
     ProposalsModule,
     CatalogModule,
     HealthModule,
-    SeedModule
+    SeedModule,
+    PagesModule          // последним: его перехватывающий маршрут не должен затенить /api и /data.json
   ]
 })
 export class AppModule {}

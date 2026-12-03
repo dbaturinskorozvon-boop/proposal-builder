@@ -305,7 +305,12 @@
                     <div class="admin-section-header">
                         <h1>Направления</h1>
                     </div>
-                    <div class="cards-list" id="directionsEditorList"></div>
+                    <div class="admin-note">
+                        <h3>Что здесь решается</h3>
+                        <p>Направление — вид КП. По нему менеджер получает доступ к разделам конструктора, руководитель отдела видит своих людей, а отчёт группируется по строке «Направление».</p>
+                        <p style="margin-top: 8px;">Название можно поменять — оно появится в меню конструктора и в подписях отчёта. Направление, в котором нет ни менеджеров, ни спецпредложений, можно убрать. Новое направление кнопкой не создаётся: виды КП заданы в калькуляторе, и без правки расчётов считать его будет нечем.</p>
+                    </div>
+                    <div class="editor-cards" id="directionsEditorList"></div>
                 </section>
 
                 <section class="admin-section" id="settingsSection">
@@ -343,18 +348,30 @@
                         <div class="editor-card-header">
                             <div>
                                 <div class="editor-card-title">Откуда берутся данные</div>
-                                <div class="editor-card-subtitle">Спраочник цен, реестр КП, учётки и журнал — из API конструктора (база SQLite на сервере)</div>
+                                <div class="editor-card-subtitle">Справочник цен, реестр КП, учётки и журнал — из API конструктора (база SQLite на сервере)</div>
                             </div>
                         </div>
                         <div class="editor-card-body">
-                            <p>Sпраочник сохраняется сразу в базу и сразу виден во всех открытых конструкторах — GitHub-токен больше не нужен.</p>
-                            <p style="margin-top: 8px;">Версии справочника хранятся в истории; посмотреть их и откатиться может суперадмин в разделе «Направления» внизу и в журнале.</p>
+                            <p>Справочник сохраняется сразу в базу и сразу виден во всех открытых конструкторах — GitHub-токен больше не нужен.</p>
+                            <p style="margin-top: 8px;">Каждое сохранение остаётся в истории версий: посмотреть их и откатиться можно кнопкой «История версий справочника» ниже.</p>
                         </div>
                         <div class="editor-card-actions">
                             <button class="btn-secondary btn-small" id="showCatalogHistoryBtn">История версий справочника</button>
                         </div>
                     </div>
                 </section>
+
+                <!-- правку справочника показываем в том разделе, где её сделали: раньше ради сохранения надо было идти в «Настройки» -->
+                <div class="unsaved-bar" id="unsavedBar" style="display: none;">
+                    <div>
+                        <div class="unsaved-bar-title">Справочник изменён, но не сохранён</div>
+                        <div class="unsaved-bar-note" id="unsavedNote"></div>
+                    </div>
+                    <div class="unsaved-bar-actions">
+                        <button class="btn-secondary btn-small" id="discardCatalogBtn">Отменить правки</button>
+                        <button class="btn-primary btn-small" id="saveCatalogBtn">Сохранить справочник</button>
+                    </div>
+                </div>
             </main>
         </div>
     </div>
