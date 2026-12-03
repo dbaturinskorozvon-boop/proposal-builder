@@ -965,6 +965,47 @@ input::placeholder, textarea::placeholder {
     color: var(--text-muted);
 }
 
+/* Селект-боксы. Без этого поле рисует операционная система: у macOS свои стрелки
+   «вверх-вниз», из-за которых подпись обрезается по высоте и не влезает в рамку
+   (это видно на «Менеджере»). Оформление задаётся здесь — разметка и скрипты не тронуты. */
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    line-height: 1.4;
+    cursor: pointer;
+    padding-right: 34px;/* место под свою стрелку, чтобы подпись под неё не заходила */
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%234D5564' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px 8px;
+}
+
+/* открытый список и множественный выбор остаются нативными: там прокрутка нужнее стрелки */
+select[multiple], select[size] {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+    padding-right: 12px;
+    cursor: auto;
+}
+
+/* у неактивного поля стрелка тоже тускнеет, иначе она темнее самой подписи */
+select:disabled {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23A6ACB8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* строки открытого списка — с воздухом: на Windows и Linux они идут системными */
+select option {
+    padding: 6px 10px;
+    color: var(--text);
+    background: var(--white);
+}
+
+select:disabled option {
+    color: var(--text-muted);
+}
+
 input[type="checkbox"], input[type="radio"] {
     width: auto;
     min-height: 0;

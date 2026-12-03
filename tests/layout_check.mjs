@@ -1,6 +1,7 @@
-// Проверка того, что глазом видно в админке: первый кадр, квадратные галочки, отступы
-// между блоками и ширина раздела. Браузерных проверок раньше не было — правки вёрстки
-// расходились с тем, что видит человек (неквадратный чекбокс прячется именно в computed style).
+// Проверка того, что глазом видно: в админке — первый кадр, квадратные галочки, отступы
+// между блоками и ширина раздела; в конструкторе — селект-боксы. Браузерных проверок раньше
+// не было — правки вёрстки расходились с тем, что видит человек (неквадратный чекбокс
+// прячется именно в computed style, как и системные стрелки у селекта).
 //
 //   docker cp tests/layout_check.mjs browser-playwright:/tmp/layout_check.mjs
 //   docker exec browser-playwright node /tmp/layout_check.mjs <base> "kp_session=…" [ширина]
@@ -112,6 +113,36 @@ for (const item of CASES) {
     }
 
     if (errors.length) fail(item.path, "ошибки скрипта: " + errors.join(" | "));
+    await page.close();
+}
+
+// 5. конструктор: поле выбора оформляет стиль, а не операционная система. Без appearance:none
+//    macOS рисует свои стрелки «вверх-вниз», и подпись обрезается по высоте рамки.
+{
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e.message)));
+    await page.goto(base + "/", { waitUntil: "networkidle", timeout: 30000 });
+    await page.waitForSelector("#managerSelect", { timeout: 15000 });
+    await page.waitForTimeout(400);
+
+    const selects = await page.evaluate(() => [...document.querySelectorAll("select")].map(el => {
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        return {
+            id: el.id, shown: r.width > 0 && r.height > 0,
+            appearance: cs.appearance, pr: parseFloat(cs.paddingRight),
+            arrow: cs.backgroundImage.startsWith("url"),
+            clipped: el.scrollHeight > el.clientHeight + 1,
+        };
+    }).filter(x => x.shown));
+
+    const detail = (b) => `${b.id} (appearance ${b.appearance}, стрелка ${b.arrow ? "своя" : "системная"}, справа ${b.pr} px${b.clipped ? ", подпись обрезана" : ""})`;
+    const bad = selects.filter(x => x.appearance !== "none" || !x.arrow || x.clipped || x.pr < 28);
+    if (!selects.length) fail("/", "в конструкторе нет ни одного видимого поля выбора — проверка не о чём");
+    else if (bad.length) fail("/", `поле выбора рисует система: ${bad.map(detail).join("; ")}`);
+    else ok(`/: ${selects.length} полей выбора оформлены стилем (своя стрелка, под неё ${selects[0].pr} px, подпись целая)`);
+
+    if (errors.length) fail("/", "ошибки скрипта: " + errors.join(" | "));
     await page.close();
 }
 
