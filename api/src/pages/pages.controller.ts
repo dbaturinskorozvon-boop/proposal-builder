@@ -3,8 +3,9 @@ import { join } from "path";
 import type { Request, Response } from "express";
 import { AuthService } from "../auth/auth.service";
 import { CatalogService } from "../catalog/catalog.service";
+import { PROJECT_ROOT } from "../project-root";
 import { readSessionCookie } from "../auth/session-auth.guard";
-import { renderLoginPage, renderNotFound, renderSectionPage } from "./render-page";
+import { loginModel, notFoundModel, sectionModel } from "./page-model";
 import { sendPublicFile } from "./static-files";
 import { ADMIN_SECTIONS, ADMIN_ROOT, sectionByPath, AdminSection } from "./sections";
 import { flatQuery } from "./query";
@@ -21,8 +22,8 @@ export class PagesController {
     constructor(private readonly auth: AuthService, private readonly catalog: CatalogService) {}
 
     private get webRoot(): string {
-        // в контейнере репозиторий смонтирован целиком: /srv/kp (api работает из /srv/kp/api)
-        return process.env.KP_WEB_ROOT || join(__dirname, "..", "..", "..");
+        // разметка и файлы фронтенда лежат в репозитории вокруг api/; в контейнере он смонтирован в /srv/kp
+        return PROJECT_ROOT;
     }
 
     private async currentUser(request: Request) {
@@ -39,7 +40,7 @@ export class PagesController {
     async constructorPage(@Res() res: Response): Promise<void> {
         // адрес конструктора — корень сайта: страница КП открывается по главной
         if (await sendPublicFile(this.webRoot, "index.html", res)) return;
-        res.status(404).type("html").send(renderNotFound(this.webRoot, "Не удалось прочитать страницу конструктора."));
+        res.status(404).render("error", notFoundModel(this.webRoot, "Не удалось прочитать страницу конструктора."));
     }
 
     @Get(`${ADMIN_ROOT.slice(1)}.html`)
@@ -63,7 +64,7 @@ export class PagesController {
     async asset(@Param() params: Record<string, string>, @Res() res: Response): Promise<void> {
         const path = String(params.file || "");
         if (await sendPublicFile(this.webRoot, path, res)) return;
-        res.status(404).type("html").send(renderNotFound(this.webRoot, "Страницы или файла с таким адресом нет."));
+        res.status(404).render("error", notFoundModel(this.webRoot, "Страницы или файла с таким адресом нет."));
     }
 
     /**
@@ -76,7 +77,7 @@ export class PagesController {
 
         // адреса, которого нет в списке разделов, не существует: 404, а не тихий показ обзора
         if (section && !sectionByPath(section)) {
-            res.status(404).type("html").send(renderNotFound(this.webRoot, "Такого раздела админки нет."));
+            res.status(404).render("error", notFoundModel(this.webRoot, "Такого раздела админки нет."));
             return;
         }
 
@@ -84,7 +85,7 @@ export class PagesController {
 
         if (!user) {
             // не вошёл: отдаём только экран входа — админной разметки в ответе нет
-            res.status(200).type("html").send(renderLoginPage(this.webRoot));
+            res.render("login", loginModel(this.webRoot));
             return;
         }
 
@@ -93,7 +94,7 @@ export class PagesController {
         const active = requested && this.canSee(requested, user.role) ? requested : ADMIN_SECTIONS[0];
         const doc = await this.catalog.read();
 
-        res.type("html").send(renderSectionPage(this.webRoot, {
+        res.render(`sections/${active.id}`, sectionModel(this.webRoot, {
             section: active.id,
             query: flatQuery(query),
             catalog: {

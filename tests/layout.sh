@@ -26,13 +26,10 @@ fi
 
 # вход: выданный пароль → свой (после смены сервер пускает в разделы) → cookie для браузера
 jar=$(mktemp)
-eval "$(ACCESS_FILE="$KP_DIR/INITIAL_ACCESS.txt" python3 -c '
-import re, os
-line = [l for l in open(os.environ["ACCESS_FILE"], encoding="utf-8") if l.startswith("admin@")][0]
-email, password = re.match(r"(\S+)\s+—\s+(\S+)", line.strip()).groups()
-print(f"EMAIL={email!r}")
-print(f"PASS={password!r}")
-')"
+# доступ из файла первичных паролей: строка вида «admin@skorozvon.ru — AbCd1234»
+line=$(grep '^admin@' "$KP_DIR/INITIAL_ACCESS.txt" | head -1)
+EMAIL=${line%% *}
+PASS=$(printf '%s' "$line" | awk -F'— ' '{print $2}')
 
 new_pass="Layout-Check-2026"
 curl -s -o /dev/null -c "$jar" -X POST "$BASE/api/login" -H 'Content-Type: application/json' \

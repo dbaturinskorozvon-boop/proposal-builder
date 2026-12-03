@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Все проверки конструктора КП одной командой. Каждый прогон поднимает свой экземпляр
-# на свежей базе в /tmp — боевая база не участвует.
+# на свежей базе в /tmp — боевая база не участвует. Разметка, страницы и вид — node-скрипты
+# в tests/ (*.mjs); приёмка API — следующей за этим переводом на TypeScript.
 #
 #   ./checks.sh              оба набора
 #   ./checks.sh acceptance   только API
@@ -21,13 +22,13 @@ run_acceptance() {
 
 run_markup() {
     echo "== Разметка: id из скрипта есть на странице =="
-    python3 markup_check.py
+    node markup_check.mjs
 }
 
 run_pages() {
     echo "== Страницы: адреса разделов, меню по роли, закрытые файлы =="
     ./run-instance.sh >/dev/null
-    python3 pages_check.py
+    node pages_check.mjs
 }
 
 run_layout() {

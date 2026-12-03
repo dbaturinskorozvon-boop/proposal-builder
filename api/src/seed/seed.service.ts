@@ -8,6 +8,7 @@ import { Department } from "../entities/department.entity";
 import { Proposal } from "../entities/proposal.entity";
 import { User } from "../entities/user.entity";
 import { AuthService } from "../auth/auth.service";
+import { DB_PATH } from "../data-source";
 import { dayLocal, dealKeyOf, nowIso, sha256 } from "../common/utils";
 
 const DEPARTMENTS = [
@@ -89,7 +90,7 @@ export class SeedService implements OnApplicationBootstrap {
       if (plan.password !== "rop12345") secrets.push(`${plan.email} — ${plan.password}`);
     }
 
-    const file = path.join(path.dirname(process.env.KP_DB_PATH || "kp.sqlite"), "INITIAL_ACCESS.txt");
+    const file = path.join(path.dirname(DB_PATH), "INITIAL_ACCESS.txt");
     const text = "Первоначальные доступы к админке конструктора КП (" + nowIso() + ")\n" +
       "Смена пароля обязательна при первом входе. Файл удалить, когда доступы розданы.\n\n" +
       secrets.join("\n") +

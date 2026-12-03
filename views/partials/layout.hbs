@@ -39,7 +39,7 @@
                 <!-- раздел пришёл из views/sections/<id>.html и он на странице один: класс active
                      стоит сразу в ответе сервера, ни какой переключения кадров нет -->
                 <section class="admin-section active" id="{{sectionId}}Section">
-                    {{{content}}}
+                    {{>@partial-block}}
                 </section>
 
                 <!-- правку справочника показываем в том разделе, где её сделали: раньше ради сохранения
@@ -74,7 +74,13 @@
 
     <!-- данные, которыми сервер уже располагает, приходят вместе со страницей: скрипту нечего
          ждать, и второго кадра («сначала пустое, потом данные») не возникает -->
-    <script>{{{bootScript}}}</script>
+    <script>
+    window.__ADMIN_SESSION__ = {{json session}};
+    window.__ADMIN_SECTION__ = {{json section}};
+    window.__ADMIN_DATA__ = {{json catalog}};
+    window.__ADMIN_SHA__ = {{json sha}};
+    window.__ADMIN_UPDATED_AT__ = {{json updatedAt}};
+    </script>
     <script src="/admin.js?v={{jsVersion}}"></script>
 </body>
 </html>
