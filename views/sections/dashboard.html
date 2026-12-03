@@ -1,0 +1,40 @@
+<div class="admin-section-header">
+    <h1 id="dashboardHeading">Обзор</h1>
+</div>
+<!-- цифры обзора считаются по реестру КП, он пока приходит запросом: карточки существуют
+     в разметке заранее, чтобы страница не меняла ширину, когда числа придут -->
+<div class="dashboard-cards">
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="dashboardManagersCount">0</div>
+        <div class="dashboard-card-label">Менеджеров</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="dashboardOffersCount">0</div>
+        <div class="dashboard-card-label">Спецпредложений</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="dashboardBonusesCount">0</div>
+        <div class="dashboard-card-label">Бонусов</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="dashboardDeals30">0</div>
+        <div class="dashboard-card-label">КП выставлено, 30 дней</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="dashboardSum30">0 ₽</div>
+        <div class="dashboard-card-label">Сумма, 30 дней</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="dashboardAvg30">0 ₽</div>
+        <div class="dashboard-card-label">Средний чек</div>
+    </div>
+</div>
+<div class="dashboard-directions" id="dashboardDirections">
+    <h2>Доступные направления</h2>
+    <div class="directions-list" id="directionsList"></div>
+</div>
+<div class="admin-note">
+    <h3>Как это работает</h3>
+    <p>Справочник цен, реестр выставленных КП, учётки и журнал живут на сервере: правка появляется в конструкторе сразу после сохранения, а не через 1–2 минуты.</p>
+    <p style="margin-top: 8px;">Менеджер видит свои КП, руководитель — свой отдел, суперадмин — всё. Цифры отчёта считаются по последним выставленным версиям КП, перевод ссылки на клиента не увеличивает сумму.</p>
+</div>

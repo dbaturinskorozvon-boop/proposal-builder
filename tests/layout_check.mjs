@@ -20,13 +20,13 @@ const height = 1360;
 // модальные окна смотрим там, где в них есть галочки направлений
 const CASES = [
     { path: "/admin", section: "dashboard" },
-    { path: "/admin/managers", section: "managers" },
-    { path: "/admin/special-offers", section: "special-offers", modal: "addOfferBtn" },
+    { path: "/admin/managers", section: "managers", filled: "#managersTable tbody tr td" },
+    { path: "/admin/special-offers", section: "special-offers", modal: "addOfferBtn", filled: "#offersList .editor-card, #offersList .empty-state" },
     { path: "/admin/bonuses", section: "bonuses", modal: "addBonusBtn" },
     { path: "/admin/users", section: "users", modal: "addUserBtn" },
     { path: "/admin/directions", section: "directions" },
     { path: "/admin/report", section: "report" },
-    { path: "/admin/settings", section: "settings" },
+    { path: "/admin/settings", section: "settings", filled: "#passwordStatus, .editor-card" },
 ];
 
 const MIN_GAP = 20;        // меньше — блоки сливаются в простыню
@@ -68,6 +68,15 @@ for (const item of CASES) {
     if (first !== item.section + "Section") fail(item.path, `в первом кадре блок «${first}», ждали «${item.section}Section» — отсюда скачок через обзор`);
     else ok(`${item.path}: в первом кадре сразу ${item.section}Section`);
     if (now !== item.section + "Section") fail(item.path, `после загрузки активен «${now}»`);
+
+    // 1b. окно ожидания и пустой первый кадр: сервер обязан прислать раздел с данными
+    const veil = await page.evaluate(() => !!document.getElementById("globalLoadingOverlay"));
+    if (veil) fail(item.path, "на странице снова есть окно «Загрузка данных…»");
+    if (item.filled) {
+        const count = await page.evaluate((selector) => document.querySelectorAll(selector).length, item.filled);
+        if (!count) fail(item.path, `в первом кадре нет содержимого (${item.filled}) — раздел дорисовывается скриптом`);
+        else ok(`${item.path}: содержимого в первом кадре — ${count}`);
+    }
 
     // 2. раздел занимает ширину рабочей колонки
     const fill = await page.evaluate(() => {

@@ -52,7 +52,9 @@ function toBase64(text) {
 }
 
 async function loadData() {
-    // справочник читается из API: он же единственный источник для конструктора
+    // справочник пришёл вместе со страницей: сервер его уже прочитал, второго запроса нет
+    if (window.__ADMIN_DATA__) return window.__ADMIN_DATA__;
+    // запасной путь (например, страница отдана без данных) — тот же адрес, что у конструктора
     const response = await fetch("/data.json?v=" + Date.now(), { credentials: "same-origin" });
     if (!response.ok) throw new Error("Не удалось получить справочник: HTTP " + response.status);
     return await response.json();
@@ -128,60 +130,73 @@ function getAccessibleDirections() {
     return DIRECTIONS.filter(d => currentUser.directions.includes(d.id));
 }
 
+/**
+ * Разметка админки лежит в views/ по файлу на раздел, поэтому на странице есть только элементы
+ * своего раздела: навешивать обработчики на всё подряд нельзя — половинки элементов нет.
+ */
+function on(id, event, handler) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener(event, handler);
+    return el;
+}
+
 async function init() {
-    document.getElementById("loginForm").addEventListener("submit", handleLogin);
-    document.getElementById("logoutBtn").addEventListener("click", handleLogout);
-    document.getElementById("modalClose").addEventListener("click", closeModal);
-    document.getElementById("modalCancel").addEventListener("click", closeModal);
-    document.getElementById("modalSave").addEventListener("click", saveModal);
+    // экран входа — отдельная страница (views/login.html): здесь только форма,
+    // админного каркаса в ней нет
+    if (!document.getElementById("adminLayout")) {
+        on("loginForm", "submit", handleLogin);
+        return;
+    }
+
+    on("logoutBtn", "click", handleLogout);
+    on("modalClose", "click", closeModal);
+    on("modalCancel", "click", closeModal);
+    on("modalSave", "click", saveModal);
 
     // пункты меню — обычные ссылки на разделы: адрес раздела показывает сервер, а не переключает скрипт
-    document.getElementById("addManagerBtn").addEventListener("click", () => openManagerModal());
-    document.getElementById("addOfferBtn").addEventListener("click", () => openOfferModal());
-    document.getElementById("addBonusBtn").addEventListener("click", () => openBonusModal());
-    document.getElementById("addUserBtn").addEventListener("click", () => openUserModal());
-    document.getElementById("usersTable").addEventListener("click", handleUserAction);
-    document.getElementById("changeOwnPasswordBtn").addEventListener("click", changeOwnPassword);
-    document.getElementById("showCatalogHistoryBtn").addEventListener("click", showCatalogHistory);
-    document.getElementById("saveCatalogBtn").addEventListener("click", saveData);
-    document.getElementById("discardCatalogBtn").addEventListener("click", discardCatalogChanges);
+    on("addManagerBtn", "click", () => openManagerModal());
+    on("addOfferBtn", "click", () => openOfferModal());
+    on("addBonusBtn", "click", () => openBonusModal());
+    on("addUserBtn", "click", () => openUserModal());
+    on("usersTable", "click", handleUserAction);
+    on("changeOwnPasswordBtn", "click", changeOwnPassword);
+    on("showCatalogHistoryBtn", "click", showCatalogHistory);
+    on("saveCatalogBtn", "click", saveData);
+    on("discardCatalogBtn", "click", discardCatalogChanges);
 
     // правки справочника видны сразу, без кнопки «проверить»: пересчитываем состояние на любое изменение формы
     document.body.addEventListener("input", renderDirty);
     document.body.addEventListener("click", () => setTimeout(renderDirty, 0));
-    document.getElementById("refreshJournalBtn").addEventListener("click", () => loadJournal(true));
-    document.getElementById("exportReportCsvBtn").addEventListener("click", exportReportCsv);
+    on("refreshJournalBtn", "click", () => loadJournal(true));
+    on("exportReportCsvBtn", "click", exportReportCsv);
 
-    document.getElementById("managersDirectionFilter").addEventListener("change", renderManagers);
-    document.getElementById("offersDirectionFilter").addEventListener("change", renderSpecialOffers);
-    document.getElementById("bonusesDirectionFilter").addEventListener("change", renderBonuses);
+    // фильтр направления: без скрипта он работает кнопкой «Показать» и адресом (?direction=…);
+    // скрипт лишь перерисовывает строки сразу, не дожидаясь перезагрузки
+    on("managersDirectionFilter", "change", renderManagers);
+    on("offersDirectionFilter", "change", renderSpecialOffers);
+    on("bonusesDirectionFilter", "change", renderBonuses);
 
-    document.getElementById("reportDateFrom").addEventListener("change", renderReport);
-    document.getElementById("reportDateTo").addEventListener("change", renderReport);
-    document.getElementById("reportManagerFilter").addEventListener("change", renderReport);
-    document.getElementById("refreshReportBtn").addEventListener("click", async () => {
-        showGlobalLoading(true);
+    on("reportDateFrom", "change", renderReport);
+    on("reportDateTo", "change", renderReport);
+    on("reportManagerFilter", "change", renderReport);
+    on("refreshReportBtn", "click", async () => {
         try {
             await loadProposalsFromApi();
             populateReportManagerFilter();
             renderReport();
         } catch (e) {
             alert("Не удалось загрузить реестр КП: " + e.message);
-        } finally {
-            showGlobalLoading(false);
         }
     });
 
-    // сессия живёт на сервере (cookie), поэтому проверяем её там, а не в sessionStorage
-    try {
-        const me = await api("/me");
-        if (me) {
-            currentUser = toAdminUser(me);
-            showAdminLayout();
-        }
-    } catch (e) {
-        // не вошёл — остаёмся на экране входа
-    }
+    // строки менеджеров и спецпредложений нарисовал сервер: обработчик висит на контейнере,
+    // поэтому видит и те строки, что появились позже (после модалки)
+    on("managersTable", "click", handleManagerAction);
+    on("offersList", "click", handleOfferAction);
+
+    // кто мы — знает сервер, он положил это в ответ: проверять сессию запросом не нужно
+    currentUser = window.__ADMIN_SESSION__ || null;
+    if (currentUser) await showAdminLayout();
 }
 
 /** выданный пароль надо сменить до работы: модалка без кнопки «Отмена» */
@@ -260,9 +275,8 @@ async function handleLogin(e) {
 }
 
 function showLoginScreen() {
-    document.getElementById("adminLayout").style.display = "none";
-    document.getElementById("loginScreen").style.display = "flex";
-    document.getElementById("loginError").style.display = "none";
+    // экрана входа внутри админки больше нет: это отдельная страница, и сервер отдаёт её сам
+    window.location.href = "/admin";
 }
 
 async function handleLogout() {
@@ -270,40 +284,40 @@ async function handleLogout() {
     currentUser = null;
     proposalsData = null;
     statsData = null;
-    document.getElementById("loginForm").reset();
-    showLoginScreen();
+    window.location.href = "/admin";
 }
 
+/**
+ * Каркас, имя, меню и строки раздела пришли готовым HTML из сервера, справочник — в том же
+ * ответе (window.__ADMIN_DATA__). Поэтому здесь нет ни окна ожидания, ни второго кадра:
+ * досчитываем только то, что пока считается на клиенте — обзор, бонусы, направления,
+ * реестр, журнал и учётки.
+ */
 async function showAdminLayout() {
-    document.getElementById("loginScreen").style.display = "none";
-    document.getElementById("adminLayout").style.display = "flex";
-    document.getElementById("adminUserName").textContent = currentUser.name;
-    document.getElementById("adminUserRole").textContent = ROLE_NAMES[currentUser.role] || currentUser.role;
+    adminData = await loadData();
+    useCatalogDirections(adminData);
+    savedSnapshot = JSON.parse(JSON.stringify(adminData));
+    dataSha = window.__ADMIN_SHA__ || null;
+    dataUpdatedAt = window.__ADMIN_UPDATED_AT__ || null;
 
-    // пункты меню, которых нет у роли, не показываем (права всё равно проверяет сервер)
-    // какие пункты меню показывать, решает сервер: он отдаёт меню раздела по роли человека,
-    // лишних ссылок в разметке просто нет
-
-    showGlobalLoading(true);
-    try {
-        adminData = await loadData();
-        useCatalogDirections(adminData);
-        savedSnapshot = JSON.parse(JSON.stringify(adminData));
-        const meta = await api("/doc/data.json");
-        dataSha = meta.sha;
-        dataUpdatedAt = meta.updatedAt;
-    } catch (e) {
-        showGlobalLoading(false);
-        if (e.status === 401) { showLoginScreen(); return; }
-        alert("Не удалось загрузить справочник: " + e.message);
-        return;
+    const section = window.__ADMIN_SECTION__ || "dashboard";
+    if (section === "dashboard") {
+        await loadDashboardStats();
+        renderDashboard();
+    } else if (section === "bonuses") {
+        renderBonuses();
+    } else if (section === "directions") {
+        renderDirections();
+    } else if (section === "report") {
+        await loadProposalsFromApi();
+        populateReportManagerFilter();
+        renderReport();
+    } else if (section === "journal") {
+        await loadJournal();
+    } else if (section === "users") {
+        await loadUsers();
     }
-    showGlobalLoading(false);
-
-    populateDirectionFilters();
-    await loadDashboardStats();
-    showSection(window.__ADMIN_SECTION__ || "dashboard");   // адрес раздела знает сервер
-    renderDashboard();
+    renderDirty();
 }
 
 /** окно обзора — последние 30 дней; сервер считает по тем же строкам, что и отчёт */
@@ -318,22 +332,18 @@ async function loadDashboardStats() {
     }
 }
 
-function showGlobalLoading(show) {
-    let overlay = document.getElementById("globalLoadingOverlay");
-    if (!overlay) {
-        overlay = document.createElement("div");
-        overlay.id = "globalLoadingOverlay";
-        overlay.style.cssText = "position: fixed; inset: 0; background: rgba(255,255,255,0.8); display: flex; align-items: center; justify-content: center; z-index: 2000; font-size: 16px; font-weight: 600; color: var(--text-secondary);";
-        overlay.textContent = "Загрузка данных...";
-        document.body.appendChild(overlay);
-    }
-    overlay.style.display = show ? "flex" : "none";
-}
+/**
+ * Окна «Загрузка данных…» больше нет: оно само выглядело как смена страницы. Данные приходят
+ * с серверным HTML, остальное дорисовывается на месте, не закрывая экран. Функция осталась
+ * пустой — вызовы в коде сохранены, чтобы не плохить соседние места; убираются вместе с ними.
+ */
+function showGlobalLoading(show) { /* намеренно ничего не делает */ }
 
 function populateDirectionFilters() {
     const directions = getAccessibleDirections();
     ["managersDirectionFilter", "offersDirectionFilter", "bonusesDirectionFilter"].forEach(id => {
         const select = document.getElementById(id);
+        if (!select) return;
         const currentValue = select.value;
         select.innerHTML = '<option value="all">Все</option>';
         directions.forEach(d => {

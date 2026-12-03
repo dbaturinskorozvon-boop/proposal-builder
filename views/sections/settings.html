@@ -1,0 +1,46 @@
+<div class="admin-section-header">
+    <h1>Настройки</h1>
+</div>
+<div class="editor-card">
+    <div class="editor-card-header">
+        <div>
+            <div class="editor-card-title">Мой пароль</div>
+            <div class="editor-card-subtitle">После смены все открытые сессии закроются, придётся войти заново</div>
+        </div>
+    </div>
+    <div class="form-group">
+        <label>Текущий пароль</label>
+        <input type="password" id="currentPasswordInput" autocomplete="current-password">
+    </div>
+    <div class="form-row">
+        <div class="form-group">
+            <label>Новый пароль</label>
+            <input type="password" id="newPasswordInput" autocomplete="new-password">
+            <small>Не короче 8 символов</small>
+        </div>
+        <div class="form-group">
+            <label>Повторите новый</label>
+            <input type="password" id="newPasswordRepeatInput" autocomplete="new-password">
+            <small>Совпадает с новым паролем</small>
+        </div>
+    </div>
+    <div class="editor-card-actions">
+        <button class="btn-primary btn-small" id="changeOwnPasswordBtn">Сменить пароль</button>
+    </div>
+    <div id="passwordStatus" class="password-status"></div>
+</div>
+<div class="editor-card">
+    <div class="editor-card-header">
+        <div>
+            <div class="editor-card-title">Откуда берутся данные</div>
+            <div class="editor-card-subtitle">{{catalogNote}}</div>
+        </div>
+    </div>
+    <div class="editor-card-body">
+        <p>Справочник сохраняется сразу в базу и сразу виден во всех открытых конструкторах — GitHub-токен больше не нужен.</p>
+        <p style="margin-top: 8px;">Каждое сохранение остаётся в истории версий: посмотреть их и откатиться можно кнопкой «История версий справочника» ниже.</p>
+    </div>
+    <div class="editor-card-actions">
+        <button class="btn-secondary btn-small" id="showCatalogHistoryBtn">История версий справочника</button>
+    </div>
+</div>

@@ -53,15 +53,16 @@ def initial_password(email):
 
 print("--- адреса без входа ---")
 status, body = call("GET", "/admin")
-check("обзор отдаётся", status == 200 and "loginScreen" in body, str(status))
-check("в меню нет раздела пользователь", "data-section=\"users\"" not in body)
+check("человека без входа пускает только на экран входа", "loginScreen" in body and 'id="adminLayout"' not in body)
+status, body = call("GET", "/admin/managers")
+check("чужому разделу — тот же экран входа", "loginScreen" in body and 'id="adminLayout"' not in body)
 status, _ = call("GET", "/admin/kompas")
 check("несуществующий раздел — 404", status == 404, str(status))
 status, _ = call("GET", "/admin.html")
 check("старый адрес редиректит", status == 200, str(status))   # urllib сам проходит 301
 check("конструктор живёт на главном адресе", call("GET", "/")[1].count("app.js") > 0)
 check("справочник доступен конструктору", call("GET", "/data.json")[0] == 200)
-for path in ("/proposals.json", "/.git/config", "/tests/api_acceptance.py", "/api/../data.json"):
+for path in ("/proposals.json", "/.git/config", "/tests/api_acceptance.py", "/api/../data.json", "/views/layout-admin.html", "/views/sections/managers.html"):
     check(f"{path} закрыт", call("GET", path)[0] == 404)
 
 print("--- суперадмин: каждый раздел по своему адресу ---")
@@ -93,6 +94,37 @@ check("адрес без раздела — это обзор", active_section(b
 check("меню строит сервер: все девять разделов", len(nav_items(body)) == 9, str(len(nav_items(body))))
 check("ресурсы по абсолютным адресам", 'src="/admin.js' in body and 'href="/admin.css' in body)
 check("версия ресурса подставляется", re.search(r'src="/admin\.js\?v=\d+"', body) is not None)
+
+print("--- раздел приходит с данными, а не пустым ---")
+status, body = call("GET", "/admin/managers")
+rows = re.findall(r'<tr>\s*<td>', body)
+check("строки менеджеров в ответе сервера", len(rows) > 0, f"строк {len(rows)}")
+check("окна ожидания нет", "globalLoadingOverlay" not in body)
+check("справочник передан странице", "window.__ADMIN_DATA__" in body and "window.__ADMIN_SHA__" in body)
+check("фильтр направления отмечен сервером", re.search(r'<option value="all" selected>', body) is not None)
+
+
+def heading_and_rows(html):
+    """сколько сервер написал в заголовке и сколько строк положил в таблицу: расхождение
+    выглядит как «данные потерялись», поэтому проверяем равенством"""
+    title = re.search(r'\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440\u044b: (\d+)', html)
+    return (int(title.group(1)) if title else None, len(re.findall(r'<tr>\s*<td>', html)))
+
+
+total_title, total_rows = heading_and_rows(body)
+check("заголовок равен числу строк", total_title == total_rows and total_rows > 0, f"{total_title} против {total_rows}")
+status, filtered = call("GET", "/admin/managers?direction=service")
+check("фильтр из адреса попал в разметку", '<option value="service" selected>' in filtered)
+filtered_title, filtered_rows = heading_and_rows(filtered)
+check("заголовок после фильтра равен строкам",
+      filtered_title is not None and filtered_title == filtered_rows, f"{filtered_title} против {filtered_rows}")
+check("фильтр не добавляет строк", filtered_title is not None and total_title is not None and filtered_title <= total_title)
+
+status, body = call("GET", "/admin/special-offers")
+check("спецпредложения нарисованы сервером", 'editor-card-title' in body or 'empty-state' in body)
+
+status, body = call("GET", "/admin/settings")
+check("дата сохранения справочника в ответе", "Справочник сохранён" in body)
 
 print("--- руководитель отдела: чужих разделов нет ---")
 jar.clear()

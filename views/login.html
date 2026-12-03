@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Вход — админка конструктора КП</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E84A3C'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='18' font-weight='bold' fill='white' text-anchor='middle'%D0%A1%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/admin.css?v={{cssVersion}}">
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- человек не вошёл: сервер отдаёт только эту страницу. Админной разметки в ответе нет,
+             поэтому и «мелькнуть» она не может -->
+        <div class="login-screen" id="loginScreen">
+            <div class="login-card">
+                <div class="login-logo">Скорозвон</div>
+                <h1>Админка конструктора КП</h1>
+                <p class="login-subtitle">Вход для руководителей отдела продаж</p>
+                <form id="loginForm" class="login-form">
+                    <label>
+                        <span>Email</span>
+                        <input type="email" id="loginEmail" placeholder="rop@skorozvon.ru" required>
+                    </label>
+                    <label>
+                        <span>Пароль</span>
+                        <input type="password" id="loginPassword" placeholder="••••••••" required>
+                    </label>
+                    <button type="submit" class="btn-primary">Войти</button>
+                </form>
+                <div class="login-hint">Для SSO свяжитесь с ИТ-отделом</div>
+                <div id="loginError" class="login-error"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>{{{bootScript}}}</script>
+    <script src="/admin.js?v={{jsVersion}}"></script>
+</body>
+</html>

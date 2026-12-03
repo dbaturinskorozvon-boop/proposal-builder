@@ -1,0 +1,16 @@
+<div class="admin-section-header">
+    <h1 id="bonusesHeading">Бонусы</h1>
+    <button class="btn-primary btn-small" id="addBonusBtn">+ Добавить бонус</button>
+</div>
+<form class="admin-filter" method="get">
+    <label>
+        <span>Направление</span>
+        <select id="bonusesDirectionFilter" name="direction">
+            {{#each filterOptions}}
+            <option value="{{id}}"{{#if current}} selected{{/if}}>{{name}}</option>
+            {{/each}}
+        </select>
+    </label>
+    <button class="btn-secondary btn-small" type="submit">Показать</button>
+</form>
+<div class="cards-list" id="bonusesList"></div>

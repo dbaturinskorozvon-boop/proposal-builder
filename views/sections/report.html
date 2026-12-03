@@ -1,0 +1,88 @@
+<div class="admin-section-header">
+    <h1>Отчёт по выставленным КП</h1>
+    <div class="editor-card-actions">
+        <button class="btn-secondary btn-small" id="refreshReportBtn">Обновить данные</button>
+        <button class="btn-secondary btn-small" id="exportReportCsvBtn">Выгрузить CSV</button>
+    </div>
+</div>
+<!-- период и менеджер — часть адреса (/admin/report?from=2026-11-01&to=2026-11-30):
+     ссылку на окно можно переслать, а форма работает без скриптов -->
+<form class="admin-filter report-filters" method="get">
+    <label>
+        <span>Период с</span>
+        <input type="date" id="reportDateFrom" name="from" value="{{from}}">
+    </label>
+    <label>
+        <span>Период по</span>
+        <input type="date" id="reportDateTo" name="to" value="{{to}}">
+    </label>
+    <label>
+        <span>Менеджер</span>
+        <select id="reportManagerFilter" name="manager">
+            {{#each managerOptions}}
+            <option value="{{id}}"{{#if current}} selected{{/if}}>{{name}}</option>
+            {{/each}}
+        </select>
+    </label>
+    <button class="btn-secondary btn-small" type="submit">Показать</button>
+</form>
+<div class="dashboard-cards" id="reportSummaryCards">
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="reportCount">0</div>
+        <div class="dashboard-card-label">КП выставлено</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="reportProductSum">0 ₽</div>
+        <div class="dashboard-card-label">Продукт</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="reportExtrasSum">0 ₽</div>
+        <div class="dashboard-card-label">Доп. услуги</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="reportTotalSum">0 ₽</div>
+        <div class="dashboard-card-label">Итого</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="reportDealsCount">0</div>
+        <div class="dashboard-card-label">Сделок с КП</div>
+    </div>
+    <div class="dashboard-card">
+        <div class="dashboard-card-value" id="reportAvgCheck">0 ₽</div>
+        <div class="dashboard-card-label">Средний чек</div>
+    </div>
+</div>
+<h2 class="report-subtitle">По менеджерам</h2>
+<div class="data-table-wrapper">
+    <table class="data-table" id="reportManagersTable">
+        <thead>
+            <tr>
+                <th>Менеджер</th>
+                <th data-col="company">Компания</th>
+                <th>Направление</th>
+                <th>КП</th>
+                <th>Продукт</th>
+                <th>Доп. услуги</th>
+                <th>Итого</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+<h2 class="report-subtitle">Все КП за период</h2>
+<div class="data-table-wrapper">
+    <table class="data-table" id="reportProposalsTable">
+        <thead>
+            <tr>
+                <th>Дата</th>
+                <th>Менеджер</th>
+                <th>Компания</th>
+                <th>Направление</th>
+                <th>Продукт</th>
+                <th>Доп. услуги</th>
+                <th>Итого</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>

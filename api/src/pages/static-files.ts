@@ -12,7 +12,7 @@ import type { Response } from "express";
 const RESERVED_TOP = new Set(["api", "admin", "admin.html", "data.json"]);
 
 /** служебные каталоги проекта: их на диске много, наружу ни один не нужен */
-const DENIED_DIRS = new Set(["api", "tests", "backup", "node_modules", "dist", "migrations", ".git", ".github", ".vscode", "data", "server", "scripts"]);
+const DENIED_DIRS = new Set(["api", "tests", "backup", "node_modules", "dist", "migrations", ".git", ".github", ".vscode", "data", "server", "scripts", "views"]);
 
 /** файлы проекта: данные справочника, описания сделок, манифесты сборки */
 const DENIED_FILES = new Set(["data.json", "proposals.json", "package.json", "package-lock.json", "nest-cli.json", "tsconfig.json", ".gitignore", "README.md", "INITIAL_ACCESS.txt"]);
