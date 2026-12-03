@@ -54,8 +54,15 @@ check("человека без входа пускает только на эк�
 page = await call("GET", "/admin/managers");
 check("чужому разделу — тот же экран входа", page.body.includes("loginScreen") && !page.body.includes('id="adminLayout"'));
 check("несуществующий раздел — 404", (await call("GET", "/admin/kompas")).status === 404);
+
+// конструктор тоже за входом: без сессии реестр не знает, кто выставил КП
+page = await call("GET", "/");
+check("конструктор без входа — экран входа", page.body.includes("loginForm") && !page.body.includes("downloadPdf"));
+check("сказано, зачем нужен вход", page.body.includes("Конструктор работает после входа"));
+page = await call("GET", "/index.html");
+check("старый адрес конструктора тоже за входом", page.body.includes("loginForm") && !page.body.includes("downloadPdf"));
 check("старый адрес редиректит", (await call("GET", "/admin.html")).status === 200);   // fetch сам проходит 301
-check("конструктор живёт на главном адресе", (await call("GET", "/")).body.includes("app.js"));
+// конструктор вошедшему отдаётся по главному адресу — проверкой ниже, уже с сессией
 check("справочник доступен конструктору", (await call("GET", "/data.json")).status === 200);
 // «/api/../data.json» любой адрес — и обычный, и закодированный — сводится к нормальному пути,
 // поэтому выйти «наверх» через адрес невозможно в принципе; проверяем то, что действительно
@@ -78,6 +85,10 @@ jar.clear();
 page = await call("GET", "/admin?changed=1&email=admin@skorozvon.ru");
 check("смена закрыла вход и вернула на вход с подсказкой", page.body.includes("Пароль изменён") && page.body.includes('value="admin@skorozvon.ru"'));
 check("вход после смены пароля", (await login("admin@skorozvon.ru", "Super-Test-2026")) === 200);
+check(
+    "вошедшему конструктор живёт на главном адресе",
+    (await call("GET", "/")).body.includes("app.js") && (await call("GET", "/index.html")).body.includes("app.js"),
+);
 
 const expect = {
     "dashboard": "Обзор",

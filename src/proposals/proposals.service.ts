@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { randomUUID } from "crypto";
 import { Repository } from "typeorm";
@@ -6,9 +6,12 @@ import { Proposal } from "../entities/proposal.entity";
 import { SessionUser } from "../common/access";
 import { toProposalJson } from "../common/serialize";
 import { dayLocal, dealKeyOf, nowIso } from "../common/utils";
+import { dateTime } from "../common/format";
 import { applyScope } from "./scope";
 import { CreateProposalDto } from "./dto/proposal.dto";
 import { AuditService } from "../audit/audit.service";
+import { CatalogService } from "../catalog/catalog.service";
+import { DEAL_LINK_ERROR, parseDealLink } from "./deal-link";
 
 /** тип КП -> направление. Совпадает с DIRECTIONS в admin.js; если придёт неизвестный — пишем как есть. */
 const TYPE_TO_DEPARTMENT: Record<string, string> = {
@@ -28,55 +31,65 @@ const text = (value: unknown, max: number): string | null => {
   return trimmed ? trimmed.slice(0, max) : null;
 };
 
-/** числовой id сделки из ссылки amoCRM: /leads/detail/123, /lead/card/123, ?lead_id=123 */
-export function dealIdFromUrl(url: string | null): number | null {
-  if (!url) return null;
-  const patterns = [
-    /\/leads?\/detail\/(\d+)/i,
-    /\/leads?\/card\/(\d+)/i,
-    /(?:lead_id|id)=(\d+)/i,
-    /\/(\d{6,})(?:\D|$)/,
-  ];
-  for (const pattern of patterns) {
-    const found = url.match(pattern);
-    if (found) return Number(found[1]);
-  }
-  return null;
-}
+/**
+ * Кто выставил строку: менеджер, если он вписан, иначе учётка. По этому признаку и решаем,
+ * чужое КП по сделке или своё: администратор, который выставил КП за менеджера, — не соперник.
+ */
+const authorOf = (row: Proposal): string =>
+  row.managerId ?? (row.userId === null || row.userId === undefined ? "неизвестно" : `учётка ${row.userId}`);
 
 @Injectable()
 export class ProposalsService {
   constructor(
     @InjectRepository(Proposal) private readonly proposals: Repository<Proposal>,
     private readonly audit: AuditService,
+    private readonly catalog: CatalogService,
   ) {}
 
   /**
-   * Одна генерация = одна строка. Повтор для той же сделки или той же компании — новая версия:
-   * previous версии остаются (ТЗ 3.5), последней становится свежая.
+   * Одна генерация = одна строка. Повтор для той же сделки — новая версия: предыдущие остаются
+   * (ТЗ 3.5), последней становится свежая.
+   *
+   * Два поля берёт не из формы, а из сессии: автор (менеджер не может приписать КП другому)
+   * и его направления. Ссылка на сделку обязательна — без неё реестр не понимает, одна это
+   * сделка или две (ТЗ 3.3).
    */
-  async create(dto: CreateProposalDto, user: SessionUser | null, ip: string | null) {
+  async create(dto: CreateProposalDto, user: SessionUser, ip: string | null) {
     const company = text(dto.company, 300);
     if (!company) throw new BadRequestException("Укажите компанию");
 
-    const dealUrl = text(dto.dealUrl, 500);
-    const dealId =
-      dto.dealId !== undefined && dto.dealId !== null && String(dto.dealId) !== ""
-        ? Number(dto.dealId) || null
-        : dealIdFromUrl(dealUrl);
+    const link = parseDealLink(dto.dealUrl);
+    if (!link) throw new BadRequestException(DEAL_LINK_ERROR);
+    const dealUrl = link.url;
+    const dealId = link.dealId; // номер берём из ссылки, а не из поля: иначе им закрывали дубль
+
     const type = text(dto.proposalType, 40);
     const createdAt = text(dto.createdAt, 40) || nowIso();
-    const managerDepartments = Array.isArray(dto.managerDepartments)
-      ? JSON.stringify(dto.managerDepartments.map(String))
-      : null;
+
+    let managerId = dto.managerId === undefined || dto.managerId === null ? null : String(dto.managerId).slice(0, 40);
+    let managerName = text(dto.managerName, 200);
+    if (user.role === "manager") {
+      // учётка менеджера привязана к строке справочника — ей и пишем; имя оставляем справочное,
+      // только если в форме выбран тот же менеджер
+      const bound = user.managerId === null || user.managerId === undefined ? null : String(user.managerId);
+      const choseOwnRow = bound !== null && managerId === bound;
+      managerId = bound;
+      managerName = choseOwnRow && managerName ? managerName : user.fullName;
+    }
+    const managerDepartments =
+      user.role === "manager"
+        ? JSON.stringify((user.departments || []).map(String))
+        : Array.isArray(dto.managerDepartments)
+          ? JSON.stringify(dto.managerDepartments.map(String))
+          : null;
 
     const row = new Proposal();
     row.id = text(dto.id, 80) || randomUUID();
     row.createdAt = createdAt;
     row.dayLocal = dayLocal(new Date(createdAt));
     row.status = (dto.status === "draft" ? "draft" : "issued") as Proposal["status"];
-    row.managerId = dto.managerId === undefined || dto.managerId === null ? null : String(dto.managerId).slice(0, 40);
-    row.managerName = text(dto.managerName, 200);
+    row.managerId = managerId;
+    row.managerName = managerName;
     row.departmentKey = text(dto.departmentKey, 40) || (type ? TYPE_TO_DEPARTMENT[type] || null : null);
     row.managerDepartments = managerDepartments;
     row.company = company;
@@ -92,12 +105,31 @@ export class ProposalsService {
         ? null
         : toNumber(dto.addonsCount);
     row.discountAmount = toNumber(dto.discountAmount);
-    row.priceVersion = text(dto.priceVersion, 64);
+    row.priceVersion = text(dto.priceVersion, 64) || (await this.catalog.current()).sha.slice(0, 12);
     row.composition = dto.composition === undefined ? null : JSON.stringify(dto.composition ?? null);
     row.itemsJson = dto.items === undefined ? null : JSON.stringify(dto.items ?? null);
-    row.source = text(dto.source, 40) || (user ? "admin" : "builder-anonymous");
+    row.source = text(dto.source, 40) || (user.role === "manager" ? "builder" : "admin");
     row.ip = ip;
-    row.userId = user?.id ?? null;
+    row.userId = user.id ?? null;
+
+    // дубль (ТЗ 3.3): по этой сделке уже есть КП другого автора. Повтор своего КП — это новая
+    // версия, а чужое перекрывать нельзя: суммы по сделке должны принадлежать одному человеку.
+    const clash = (await this.proposals.find({ where: { dealId } })).find((item) => authorOf(item) !== authorOf(row));
+    if (clash) {
+      if (user.role !== "superadmin" || dto.allowDuplicate !== true) {
+        throw new ConflictException(
+          `По этой сделке КП уже выставил ${clash.managerName || "менеджер без имени"} ` +
+            `${dateTime(clash.createdAt)} (компания ${clash.company}). ` +
+            `Повторная генерация станет новой версией; выставить вопреки может только администратор.`,
+        );
+      }
+      await this.audit.write(
+        user,
+        "proposal.duplicate_allowed",
+        { dealId, existed: clash.id, existedAuthor: clash.managerName, company },
+        ip,
+      );
+    }
 
     await this.proposals.manager.transaction(async (manager) => {
       if (row.dealKey) {
@@ -113,14 +145,12 @@ export class ProposalsService {
       await manager.getRepository(Proposal).save(row);
     });
 
-    if (user) {
-      await this.audit.write(
-        user,
-        "proposal.create",
-        { id: row.id, company, version: row.versionNumber, dealKey: row.dealKey },
-        ip,
-      );
-    }
+    await this.audit.write(
+      user,
+      "proposal.create",
+      { id: row.id, company, version: row.versionNumber, dealKey: row.dealKey },
+      ip,
+    );
     return { id: row.id, version: row.versionNumber, dealKey: row.dealKey, isLatest: true, status: row.status };
   }
 

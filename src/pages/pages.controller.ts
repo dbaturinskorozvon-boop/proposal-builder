@@ -38,8 +38,26 @@ export class PagesController {
     return !!role && section.roles.includes(role as any);
   }
 
+  /**
+   * Конструктор доступен вошедшим (ТЗ 3.2): автор записи берётся из сессии, поэтому анонимный
+   * вход означал бы реестр, где менеджеры — те, чью фамилию выбрали в форме. Без сессии отдаём
+   * тот же экран входа, а после входа страница перезагружается уже конструктором.
+   */
   @Get()
-  async constructorPage(@Res() res: Response): Promise<void> {
+  async constructorPage(
+    @Req() request: Request,
+    @Query() query: Record<string, string>,
+    @Res() res: Response,
+  ): Promise<void> {
+    const user = await this.currentUser(request);
+    if (!user) {
+      res.render("login", loginModel(this.assetsRoot, { ...flatQuery(query), gate: "constructor" }));
+      return;
+    }
+    if (user.mustChangePassword) {
+      res.render("change_password", changePasswordModel(this.assetsRoot, user));
+      return;
+    }
     // адрес конструктора — корень сайта: страница КП открывается по главной
     if (await sendPublicFile(this.assetsRoot, "index.html", res)) return;
     res.status(404).render("error", notFoundModel(this.assetsRoot, "Не удалось прочитать страницу конструктора."));
@@ -76,8 +94,13 @@ export class PagesController {
    * колено, и тогда /любой/путь/admin.css отдал бы admin.css вместо 404.
    */
   @Get(":file+")
-  async asset(@Req() request: Request, @Res() res: Response): Promise<void> {
+  async asset(@Req() request: Request, @Query() query: Record<string, string>, @Res() res: Response): Promise<void> {
     const path = decodeURIComponent(request.path.replace(/^\/+/, ""));
+    // конструктор по старому адресу тоже проходит через вход: иначе страница открывалась бы в обход него
+    if (path === "index.html") {
+      await this.constructorPage(request, query, res);
+      return;
+    }
     if (await sendPublicFile(this.assetsRoot, path, res)) return;
     res.status(404).render("error", notFoundModel(this.assetsRoot, "Страницы или файла с таким адресом нет."));
   }

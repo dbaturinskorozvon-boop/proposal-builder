@@ -30,6 +30,7 @@ PORT=8181 npm run start:prod  # база — data/kp.sqlite, путь по ум�
 | `KP_DB_PATH`  | `data/kp.sqlite` | файл SQLite: каталог и файл создаются при первом запуске; в контейнере — тот же путь, том на запись поверх |
 | `PORT`        | `8080`            | порт HTTP (слушает 0.0.0.0); наружу публикуется как 8180 |
 | `KP_WEB_ROOT` | корень проекта    | где искать `public/` и `views/`; нужен проверкам, которые поднимают копию проекта |
+| `KP_AMOCRM_HOSTS` | `skorozvon.amocrm.ru` | белые поддомены amoCRM через запятую: ссылку на сделку принимаем только оттуда |
 
 Срок жизни сессии — константа `SESSION_HOURS = 12` в `src/auth/auth.service.ts`.
 
@@ -47,13 +48,27 @@ npm run migration:revert                                     # откатить 
 `migrationsRun: true` догоняет пропущенные миграции при старте сервиса, поэтому
 после обновления кода достаточно перезапуска.
 
+## Что проверяет сервер, когда конструктор пишет запись
+
+Форма может соврать, поэтому три вещи решает `src/proposals/proposals.service.ts`, а не `app.js`:
+
+- **Автор.** `managerId` и `managerName` берутся из учётки (менеджеру), а не из тела запроса:
+  приписать КП другому человеку нельзя. Направления отдела пишутся туда же со слов учётки.
+- **Ссылка на сделку** (`src/proposals/deal-link.ts`): https, поддомен из `KP_AMOCRM_HOSTS`,
+  номер сделки в адресе. Номер и есть `dealId`: по нему версии одной сделки собираются в группу.
+- **Дубль.** Есть КП по этой сделке от другого автора — `409`; суперадмин может выставить вопреки
+  (`allowDuplicate`), и это оставляет запись `proposal.duplicate_allowed` в журнале.
+
+Версию прайса (`price_version`) конструктор берёт из `GET /api/config` — это sha справочника,
+по которому он считает; без присланной сервер подставляет свою, текущую.
+
 ## Разделы
 
 | Модуль        | Маршруты | Кто |
 |---------------|----------|-----|
 | `auth`        | `POST /api/login`, `POST /api/logout`, `POST /api/password`, `GET /api/me` | все |
 | `users`       | `GET/POST /api/users`, `PATCH/POST /api/users/:id…` | суперадмин |
-| `proposals`   | `POST /api/proposals`, `GET /api/proposals`, `GET /api/proposals/csv`, `GET /api/stats` | по области видимости |
+| `proposals`   | `POST /api/proposals`, `GET /api/proposals`, `GET /api/export/proposals.csv`, `GET /api/stats`, `GET /api/config` | писать — вошедшие, читать — по области видимости |
 | `catalog`     | `GET/PUT /api/doc/data.json`, `GET …/history`, `POST …/restore`, `GET /data.json` | чтение — вошедшие, запись — РОП и выше, история/откат — суперадмин |
 | `audit`       | `GET /api/audit` | суперадмин |
 | `health`      | `GET /api/health` | все |

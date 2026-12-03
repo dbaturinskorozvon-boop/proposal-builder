@@ -260,11 +260,15 @@ async function main(): Promise<void> {
 
   console.log("\n--- каждая генерация КП попадает в реестр, повтор = версия (ТЗ 3.5) ---");
   const company = `ООО Приёмка ${STAMP}`;
+  // номер сделки выводим из штампа прогона: прошлые прогоны не должны создавать видимость дубля
+  const dealUrl = `https://skorozvon.amocrm.ru/leads/detail/9${STAMP.replace(/[^0-9]/g, "")}`;
+  /** ссылка на сделку обязательна (ТЗ 3.3): без неё конструктор КП не отдаёт */
   const proposal = (extra: Record<string, unknown> = {}) => ({
     company,
     managerId: MANAGER_ID,
     managerName: "Тест Приёмка",
     proposalType: "skorozvon",
+    dealUrl,
     productTotal: 100000,
     extrasTotal: 25000,
     total: 122500,
@@ -278,25 +282,28 @@ async function main(): Promise<void> {
     "POST",
     "/api/proposals",
     proposal({ id: `acc-${STAMP}-1` }),
+    manager,
   );
   const second = await statusIs<any>(
-    "та же компания второй раз",
+    "та же сделка второй раз",
     201,
     "POST",
     "/api/proposals",
     proposal({ id: `acc-${STAMP}-2`, total: 115000, productTotal: 90000, extrasTotal: 30000 }),
+    manager,
   );
   check("версия второй записи", 2, second?.version);
   await statusIs(
-    "КП с ссылкой на сделку amoCRM",
+    "КП с другой сделкой записано",
     201,
     "POST",
     "/api/proposals",
     proposal({
       id: `acc-${STAMP}-3`,
       company: `ООО Сделка ${STAMP}`,
-      dealUrl: "https://s150200544464454.amocrm.ru/leads/detail/987654",
+      dealUrl: "https://skorozvon.amocrm.ru/leads/detail/987654",
     }),
+    manager,
   );
   const byDeal = await statusIs<any>(
     "запись видна фильтру по сделке",
@@ -330,17 +337,106 @@ async function main(): Promise<void> {
     (await statusIs<any>("несуществующий id", 200, "GET", "/api/proposals?id=net-takogo", undefined, admin)).rows
       .length,
   );
-  await statusIs("пустая компания отклонена", 400, "POST", "/api/proposals", {
-    company: "",
-    managerId: MANAGER_ID,
-    total: 1,
-  });
+  await statusIs(
+    "пустая компания отклонена",
+    400,
+    "POST",
+    "/api/proposals",
+    proposal({ company: "", id: `acc-${STAMP}-empty` }),
+    manager,
+  );
+
+  console.log("\n--- ссылка на сделку обязательна, чужой дубль закрыт (ТЗ 3.3) ---");
+  await statusIs(
+    "без ссылки на сделку КП не записывается",
+    400,
+    "POST",
+    "/api/proposals",
+    proposal({ id: `acc-${STAMP}-nolink`, dealUrl: undefined }),
+    manager,
+  );
+  await statusIs(
+    "ссылка чужого домена отклонена",
+    400,
+    "POST",
+    "/api/proposals",
+    proposal({ id: `acc-${STAMP}-badhost`, dealUrl: "https://example.com/leads/detail/987654" }),
+    manager,
+  );
+  await statusIs(
+    "ссылка без номера сделки отклонена",
+    400,
+    "POST",
+    "/api/proposals",
+    proposal({ id: `acc-${STAMP}-noid`, dealUrl: "https://skorozvon.amocrm.ru/leads" }),
+    manager,
+  );
+  await statusIs("без входа в реестр нельзя", 401, "POST", "/api/proposals", proposal({ id: `acc-${STAMP}-anon` }), {});
+
+  // сделка, по которой КП уже выставил другой менеджер: второй автор её не перекроет
+  const takenDeal = "https://skorozvon.amocrm.ru/leads/detail/777001";
+  await statusIs(
+    "КП по свободной сделке записан",
+    201,
+    "POST",
+    "/api/proposals",
+    proposal({ id: `acc-${STAMP}-taken`, managerId: "9002", managerName: "Другой менеджер", dealUrl: takenDeal }),
+    admin,
+  );
+  await statusIs(
+    "чужую сделку менеджер перекрыть не может",
+    409,
+    "POST",
+    "/api/proposals",
+    proposal({ id: `acc-${STAMP}-clash`, dealUrl: takenDeal }),
+    manager,
+  );
+  await statusIs(
+    "менеджер не обходит дубль флагом",
+    409,
+    "POST",
+    "/api/proposals",
+    proposal({ id: `acc-${STAMP}-clash2`, dealUrl: takenDeal, allowDuplicate: true }),
+    manager,
+  );
+  const overridden = await statusIs<any>(
+    "администратор выставить вопреки может",
+    201,
+    "POST",
+    "/api/proposals",
+    proposal({ id: `acc-${STAMP}-override`, dealUrl: takenDeal, allowDuplicate: true }),
+    admin,
+  );
+  check("обход записан второй версией той же сделки", 2, overridden?.version);
+
+  // автор строки — сессия, а не то, что приехало в теле: менеджер не припишет КП другому
+  const forged = await statusIs<any>(
+    "менеджер записан по своей учётке",
+    201,
+    "POST",
+    "/api/proposals",
+    proposal({
+      id: `acc-${STAMP}-forged`,
+      managerId: "9002",
+      managerName: "Чужая фамилия",
+      dealUrl: `https://skorozvon.amocrm.ru/leads/detail/888001`,
+    }),
+    manager,
+  );
+  const forgedRow = (
+    await statusIs<any>("запись видна в реестре", 200, "GET", `/api/proposals?id=${forged.id}`, undefined, admin)
+  ).rows[0];
+  check("автором стал сам менеджер", MANAGER_ID, String(forgedRow.managerId));
+  check("фамилия взята из учётки", "Тест Приёмка", forgedRow.managerName);
+  check("направления записаны со слов учётки", true, Array.isArray(forgedRow.managerDepartments));
+  check("версия прайса записана", true, Boolean(forgedRow.priceVersion));
   await statusIs(
     "черновик сохраняется",
     201,
     "POST",
     "/api/proposals",
     proposal({ id: `acc-${STAMP}-4`, status: "draft" }),
+    manager,
   );
 
   console.log("\n--- видимость: менеджер — только свои, РОП — свой отдел (ТЗ 3.8) ---");

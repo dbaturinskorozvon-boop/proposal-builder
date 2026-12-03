@@ -71,6 +71,11 @@ export function loginModel(root: string, query: Record<string, string> = {}): Re
     ...assets(root),
     email: String(query.email || ""),
     notice: query.changed ? "Пароль изменён. Войдитесь новым паролем." : "",
+    // та же форма встречает и того, кто пришёл в конструктор: права у них одни
+    hint:
+      query.gate === "constructor"
+        ? "Конструктор работает после входа: КП запишется на вас."
+        : "Для SSO свяжитесь с ИТ-отделом",
   };
 }
 

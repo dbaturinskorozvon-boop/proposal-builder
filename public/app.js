@@ -412,6 +412,7 @@ const state = {
     managerId: "",
     discoveryManagerId: "",
     serviceManagerId: "",
+    dealLink: "",
     serviceClientId: "",
     serviceTariff: "pro",
     serviceOperatorsCount: 3,
@@ -1101,6 +1102,140 @@ function calculate() {
     };
 }
 
+/**
+ * Кто делает КП и по какой сделке — спрашиваем у сервера, а не у формы (ТЗ 3.2, 3.3):
+ * автора и версию прайса всё равно проставляет бэкенд по сессии, здесь это показано человеку
+ * до того, как он нажал «Скачать PDF».
+ */
+const DEAL_LINK_INPUTS = ["dealLink", "discoveryDealLink", "serviceDealLink"];
+const DEAL_LINK_HINTS = ["dealLinkHint", "discoveryDealLinkHint", "serviceDealLinkHint"];
+const ACCOUNT_NOTES = ["kor2AccountNote", "discoveryAccountNote", "serviceAccountNote"];
+const MANAGER_SELECTS = ["managerSelect", "discoveryManagerSelect", "serviceManagerSelect"];
+
+/** то, что сказал о человеке сервер (/api/me), и правила конструктора (/api/config) */
+let sessionInfo = null;
+let serverRules = null;
+
+async function loadSessionInfo() {
+    try {
+        const [who, rules] = await Promise.all([
+            fetch("api/me", { credentials: "same-origin" }),
+            fetch("api/config", { credentials: "same-origin" })
+        ]);
+        if (who.ok) sessionInfo = await who.json();
+        if (rules.ok) serverRules = await rules.json();
+        if (serverRules && serverRules.example) {
+            DEAL_LINK_INPUTS.forEach(id => {
+                const input = document.getElementById(id);
+                if (input) input.placeholder = serverRules.example;
+            });
+        }
+    } catch (e) {
+        console.warn("Сервер не рассказал о сессии:", e);
+    }
+}
+
+/** на кого запишется КП: менеджер видит свою фамилию, администратор — что КП пишет он */
+function renderAccountNotes() {
+    const user = sessionInfo;
+    if (!user) return;
+    const bound = user.managerId ? getManager(user.managerId) : null;
+    ACCOUNT_NOTES.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (user.role !== "manager") {
+            el.textContent = "КП запишется на выбранного менеджера: выбирайте того, кто ведёт сделку.";
+            return;
+        }
+        el.textContent = bound ? `КП запишется на: ${bound.name}` : "КП запишется на вас, но учётка не привязана к менеджеру — скажите администратору.";
+    });
+    // менеджеру выбирать не из чего: выбор запишет другого человека
+    if (user.role === "manager" && bound) {
+        MANAGER_SELECTS.forEach((id, index) => {
+            const select = document.getElementById(id);
+            if (!select) return;
+            if (!select.querySelector(`option[value="${bound.id}"]`)) return;
+            select.value = String(bound.id);
+            select.disabled = true;
+            if (index === 0) state.managerId = String(bound.id);
+            if (index === 1) state.discoveryManagerId = String(bound.id);
+            if (index === 2) state.serviceManagerId = String(bound.id);
+        });
+        updateManagerBlock();
+    }
+}
+
+/** та же проверка, что на сервере (src/proposals/deal-link.ts): https, белый домен, номер сделки */
+function dealLinkIsValid(value) {
+    const url = String(value || "").trim();
+    if (!url) return false;
+    let parsed;
+    try {
+        parsed = new URL(url);
+    } catch (e) {
+        return false;
+    }
+    if (parsed.protocol !== "https:") return false;
+    const hosts = (serverRules && serverRules.hosts) || [];
+    if (hosts.length && hosts.indexOf(parsed.hostname.toLowerCase()) === -1) return false;
+    return /^\/leads?(?:\/detail|\/card)\/\d+\/?$/.test(parsed.pathname) || /^\/sale\/\d+\/?$/.test(parsed.pathname);
+}
+
+function readDealLink() {
+    for (const id of DEAL_LINK_INPUTS) {
+        const input = document.getElementById(id);
+        if (input && input.value.trim()) {
+            state.dealLink = input.value.trim();
+            return state.dealLink;
+        }
+    }
+    state.dealLink = "";
+    return "";
+}
+
+function paintDealLinkHint(message) {
+    DEAL_LINK_HINTS.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle("is-error", !!message);
+        el.textContent = message || (serverRules && serverRules.example
+            ? `Адрес из карточки сделки, вида ${serverRules.example}.`
+            : "Адрес из карточки сделки.");
+    });
+}
+
+/** правда ли, что ссылка указана; если нет — подсказка и фокус на поле */
+function requireDealLink() {
+    if (dealLinkIsValid(readDealLink())) {
+        paintDealLinkHint("");
+        return true;
+    }
+    paintDealLinkHint((serverRules && serverRules.error) ||
+        "Нужна ссылка на сделку в amoCRM: без неё реестр не узнает, какая это сделка.");
+    const active = DEAL_LINK_INPUTS.map(id => document.getElementById(id)).find(input => input && input.offsetParent !== null);
+    if (active) {
+        active.focus();
+        active.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    return false;
+}
+
+function bindDealLink() {
+    DEAL_LINK_INPUTS.forEach(id => {
+        const input = document.getElementById(id);
+        if (!input) return;
+        input.addEventListener("input", () => {
+            state.dealLink = input.value.trim();
+            DEAL_LINK_INPUTS.forEach(other => {
+                const mirror = document.getElementById(other);
+                if (mirror && mirror !== input) mirror.value = input.value;
+            });
+            if (dealLinkIsValid(state.dealLink)) paintDealLinkHint("");
+        });
+    });
+    paintDealLinkHint("");
+}
+
 async function init() {
     try {
         const response = await fetch("data.json?v=" + Date.now());
@@ -1122,6 +1257,7 @@ async function init() {
 
     // прошлое скачивание могло прийти на offline — доотправляем записи, пока человек работает
     sendProposalsOfflineQueue();
+    await loadSessionInfo();
     populateManagers();
     populateDiscoveryManagers();
     populateServiceManagers();
@@ -1134,6 +1270,8 @@ async function init() {
     populateBonuses();
     populateClientLogos();
     bindEvents();
+    bindDealLink();
+    renderAccountNotes();
     updateUI();
 }
 
@@ -3933,9 +4071,10 @@ function buildProposalLogEvent() {
 }
 
 /**
- * Одна скачанная страница КП = одна запись в реестре (бэкенд api/, POST /api/proposals).
- * Расчёт не меняется: берём те же числа, что уже ушли в PDF. Если сети нет — запись остаётся
- * в localStorage и уходит при следующем скачивании, чтобы скачанное КП не потерялось.
+ * Одна скачанная страница КП = одна запись в реестре (POST /api/proposals). Расчёт не меняется:
+ * берём те же числа, что уже ушли в PDF. Сети нет — запись остается в localStorage и уходит
+ * позже; а вот отказ сервера (нет ссылки, дубль, кончилась сессия) в очередь не кладём: его
+ * человек должен увидеть сразу, иначе он скачает КП, которого в реестре не будет.
  */
 const PROPOSALS_OFFLINE_KEY = "proposalBuilder_offlineProposals";
 
@@ -3952,7 +4091,7 @@ async function sendProposalsOfflineQueue() {
     localStorage.setItem(PROPOSALS_OFFLINE_KEY, JSON.stringify(left));
 }
 
-/** поля реестра из события конструктора:createdAt — время, когда КП собрали */
+/** поля реестра из события конструктора: createdAt — время, когда КП собрали */
 function buildProposalRecord(event) {
     return {
         id: event.id,
@@ -3961,6 +4100,8 @@ function buildProposalRecord(event) {
         managerName: event.managerName,
         company: event.company,
         proposalType: event.proposalType,
+        dealUrl: readDealLink(),
+        priceVersion: (serverRules && serverRules.priceVersion) || null,
         productTotal: event.productTotal,
         extrasTotal: event.extrasTotal,
         total: event.total,
@@ -3979,7 +4120,24 @@ async function logProposalEvent() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(record)
         });
-        if (!response.ok) throw new Error("HTTP " + response.status);
+        if (response.status === 409 && sessionInfo && sessionInfo.role === "superadmin") {
+            const refusal = await readApiError(response);
+            if (window.confirm(refusal + "\n\nВыставить вопреки? Вы — администратор, вам это разрешено.")) {
+                const again = await fetch("api/proposals", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(Object.assign({}, record, { allowDuplicate: true }))
+                });
+                if (again.ok) showToast("КП записано вопреки чужой записи по этой сделке.", "success");
+                else showToast(await readApiError(again), "error");
+            }
+            return;
+        }
+        if (!response.ok) {
+            showToast(await readApiError(response), "error");
+            return;
+        }
     } catch (e) {
         console.warn("Запись в реестр не ушла, сохраняем локально:", e);
         let queue = [];
@@ -3988,6 +4146,21 @@ async function logProposalEvent() {
         queue.push(record);
         localStorage.setItem(PROPOSALS_OFFLINE_KEY, JSON.stringify(queue.slice(-50)));
     }
+}
+
+/** текст отказа таким, каким его сформулировал сервер */
+async function readApiError(response) {
+    try {
+        const payload = await response.json();
+        const message = payload && (payload.message || payload.error);
+        if (Array.isArray(message)) return message.join("; ");
+        if (message) return String(message);
+    } catch (e) {
+        // тела нет — скажем хотя бы про код
+    }
+    return response.status === 401
+        ? "Сессия истекла: войдитесь снова, чтобы КП попало в реестр."
+        : "Реестр не принял запись (код " + response.status + ").";
 }
 
 function showToast(message, type) {
@@ -4005,6 +4178,9 @@ function showToast(message, type) {
 }
 
 async function downloadPdf() {
+    // без ссылки на сделку КП не отдаём (ТЗ 3.3): реестр не поймёт, какая это сделка
+    if (!requireDealLink()) return;
+
     const btn = document.getElementById("downloadPdf");
     btn.classList.add("is-loading");
     btn.disabled = true;

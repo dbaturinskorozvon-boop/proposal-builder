@@ -6,7 +6,7 @@ import { Session } from "../entities/session.entity";
 import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
 import { LocalStrategy } from "./local.strategy";
-import { OptionalAuthGuard, SessionAuthGuard } from "./session-auth.guard";
+import { SessionAuthGuard } from "./session-auth.guard";
 import { RolesGuard } from "../common/access";
 
 /**
@@ -18,7 +18,7 @@ import { RolesGuard } from "../common/access";
 @Module({
   imports: [TypeOrmModule.forFeature([User, Session]), PassportModule],
   controllers: [AuthController],
-  providers: [AuthService, LocalStrategy, RolesGuard, SessionAuthGuard, OptionalAuthGuard],
-  exports: [AuthService, RolesGuard, SessionAuthGuard, OptionalAuthGuard],
+  providers: [AuthService, LocalStrategy, RolesGuard, SessionAuthGuard],
+  exports: [AuthService, RolesGuard, SessionAuthGuard],
 })
 export class AuthModule {}

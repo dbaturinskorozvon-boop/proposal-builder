@@ -34,10 +34,16 @@
                     <select id="managerSelect">
                         <option value="">Выберите менеджера</option>
                     </select>
+                    <small class="field-hint" id="kor2AccountNote"></small>
                 </label>
                 <label>
                     <span>Название компании</span>
                     <input type="text" id="clientName" placeholder="ИП Василек">
+                </label>
+                <label>
+                    <span>Ссылка на сделку в amoCRM</span>
+                    <input type="url" id="dealLink" placeholder="https://skorozvon.amocrm.ru/leads/detail/123456" autocomplete="off">
+                    <small class="field-hint" id="dealLinkHint">Адрес из карточки сделки: по нему реестр понимает, какая это сделка, и не даёт столкнуть две.</small>
                 </label>
                 <label>
                     <span>Дата создания</span>
@@ -412,10 +418,16 @@
                         <select id="discoveryManagerSelect">
                             <option value="">Выберите менеджера</option>
                         </select>
+                        <small class="field-hint" id="discoveryAccountNote"></small>
                     </label>
                     <label>
                         <span>Название компании</span>
                         <input type="text" id="discoveryClientName" placeholder="ИП Василек">
+                    </label>
+                    <label>
+                        <span>Ссылка на сделку в amoCRM</span>
+                        <input type="url" id="discoveryDealLink" placeholder="https://skorozvon.amocrm.ru/leads/detail/123456" autocomplete="off">
+                        <small class="field-hint" id="discoveryDealLinkHint">Адрес из карточки сделки: по нему реестр понимает, какая это сделка, и не даёт столкнуть две.</small>
                     </label>
                     <label>
                         <span>Дата создания</span>
@@ -770,10 +782,16 @@
                         <select id="serviceManagerSelect">
                             <option value="">Выберите менеджера</option>
                         </select>
+                        <small class="field-hint" id="serviceAccountNote"></small>
                     </label>
                     <label>
                         <span>Название компании</span>
                         <input type="text" id="serviceClientName" placeholder="ИП Василек">
+                    </label>
+                    <label>
+                        <span>Ссылка на сделку в amoCRM</span>
+                        <input type="url" id="serviceDealLink" placeholder="https://skorozvon.amocrm.ru/leads/detail/123456" autocomplete="off">
+                        <small class="field-hint" id="serviceDealLinkHint">Адрес из карточки сделки: по нему реестр понимает, какая это сделка, и не даёт столкнуть две.</small>
                     </label>
                     <label>
                         <span>ID клиента в сервисе</span>

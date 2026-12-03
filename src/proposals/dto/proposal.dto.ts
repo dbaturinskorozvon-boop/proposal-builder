@@ -18,7 +18,9 @@ export class CreateProposalDto {
   @IsOptional() company?: string;
   @IsOptional() proposalType?: string;
   @IsOptional() dealUrl?: string;
-  @IsOptional() dealId?: string | number;
+
+  /** только для администратора: выставить КП по сделке, где уже есть чужая запись (ТЗ 3.3) */
+  @IsOptional() allowDuplicate?: boolean;
 
   @IsOptional() productTotal?: number | string;
   @IsOptional() extrasTotal?: number | string;

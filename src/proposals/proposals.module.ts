@@ -1,12 +1,16 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { CatalogModule } from "../catalog/catalog.module";
 import { Proposal } from "../entities/proposal.entity";
 import { ProposalsController } from "./proposals.controller";
+import { ClientConfigController } from "./client-config.controller";
 import { ProposalsService } from "./proposals.service";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Proposal])],
-  controllers: [ProposalsController],
+  imports: [TypeOrmModule.forFeature([Proposal]), CatalogModule],
+  // правила для конструктора объявлены здесь, а не на страницах: у PagesController
+  // перехватывающий маршрут, и он подключается последним
+  controllers: [ProposalsController, ClientConfigController],
   providers: [ProposalsService],
   exports: [ProposalsService],
 })

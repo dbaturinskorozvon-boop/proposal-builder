@@ -1,7 +1,6 @@
 import { CanActivate, ExecutionContext, HttpException, Injectable, UnauthorizedException } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { AuthService } from "./auth.service";
-import { SessionUser } from "../common/access";
 
 export const SESSION_COOKIE = "kp_session";
 
@@ -36,19 +35,6 @@ export class SessionAuthGuard implements CanActivate {
       throw new HttpException("Смените пароль при первом входе", 423);
     }
     (request as any).user = user;
-    return true;
-  }
-}
-
-/** как SessionAuthGuard, но не требует входа: anonymous отдаёт null (главная страница конструктора) */
-@Injectable()
-export class OptionalAuthGuard implements CanActivate {
-  constructor(private readonly auth: AuthService) {}
-
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<Request>();
-    const user = await this.auth.userFromToken(readSessionCookie(request));
-    (request as any).user = user as SessionUser | null;
     return true;
   }
 }
