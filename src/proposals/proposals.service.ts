@@ -8,7 +8,7 @@ import { toProposalJson } from "../common/serialize";
 import { dayLocal, dealKeyOf, nowIso } from "../common/utils";
 import { dateTime } from "../common/format";
 import { applyScope } from "./scope";
-import { ProposalInput } from "./dto/proposal.shape";
+import { dealSnapshot, type DealSnapshot, type ProposalInput } from "./dto/proposal.shape";
 import { AuditService } from "../audit/audit.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { DEAL_LINK_ERROR, parseDealLink } from "./deal-link";
@@ -307,10 +307,11 @@ export class ProposalsService {
  * Снимок сделки для строки реестра. Своих сумм из CRM мы не показываем там, где их не просили:
  * только этап, исход, сумму и ответственного — этого хватает, чтобы увидеть «КП отправлено, счёт оплачен».
  */
-function dealSnapshotJson(row: Proposal, snapshots: Map<string, DealSync>) {
+function dealSnapshotJson(row: Proposal, snapshots: Map<string, DealSync>): DealSnapshot | null {
   const snapshot = row.dealId === null ? undefined : snapshots.get(String(row.dealId));
   if (!snapshot) return null;
-  return {
+  // выход тоже проходит через схему: фронт видит контракт, а не то, как лёг столбец в базе
+  return dealSnapshot.create({
     stage: snapshot.stageName,
     pipeline: snapshot.pipelineName,
     outcome: snapshot.outcome,
@@ -323,5 +324,5 @@ function dealSnapshotJson(row: Proposal, snapshots: Map<string, DealSync>) {
     syncedAt: snapshot.syncedAt,
     error: snapshot.error,
     diff: snapshot.price ? Math.round((snapshot.price - row.total) * 100) / 100 : null,
-  };
+  });
 }

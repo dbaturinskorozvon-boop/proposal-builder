@@ -10,6 +10,7 @@ import {
   optional,
   string as stringT,
   unknown as unknownT,
+  type Infer,
   type Struct,
 } from "superstruct";
 
@@ -85,11 +86,17 @@ export const clip = (max: number, def = ""): Struct<string> =>
   coerce(stringT(), any(), (value: unknown) => text(def).create(value).slice(0, max));
 
 /**
+ * Тип, который отдаёт схема-объект: каждое поле берёт тип из своей leaf-схемы. Нужен, чтобы
+ * дальше писать `Infer<typeof proposalInput>` и получать нормальный интерфейс, а не `any`.
+ */
+export type Of<S extends Record<string, Struct<any>>> = { [K in keyof S]: Infer<S[K]> };
+
+/**
  * Схема-объект, принимающая что угодно: не-объект превращается в {}, дальше каждое поле
  * приводит себя само. Лишние поля superstruct отбрасывает, недостающие берут свои дефолты.
  */
-export function shape<S extends Record<string, Struct<any>>>(fields: S) {
-  const base = object(fields as never) as Struct<any>;
+export function shape<S extends Record<string, Struct<any>>>(fields: S): Struct<Of<S>> {
+  const base = object(fields as never) as Struct<Of<S>>;
   const keys = Object.keys(fields);
   return coerce(base, any(), (value: unknown) => {
     // не-объект -> {}; неизвестные ключи (включая индексы Buffer и __proto__) отбрасываются ДО
@@ -103,7 +110,7 @@ export function shape<S extends Record<string, Struct<any>>>(fields: S) {
 }
 
 /** то же, но значение может отсутствовать целиком (null -> def целиком) */
-export function shaped<S extends Record<string, Struct<any>>>(fields: S, def: Record<keyof S, any>) {
+export function shaped<S extends Record<string, Struct<any>>>(fields: S, def: Of<S>): Struct<Of<S>> {
   const s = shape(fields);
   return coerce(s, any(), (value: unknown) =>
     value && typeof value === "object" && !Array.isArray(value) ? (value as object) : def,

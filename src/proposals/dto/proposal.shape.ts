@@ -1,3 +1,4 @@
+import type { Infer } from "superstruct";
 import { clip, flag, jsonTree, list, maybeNumber, nullableText, number, oneOf, shape, text } from "../../shape/shape";
 
 /**
@@ -36,27 +37,57 @@ export const dealIdsInput = shape({
   dealIds: list(clip(40, "")),
 });
 
-export type DealIdsInput = { dealIds: string[] };
+/**
+ * Типы выводятся из самих схем: `Infer<typeof proposalInput>` — ровно тот набор полей и ровно те
+ * типы, что гарантирует приведение. Описывать интерфейс отдельно незачем, как и держать его в ладу
+ * со схемой: поменял схему — тип поменялся сам.
+ */
+export type ProposalInput = Infer<typeof proposalInput>;
+export type DealIdsInput = Infer<typeof dealIdsInput>;
 
-export type ProposalInput = {
-  id: string;
-  status: string;
-  createdAt: string;
-  managerId: string | null;
-  managerName: string | null;
-  departmentKey: string | null;
-  managerDepartments: string[];
-  company: string;
-  proposalType: string | null;
-  dealUrl: string;
-  allowDuplicate: boolean;
-  productTotal: number;
-  extrasTotal: number;
-  total: number;
-  addonsCount: number | null;
-  discountAmount: number;
-  priceVersion: string;
-  composition: unknown;
-  items: unknown;
-  source: string | null;
-};
+/**
+ * То же для выхода: строка реестра отдаётся наружу через схему, поэтому контракт фронта описан
+ * один раз и здесь, и в подсказках редактора. Числа и даты, которые база хранит строками,
+ * приводятся к своему виду, а не уезжают «как лежали».
+ */
+export const dealSnapshot = shape({
+  stage: nullableText(),
+  pipeline: nullableText(),
+  outcome: text("unknown"),
+  price: number(0),
+  responsible: nullableText(),
+  sector: nullableText(),
+  segment: nullableText(),
+  source: nullableText(),
+  tags: nullableText(),
+  syncedAt: text(""),
+  error: nullableText(),
+  diff: maybeNumber(),
+});
+
+export type DealSnapshot = Infer<typeof dealSnapshot>;
+
+/**
+ * Вывод типа должен быть строгим: `Exact` сравнивает типы жёстко, и если лист-схема начнёт
+ * отдавать `any` или `unknown`, эти строки перестанут компилироваться. Значит расхождение схемы
+ * и типа видно на сборке, а не в реестре у менеджера.
+ */
+type Exact<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const contractTotal: Exact<ProposalInput["total"], number> = true;
+const contractAddons: Exact<ProposalInput["addonsCount"], number | null> = true;
+const contractDuplicate: Exact<ProposalInput["allowDuplicate"], boolean> = true;
+const contractCompany: Exact<ProposalInput["company"], string> = true;
+const contractComposition: Exact<ProposalInput["composition"], unknown> = true;
+const contractDealIds: Exact<DealIdsInput["dealIds"], string[]> = true;
+const contractSnapshotPrice: Exact<DealSnapshot["price"], number> = true;
+const contractSnapshotDiff: Exact<DealSnapshot["diff"], number | null> = true;
+export const shapeContract = [
+  contractTotal,
+  contractAddons,
+  contractDuplicate,
+  contractCompany,
+  contractComposition,
+  contractDealIds,
+  contractSnapshotPrice,
+  contractSnapshotDiff,
+];

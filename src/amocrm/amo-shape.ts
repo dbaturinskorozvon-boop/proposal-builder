@@ -1,3 +1,4 @@
+import type { Infer } from "superstruct";
 import { flag, int, list, number, shape, text } from "../shape/shape";
 import { rawList } from "../shape/shape";
 
@@ -86,36 +87,21 @@ export const amoAccount = shape({
   currency: text("RUB"),
 });
 
-export type AmoTag = { id: number; name: string };
-export type AmoFieldValue = { value: string; enum_id: number };
-export type AmoFieldValues = { field_id: number; field_name: string; values: AmoFieldValue[] };
-export type AmoLead = {
-  id: number;
-  name: string;
-  price: number;
-  price_with_minor_units: number;
-  responsible_user_id: number;
-  status_id: number;
-  pipeline_id: number;
-  created_at: number;
-  updated_at: number;
-  closed_at: number;
-  is_deleted: boolean;
-  custom_fields_values: AmoFieldValues[];
-  tags: AmoTag[];
-};
-export type AmoStage = {
-  id: number;
-  name: string;
-  sort: number;
-  type: number;
-  pipeline_id: number;
-  is_won: boolean;
-  is_lost: boolean;
-};
-export type AmoPipeline = { id: number; name: string; sort: number; is_default: boolean; statuses: AmoStage[] };
-export type AmoUser = { id: number; name: string; first_name: string; last_name: string };
-export type AmoField = { id: number; name: string; type: string; enums: { id: number; value: string; sort: number }[] };
+/**
+ * Типы выводятся из самих схем: `Infer<typeof amoLead>` — это ровно тот набор полей и ровно те
+ * типы, которые гарантирует приведение. Отдельно описывать интерфейс незачем, и расхождение
+ * между схемой и типом невозможно: поменял схему — тип поменялся сам.
+ */
+export type AmoEnumValue = Infer<typeof amoEnumValue>;
+export type AmoField = Infer<typeof amoFieldDefinition>;
+export type AmoFieldValue = Infer<typeof amoFieldValue>;
+export type AmoFieldValues = Infer<typeof amoFieldValues>;
+export type AmoTag = Infer<typeof amoTag>;
+export type AmoLead = Infer<typeof amoLead>;
+export type AmoStage = Infer<typeof amoStatus>;
+export type AmoPipeline = Infer<typeof amoPipeline>;
+export type AmoUser = Infer<typeof amoUser>;
+export type AmoAccount = Infer<typeof amoAccount>;
 
 /**
  * Список сделок. Теги приходят отдельно от полей сделки (в _embedded.tags самой сделки), а наша
@@ -123,20 +109,20 @@ export type AmoField = { id: number; name: string; type: string; enums: { id: nu
  */
 export const amoLeads = (body: unknown): AmoLead[] =>
   rawList(body, "leads").map((entry) => {
-    const lead = amoLead.create(entry) as AmoLead;
+    const lead = amoLead.create(entry);
     const tags = entry && typeof entry === "object" ? (entry as Record<string, any>)._embedded?.tags : null;
-    lead.tags = Array.isArray(tags) ? tags.map((tag: unknown) => amoTag.create(tag) as AmoTag) : [];
+    lead.tags = Array.isArray(tags) ? tags.map((tag: unknown) => amoTag.create(tag)) : [];
     return lead;
   });
 
 export const amoStatuses = (body: unknown): AmoStage[] =>
-  rawList(body, "statuses").map((entry) => amoStatus.create(entry) as AmoStage);
+  rawList(body, "statuses").map((entry) => amoStatus.create(entry));
 export const amoPipelines = (body: unknown): AmoPipeline[] =>
-  rawList(body, "pipelines").map((entry) => amoPipeline.create(entry) as AmoPipeline);
+  rawList(body, "pipelines").map((entry) => amoPipeline.create(entry));
 export const amoFields = (body: unknown): AmoField[] =>
-  rawList(body, "custom_fields").map((entry) => amoFieldDefinition.create(entry) as AmoField);
-export const amoUsers = (body: unknown): AmoUser[] =>
-  rawList(body, "users").map((entry) => amoUser.create(entry) as AmoUser);
+  rawList(body, "custom_fields").map((entry) => amoFieldDefinition.create(entry));
+export const amoUsers = (body: unknown): AmoUser[] => rawList(body, "users").map((entry) => amoUser.create(entry));
+export const amoAccountInfo = (body: unknown): AmoAccount => amoAccount.create(body);
 
 /** все значения поля сделки по имени (для мультиселектов — несколько строк) */
 export const fieldValuesByName = (lead: { custom_fields_values: AmoFieldValues[] }, name: string): string[] =>
@@ -155,3 +141,22 @@ export const fieldValuesById = (lead: { custom_fields_values: AmoFieldValues[] }
 /** сумма сделки: мелкая единица точнее, но её может не быть */
 export const leadPrice = (lead: { price: number; price_with_minor_units: number }): number =>
   lead.price_with_minor_units || lead.price || 0;
+
+/** строгость вывода amoCRM-схем: `any` в любом листе ломает сборку на этих строках */
+type Exact<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const contractPrice: Exact<AmoLead["price"], number> = true;
+const contractFields: Exact<AmoLead["custom_fields_values"], AmoFieldValues[]> = true;
+const contractTags: Exact<AmoLead["tags"], AmoTag[]> = true;
+const contractStageName: Exact<AmoStage["name"], string> = true;
+const contractWon: Exact<AmoStage["is_won"], boolean> = true;
+const contractPipelineStatuses: Exact<AmoPipeline["statuses"], AmoStage[]> = true;
+const contractEnums: Exact<AmoField["enums"], AmoEnumValue[]> = true;
+export const amoShapeContract = [
+  contractPrice,
+  contractFields,
+  contractTags,
+  contractStageName,
+  contractWon,
+  contractPipelineStatuses,
+  contractEnums,
+];
