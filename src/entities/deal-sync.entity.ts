@@ -39,6 +39,14 @@ export class DealSync {
   @Column({ name: "sector", type: "text", nullable: true })
   sector!: string | null;
 
+  /** поле «Сегмент» — ТЗ просит аналитику по сегментам */
+  @Column({ name: "segment", type: "text", nullable: true })
+  segment!: string | null;
+
+  /** поле «Первоисточник (вход)» — откуда пришёл лид */
+  @Column({ name: "source", type: "text", nullable: true })
+  source!: string | null;
+
   @Column({ name: "tags", type: "text", nullable: true })
   tags!: string | null;
 

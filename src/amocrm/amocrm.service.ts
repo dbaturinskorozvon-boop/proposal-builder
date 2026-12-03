@@ -4,18 +4,9 @@ import { Cron, CronExpression } from "@nestjs/schedule";
 import { In, MoreThan, Repository } from "typeorm";
 import { DealSync } from "../entities/deal-sync.entity";
 import { Proposal } from "../entities/proposal.entity";
+import { amoLeads, amoPipelines, amoStatuses, amoUsers, fieldValuesByName, leadPrice, type AmoLead } from "./amo-shape";
 
-type Stage = { name: string; won: boolean; lost: boolean };
-type DealPayload = {
-  id: number;
-  price?: number;
-  pipeline_id?: number;
-  status_id?: number;
-  responsible_user_id?: number;
-  updated_at?: number;
-  custom_fields_values?: { field_id: number; field_name: string; values: { value: unknown }[] }[];
-  _embedded?: { tags?: { name: string }[] };
-};
+type Stage = { id: number; name: string };
 
 const chunk = <T>(list: T[], size: number): T[][] => {
   const out: T[][] = [];
@@ -23,8 +14,26 @@ const chunk = <T>(list: T[], size: number): T[][] => {
   return out;
 };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const num = (value: unknown): number | null =>
-  value === null || value === undefined || value === "" ? null : Number(value);
+
+/** имена полей сделки, из которых берём отрасль/сегмент/источник — в аккаунте они такие (замерено) */
+const FIELD_SECTOR = process.env.KP_AMOCRM_SECTOR_FIELD || "Сфера";
+const FIELD_SEGMENT = process.env.KP_AMOCRM_SEGMENT_FIELD || "Сегмент";
+const FIELD_SOURCE = process.env.KP_AMOCRM_SOURCE_FIELD || "Первоисточник (вход)";
+
+/**
+ * Какие этапы считать оплатой и отказом. Флагов is_won/is_lost amoCRM в этом аккаунте не отдаёт
+ * ни у одного этапа (замерено), поэтому карта строится по постоянным id (142 «Оплачено»,
+ * 143 «Отказ») и по названиям; согласовать её заказчик может своими переменными.
+ */
+const idSet = (raw: string | undefined, def: string) =>
+  new Set(
+    (raw || def)
+      .split(",")
+      .map((v) => Number(v.trim()))
+      .filter((v) => Number.isFinite(v) && v > 0),
+  );
+const WON_IDS = idSet(process.env.KP_AMOCRM_WON_STATUS_IDS, "142");
+const LOST_IDS = idSet(process.env.KP_AMOCRM_LOST_STATUS_IDS, "143");
 
 /**
  * Клиент amoCRM и синхронизация сделок. Нам нужна только одна вещь: чем живёт сделка, на которую
@@ -62,7 +71,7 @@ export class AmocrmService {
   /**
    * Живой CRM касаемся только по явному знамени KP_AMOCRM_ENABLED=1 (его ставит стек kp.yml).
    * Без него экземпляр слепой: проверки, локальный запуск и сервер без ключа не отправят ни
-   * одного запроса в skorozvon.amocrm.ru — случайно同步ировать боевую CRM нельзя.
+   * одного запроса в skorozvon.amocrm.ru — случайно синхронизировать боевую CRM нельзя.
    */
   get enabled(): boolean {
     return process.env.KP_AMOCRM_ENABLED === "1" && !this.off && !!this.base && !!this.token;
@@ -122,7 +131,7 @@ export class AmocrmService {
   private async pipelines(): Promise<Map<number, string>> {
     if (this.pipelineNames.size) return this.pipelineNames;
     const body = await this.call("/api/v4/leads/pipelines");
-    for (const p of body?._embedded?.pipelines ?? []) this.pipelineNames.set(p.id, p.name);
+    for (const pipeline of amoPipelines(body)) this.pipelineNames.set(pipeline.id, pipeline.name);
     return this.pipelineNames;
   }
 
@@ -133,8 +142,8 @@ export class AmocrmService {
     const map = new Map<number, Stage>();
     try {
       const body = await this.call(`/api/v4/leads/pipelines/${pipelineId}/statuses`);
-      for (const s of body?._embedded?.statuses ?? []) {
-        map.set(s.id, { name: s.name, won: s.is_won === true || s.is_won === 1, lost: s.is_lost === 1 });
+      for (const stage of amoStatuses(body)) {
+        if (stage.id > 0) map.set(stage.id, { id: stage.id, name: stage.name });
       }
     } catch (error) {
       this.log.warn(`не удалось получить этапы воронки ${pipelineId}: ${String(error)}`);
@@ -151,10 +160,11 @@ export class AmocrmService {
     if (this.users.size) return;
     for (let page = 1; page <= 20; page++) {
       const body = await this.call("/api/v4/users", { limit: "250", page: String(page) });
-      const list = body?._embedded?.users ?? [];
-      for (const u of list) {
-        const name = [u.last_name, u.name].filter(Boolean).join(" ").trim() || u.email || String(u.id);
-        this.users.set(u.id, name);
+      const list = amoUsers(body);
+      for (const user of list) {
+        if (!user.id) continue;
+        const name = [user.last_name, user.first_name, user.name].filter(Boolean).join(" ").trim();
+        this.users.set(user.id, name || `пользователь ${user.id}`);
       }
       if (list.length < 250) break;
     }
@@ -166,11 +176,14 @@ export class AmocrmService {
     return this.users.get(id) ?? null;
   }
 
-  /** чем закончилась сделка: сначала по флагам этапа, если их не отдали — по названию */
+  /**
+   * Чем закончилась сделка: сперва по постоянному id этапа, потом по названию. Флагам не верим —
+   * этот аккаунт их не присылает.
+   */
   private static outcome(stage?: Stage): string {
     if (!stage) return "in_work";
-    if (stage.won) return "paid";
-    if (stage.lost) return "refused";
+    if (WON_IDS.has(stage.id)) return "paid";
+    if (LOST_IDS.has(stage.id)) return "refused";
     const name = stage.name.toLowerCase();
     if (/оплач|успех|передано в сервис|продлено/.test(name)) return "paid";
     if (/отказ|провал|отток|неактуал/.test(name)) return "refused";
@@ -178,13 +191,13 @@ export class AmocrmService {
   }
 
   /** сделки пачками по 50: фильтр по списку id, теги просим сразу */
-  private async fetchDeals(ids: string[]): Promise<Map<string, DealPayload>> {
-    const found = new Map<string, DealPayload>();
+  private async fetchDeals(ids: string[]): Promise<Map<string, AmoLead>> {
+    const found = new Map<string, AmoLead>();
     for (const part of chunk(ids, 50)) {
       const query: Record<string, string> = { with: "tags" };
       part.forEach((id, index) => (query[`filter[id][${index}]`] = id));
       const body = await this.call("/api/v4/leads", query);
-      for (const deal of body?._embedded?.leads ?? []) found.set(String(deal.id), deal);
+      for (const deal of amoLeads(body)) if (deal.id > 0) found.set(String(deal.id), deal);
     }
     return found;
   }
@@ -216,23 +229,25 @@ export class AmocrmService {
           rows.push(row);
           continue;
         }
-        row.pipelineId = num(deal.pipeline_id);
+        row.pipelineId = deal.pipeline_id || null;
         row.pipelineName = row.pipelineId !== null ? (pipelines.get(row.pipelineId) ?? null) : null;
-        row.stageId = num(deal.status_id);
+        row.stageId = deal.status_id || null;
         const stages = row.pipelineId !== null ? await this.stagesOf(row.pipelineId) : new Map<number, Stage>();
         const stage = row.stageId !== null ? stages.get(row.stageId) : undefined;
         row.stageName = stage?.name ?? null;
         row.outcome = AmocrmService.outcome(stage);
-        row.price = Number(deal.price) || 0;
+        row.price = leadPrice(deal);
         row.responsibleName = await this.userName(deal.responsible_user_id);
-        row.sector =
-          deal.custom_fields_values?.find((f) => f.field_name === "Сфера")?.values?.[0]?.value?.toString() ?? null;
+        row.sector = fieldValuesByName(deal, FIELD_SECTOR)[0] ?? null;
+        row.segment = fieldValuesByName(deal, FIELD_SEGMENT)[0] ?? null;
+        row.source = fieldValuesByName(deal, FIELD_SOURCE)[0] ?? null;
         row.tags =
-          (deal._embedded?.tags ?? [])
-            .map((t) => t.name)
+          deal.tags
+            .map((tag) => tag.name)
+            .filter(Boolean)
             .slice(0, 30)
             .join(", ") || null;
-        row.dealUpdatedAt = num(deal.updated_at);
+        row.dealUpdatedAt = deal.updated_at || null;
         rows.push(row);
       }
 

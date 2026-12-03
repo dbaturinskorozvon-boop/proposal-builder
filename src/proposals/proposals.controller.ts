@@ -3,7 +3,8 @@ import type { Request } from "express";
 import { SessionUser, currentUser } from "../common/access";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { ProposalsService } from "./proposals.service";
-import { CreateProposalDto } from "./dto/proposal.dto";
+import { ShapePipe } from "../shape/shape.pipe";
+import { proposalInput, type ProposalInput } from "./dto/proposal.shape";
 import { proposalsCsv } from "./csv";
 
 @Controller("api")
@@ -17,7 +18,11 @@ export class ProposalsController {
    */
   @Post("proposals")
   @UseGuards(SessionAuthGuard)
-  create(@Body() dto: CreateProposalDto, @Req() request: Request, @currentUser() user: SessionUser) {
+  create(
+    @Body(new ShapePipe(proposalInput)) dto: ProposalInput,
+    @Req() request: Request,
+    @currentUser() user: SessionUser,
+  ) {
     return this.proposals.create(dto, user, request.ip ?? null);
   }
 

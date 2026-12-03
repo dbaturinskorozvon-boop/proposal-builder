@@ -4,6 +4,8 @@ import { SessionUser, currentUser } from "../common/access";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { AuditService } from "../audit/audit.service";
 import { AmocrmService } from "./amocrm.service";
+import { ShapePipe } from "../shape/shape.pipe";
+import { dealIdsInput, type DealIdsInput } from "../proposals/dto/proposal.shape";
 
 /**
  * Раздел интеграции с amoCRM: статус доступа и ручная кнопка «обновить сделки».
@@ -26,11 +28,11 @@ export class AmocrmController {
   /** обновить конкретные сделки; список присылает реестр — своих сделок здесь не видно, кроме тех, что видны человеку */
   @Post("sync")
   async sync(
-    @Body() body: { dealIds?: (string | number)[] },
+    @Body(new ShapePipe(dealIdsInput)) body: DealIdsInput,
     @Req() request: Request,
     @currentUser() user: SessionUser,
   ) {
-    const ids = Array.isArray(body?.dealIds) ? body.dealIds.map(String).slice(0, 500) : [];
+    const ids = body.dealIds.filter((id) => /^\d+$/.test(id)).slice(0, 500);
     const result = await this.amocrm.sync(ids);
     await this.audit.write(user, "amocrm.sync", { requested: ids.length, ...result }, request.ip ?? null);
     return result;

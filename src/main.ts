@@ -3,6 +3,7 @@ import "./common/load-env";
 import { Logger, ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
+import { AllExceptionsFilter } from "./common/all-exceptions.filter";
 import { PROJECT_ROOT } from "./project-root";
 import { configureViewEngine } from "./views/view-engine";
 
@@ -16,6 +17,8 @@ async function bootstrap(): Promise<void> {
 
   // проверяем тело запроса на входе: битое поле не должно долетать до сервиса
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: false, forbidNonWhitelisted: false }));
+  // любая ошибка наружу — один JSON с человеческим текстом: ни стека, ни HTML, ни «500 без слов»
+  app.useGlobalFilters(new AllExceptionsFilter());
   app.enableShutdownHooks();
 
   // страницы отдаёт это же приложение, разметка — шаблонами из views/ (hbs, api/src/views)

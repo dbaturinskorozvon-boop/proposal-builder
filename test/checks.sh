@@ -41,16 +41,29 @@ run_amocrm() {
     node amocrm_check.mjs
 }
 
+run_shape() {
+    echo "== Схемы: приведение «1», null и мусора к строгим типам =="
+    node shape_check.mjs
+}
+
+run_robust() {
+    echo "== Надёжность: двоичные тела, битый JSON, мусор вместо объекта =="
+    node robust_check.mjs
+}
+
 case "$which" in
     acceptance) run_acceptance || failed=1 ;;
     pages)      run_pages || failed=1 ;;
     layout)     run_layout || failed=1 ;;
     markup)     run_markup || failed=1 ;;
     amocrm)     run_amocrm || failed=1 ;;
-    all)        run_markup || failed=1; run_acceptance || failed=1; run_amocrm || failed=1; run_pages || failed=1
+    shape)      run_shape || failed=1 ;;
+    robust)     run_robust || failed=1 ;;
+    all)        run_markup || failed=1; run_acceptance || failed=1; run_amocrm || failed=1; run_shape || failed=1
+              run_robust || failed=1; run_pages || failed=1
               # выход 3 — браузера нет: это не отказ, а отсутствие проверки
               run_layout || [ $? -eq 3 ] || failed=1 ;;
-    *) echo "не понимаю: $which (markup | acceptance | amocrm | pages | layout | all)"; exit 2 ;;
+    *) echo "не понимаю: $which (markup | acceptance | amocrm | shape | robust | pages | layout | all)"; exit 2 ;;
 esac
 
 if [ "$failed" -eq 0 ]; then echo; echo "все проверки пройдены"; else

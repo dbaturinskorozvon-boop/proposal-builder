@@ -8,7 +8,7 @@ import { toProposalJson } from "../common/serialize";
 import { dayLocal, dealKeyOf, nowIso } from "../common/utils";
 import { dateTime } from "../common/format";
 import { applyScope } from "./scope";
-import { CreateProposalDto } from "./dto/proposal.dto";
+import { ProposalInput } from "./dto/proposal.shape";
 import { AuditService } from "../audit/audit.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { DEAL_LINK_ERROR, parseDealLink } from "./deal-link";
@@ -57,7 +57,7 @@ export class ProposalsService {
    * и его направления. Ссылка на сделку обязательна — без неё реестр не понимает, одна это
    * сделка или две (ТЗ 3.3).
    */
-  async create(dto: CreateProposalDto, user: SessionUser, ip: string | null) {
+  async create(dto: ProposalInput, user: SessionUser, ip: string | null) {
     const company = text(dto.company, 300);
     if (!company) throw new BadRequestException("Укажите компанию");
 
@@ -103,14 +103,11 @@ export class ProposalsService {
     row.productTotal = toNumber(dto.productTotal);
     row.extrasTotal = toNumber(dto.extrasTotal);
     row.total = toNumber(dto.total);
-    row.addonsCount =
-      dto.addonsCount === undefined || dto.addonsCount === null || dto.addonsCount === ""
-        ? null
-        : toNumber(dto.addonsCount);
+    row.addonsCount = dto.addonsCount;
     row.discountAmount = toNumber(dto.discountAmount);
     row.priceVersion = text(dto.priceVersion, 64) || (await this.catalog.current()).sha.slice(0, 12);
-    row.composition = dto.composition === undefined ? null : JSON.stringify(dto.composition ?? null);
-    row.itemsJson = dto.items === undefined ? null : JSON.stringify(dto.items ?? null);
+    row.composition = dto.composition === null ? null : JSON.stringify(dto.composition);
+    row.itemsJson = dto.items === null ? null : JSON.stringify(dto.items);
     row.source = text(dto.source, 40) || (user.role === "manager" ? "builder" : "admin");
     row.ip = ip;
     row.userId = user.id ?? null;
@@ -320,6 +317,8 @@ function dealSnapshotJson(row: Proposal, snapshots: Map<string, DealSync>) {
     price: snapshot.price,
     responsible: snapshot.responsibleName,
     sector: snapshot.sector,
+    segment: snapshot.segment,
+    source: snapshot.source,
     tags: snapshot.tags,
     syncedAt: snapshot.syncedAt,
     error: snapshot.error,
