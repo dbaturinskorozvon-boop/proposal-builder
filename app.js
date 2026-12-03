@@ -3930,26 +3930,61 @@ function buildProposalLogEvent() {
     };
 }
 
+/**
+ * Одна скачанная страница КП = одна запись в реестре (бэкенд api/, POST /api/proposals).
+ * Расчёт не меняется: берём те же числа, что уже ушли в PDF. Если сети нет — запись остаётся
+ * в localStorage и уходит при следующем скачивании, чтобы скачанное КП не потерялось.
+ */
+const PROPOSALS_OFFLINE_KEY = "proposalBuilder_offlineProposals";
+
+async function sendProposalsOfflineQueue() {
+    let queue = [];
+    try { queue = JSON.parse(localStorage.getItem(PROPOSALS_OFFLINE_KEY) || "[]"); } catch (e) { queue = []; }
+    if (!Array.isArray(queue) || !queue.length) return;
+    const left = [];
+    for (const item of queue) {
+        try {
+            await fetch("api/proposals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+        } catch (e) { left.push(item); }
+    }
+    localStorage.setItem(PROPOSALS_OFFLINE_KEY, JSON.stringify(left));
+}
+
+/** поля реестра из события конструктора:createdAt — время, когда КП собрали */
+function buildProposalRecord(event) {
+    return {
+        id: event.id,
+        createdAt: event.date,
+        managerId: event.managerId || null,
+        managerName: event.managerName,
+        company: event.company,
+        proposalType: event.proposalType,
+        productTotal: event.productTotal,
+        extrasTotal: event.extrasTotal,
+        total: event.total,
+        source: "builder"
+    };
+}
+
 async function logProposalEvent() {
-    const token = localStorage.getItem("proposalBuilder_githubToken");
-    if (!token) return;
-
+    const event = buildProposalLogEvent();
+    const record = buildProposalRecord(event);
     try {
-        let proposals = [];
-        const existing = await dsReadFile(DATA_FILES.proposals, token);
-        if (existing) {
-            try {
-                proposals = JSON.parse(existing.text);
-                if (!Array.isArray(proposals)) proposals = [];
-            } catch (e) {
-                proposals = [];
-            }
-        }
-
-        proposals.push(buildProposalLogEvent());
-        await dsWriteJson(DATA_FILES.proposals, proposals, token, "log proposal from builder");
+        await sendProposalsOfflineQueue();
+        const response = await fetch("api/proposals", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record)
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
     } catch (e) {
-        console.warn("Proposal logging failed:", e);
+        console.warn("Запись в реестр не ушла, сохраняем локально:", e);
+        let queue = [];
+        try { queue = JSON.parse(localStorage.getItem(PROPOSALS_OFFLINE_KEY) || "[]"); } catch (err) { queue = []; }
+        if (!Array.isArray(queue)) queue = [];
+        queue.push(record);
+        localStorage.setItem(PROPOSALS_OFFLINE_KEY, JSON.stringify(queue.slice(-50)));
     }
 }
 

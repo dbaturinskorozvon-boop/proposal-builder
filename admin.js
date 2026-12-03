@@ -1,7 +1,61 @@
+/**
+ * Админка конструктора КП. Все данные — через API (бэкенд api/, NestJS + SQLite на сервере):
+ * справочник цен, реестр КП, учётки, журнал. Авторизация серверная: сессия в cookie kp_session,
+ * пароли — scrypt-хэши в базе, никаких списков пользователей в коде.
+ *
+ * Коды ответа, на которые здесь реагируем: 401 — входа нет (час сел), 403 — не та роль,
+ * 423 — выданный пароль ещё не сменили, 409 — справочник изменил кто-то другой, 429 — перебор пароля.
+ */
+const API_BASE = "api";
+
+class ApiError extends Error {
+    constructor(status, message) {
+        super(message);
+        this.status = status;
+    }
+}
+
+async function api(path, options = {}) {
+    const init = { method: options.method || "GET", credentials: "same-origin", headers: {} };
+    if (options.body !== undefined) {
+        init.headers["Content-Type"] = "application/json";
+        init.body = JSON.stringify(options.body);
+    }
+
+    const response = await fetch(`${API_BASE}${path}`, init);
+    if (response.status === 204) return null;
+
+    const text = await response.text();
+    let payload = null;
+    if (text) {
+        try { payload = JSON.parse(text); } catch (e) { payload = text; }
+    }
+
+    if (!response.ok) {
+        const message = (payload && payload.message) ||
+            (response.status === 401 ? "Сессия истекла — войдите заново" : "") ||
+            (response.status === 403 ? "Недостаточно прав" : "") ||
+            `Ошибка ${response.status}`;
+        throw new ApiError(response.status, Array.isArray(message) ? message.join("; ") : message);
+    }
+    return payload;
+}
+
+/**UTF-8 строка в base64 — так справочник уходит на сервер (в API принято и то и другое) */
+function toBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(binary);
+}
+
 async function loadData() {
-    const data = await dsReadJsonPublic(DATA_FILES.data);
-    if (!data) throw new Error("Failed to load data");
-    return data;
+    // справочник читается из API: он же единственный источник для конструктора
+    const response = await fetch("data.json?v=" + Date.now(), { credentials: "same-origin" });
+    if (!response.ok) throw new Error("Не удалось получить справочник: HTTP " + response.status);
+    return await response.json();
 }
 
 const DIRECTIONS = [
@@ -11,157 +65,40 @@ const DIRECTIONS = [
     { id: "service", name: "Сервисные", label: "Сервисные продажи" }
 ];
 
-const USERS = [
-    {
-        email: "dbaturin@skorozvon.ru",
-        passwordHash: "310a3e86f6118c3e3405c26412d42bb5115769fd97daf488f3f8963a8fbfaa89",
-        role: "superadmin",
-        name: "Дмитрий Батурин",
-        directions: ["kor2", "discovery", "active", "service"]
-    },
-    {
-        email: "rop.kor2@skorozvon.ru",
-        passwordHash: "",
-        role: "rop",
-        name: "РОП КОР-2",
-        directions: ["kor2"]
-    },
-    {
-        email: "rop.discovery@skorozvon.ru",
-        passwordHash: "",
-        role: "rop",
-        name: "РОП Дискавери",
-        directions: ["discovery"]
-    }
-];
-
-const ROP_DEFAULT_PASSWORD = "rop12345";
-
 let currentUser = null;
-let githubToken = localStorage.getItem("proposalBuilder_githubToken") || "";
-let dataSha = null;
+let dataSha = null;          // версия справочника, которую прочитали: без неё сохранение нельзя
+let dataUpdatedAt = null;
 let adminData = null;
-let proposalsData = null;
-let isLoading = false;
+let proposalsData = null;    // {rows: [...]} из /api/proposals
+let statsData = null;
+let usersData = [];
+let journalData = [];
+let dashboardStats = null;   // цифры за 30 дней: их рисуют карточки обзора
 
-function getDefaultAdminData() {
+const ROLE_NAMES = { superadmin: "Суперадмин", rop: "Руководитель отдела", manager: "Менеджер" };
+
+/** ответ /api/me и /api/login приводим к тому виду, с которым работает остальной код админки */
+function toAdminUser(payload) {
+    // сервер отдаёт пользователя плоско; обёртку { user: … } тоже принимаем, чтобы не упасть на старой версии API
+    const me = payload && payload.user ? payload.user : payload;
     return {
-        managers: [
-            { id: 1, name: "Иванова Анна", email: "aivanova@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["kor2"] },
-            { id: 2, name: "Белоусова Ксения", email: "kabelousova@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["kor2"] },
-            { id: 3, name: "Шелудченко Ксения", email: "ksheludchenko@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["kor2"] },
-            { id: 4, name: "Борисова Мария", email: "mshherbakova@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["kor2"] },
-            { id: 5, name: "Захарова Юлия", email: "yzakharova@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["kor2"] },
-            { id: 6, name: "Лешкин Виталий", email: "vlyoshkin@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["discovery", "kor2"] },
-            { id: 7, name: "Куренкова Анастасия", email: "akurenkova@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["discovery"] },
-            { id: 8, name: "Гущин Владислав", email: "vgushhin@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["discovery"] },
-            { id: 9, name: "Ширинкин Александр", email: "ashirinkin@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["discovery"] },
-            { id: 10, name: "Липатникова Диана", email: "dlipatnikova@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["kor2", "discovery"] },
-            { id: 11, name: "Козлов Никита", email: "nkozlov@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["kor2", "discovery"] },
-            { id: 12, name: "Басаргин Юрий", email: "ybasargin@skorozvon.ru", phone: "8 800 333 97 02, +7 986 342-59-39", telegram: "", max: "", photo: "", directions: ["kor2", "discovery"] },
-            { id: 13, name: "Моторин Владимир", email: "vmotorin@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["kor2", "discovery"] },
-            { id: 14, name: "Папиж Софья", email: "spapizh@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["service"] },
-            { id: 15, name: "Ретегова Татьяна", email: "tretegova@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["service"] },
-            { id: 16, name: "Ильиных Валентина", email: "vilinykh@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["service"] },
-            { id: 17, name: "Мансурова Александра", email: "amansurova@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["service"] },
-            { id: 18, name: "Евграшина Дарья", email: "devgrashina@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["service"] },
-            { id: 19, name: "Харченко Александра", email: "akharchenko@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["service"] },
-            { id: 20, name: "Горайчук Анастасия", email: "agorajchuk@skorozvon.ru", phone: "", telegram: "", max: "", photo: "", directions: ["service"] }
-        ],
-        specialOffers: [
-            {
-                id: "so-module",
-                title: "Бонус «50 000 + Модуль»",
-                description: "Подойдет для тех, кто хочет получить эффективный запуск обзвона с максимальной экономией на старте.",
-                directions: ["kor2"],
-                bonuses: [
-                    {
-                        title: "Бонус: Модуль дозвона (1000 минут)",
-                        intro: "На ваш счёт зачисляется 1000 минут, а также открываются инструменты:",
-                        items: [
-                            "Возможность загрузки сторонних номеров в Скорозвон.",
-                            "Бесплатное подключение загруженных номеров для приёма входящих.",
-                            "Создание неограниченного количества каруселей.",
-                            "Возможность распределять номера с разными этикетками на разные проекты.",
-                            "Дашборд процента дозваниваемости — в разрезе номер/карусель.",
-                            "Посекундное списание за исходящие вызовы.",
-                            "Автозамена номеров по времени и уровню дозваниваемости.",
-                            "Дашборд для контроля и анализа процента дозваниваемости, автоответчиков."
-                        ]
-                    }
-                ]
-            },
-            {
-                id: "so-cashback",
-                title: "Бонус «50 000 + кешбэк»",
-                description: "Подойдет для тех, кто хочет получить эффективный запуск обзвона с максимальной экономией на старте.",
-                directions: ["kor2"],
-                bonuses: [
-                    {
-                        title: "Бонус: Кэшбэк 10 000 рублей",
-                        intro: "",
-                        items: [
-                            "После внесения средств и старта кампании мы возвращаем вам 10 000 рублей.",
-                            "Формат возврата: на ваш баланс в Скорозвоне."
-                        ]
-                    }
-                ]
-            },
-            {
-                id: "so-easy-start",
-                title: "Легкий старт",
-                description: "Тариф «Ежедневно» по специальной цене 3 600 ₽/мес за пользователя вместо 4 500 ₽/мес. Выгода — 900 ₽ на каждого пользователя в первый месяц.",
-                directions: ["kor2"],
-                bonuses: []
-            }
-        ],
-        bonuses: [
-            {
-                id: "b1",
-                icon: "🎁",
-                title: "Подключение АТС бесплатно",
-                description: "При пополнении счёта от 50 000 ₽. Экономия 10 000 ₽!",
-                directions: ["kor2"]
-            },
-            {
-                id: "b2",
-                icon: "🤖",
-                title: "Бесплатный AI-пакет",
-                description: "5 тренировок AI-тренера, 1 000 мин аналитики, скоринг 1 000 контактов.",
-                directions: ["discovery"]
-            },
-            {
-                id: "b3",
-                icon: "📞",
-                title: "20 номеров без абонентской платы",
-                description: "На первый месяц использования.",
-                directions: ["kor2"]
-            }
-        ]
+        id: me.id,
+        email: me.email,
+        name: me.fullName,
+        role: me.role,
+        directions: me.departments || [],
+        mustChangePassword: !!me.mustChangePassword
     };
 }
 
-async function sha256(text) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(text);
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function initRopPasswords() {
-    for (const user of USERS) {
-        if (user.role === "rop" && !user.passwordHash) {
-            user.passwordHash = await sha256(ROP_DEFAULT_PASSWORD);
-        }
-    }
-}
-
 async function login(email, password) {
-    await initRopPasswords();
-    const passwordHash = await sha256(password);
-    const user = USERS.find(u => u.email.toLowerCase() === email.toLowerCase() && u.passwordHash === passwordHash);
-    return user || null;
+    const me = await api("/login", { method: "POST", body: { email, password } });
+    return toAdminUser(me);
+}
+
+/** обязательная смена выданного пароля: до неё сервер не пускает ни в один раздел */
+async function changePassword(current, next) {
+    await api("/password", { method: "POST", body: { current, next } });
 }
 
 function hasDirectionAccess(directionId) {
@@ -175,7 +112,7 @@ function getAccessibleDirections() {
     return DIRECTIONS.filter(d => currentUser.directions.includes(d.id));
 }
 
-function init() {
+async function init() {
     document.getElementById("loginForm").addEventListener("submit", handleLogin);
     document.getElementById("logoutBtn").addEventListener("click", handleLogout);
     document.getElementById("modalClose").addEventListener("click", closeModal);
@@ -193,8 +130,12 @@ function init() {
     document.getElementById("addManagerBtn").addEventListener("click", () => openManagerModal());
     document.getElementById("addOfferBtn").addEventListener("click", () => openOfferModal());
     document.getElementById("addBonusBtn").addEventListener("click", () => openBonusModal());
-    document.getElementById("saveTokenBtn").addEventListener("click", saveToken);
-    document.getElementById("testTokenBtn").addEventListener("click", testToken);
+    document.getElementById("addUserBtn").addEventListener("click", () => openUserModal());
+    document.getElementById("usersTable").addEventListener("click", handleUserAction);
+    document.getElementById("changeOwnPasswordBtn").addEventListener("click", changeOwnPassword);
+    document.getElementById("showCatalogHistoryBtn").addEventListener("click", showCatalogHistory);
+    document.getElementById("refreshJournalBtn").addEventListener("click", () => loadJournal(true));
+    document.getElementById("exportReportCsvBtn").addEventListener("click", exportReportCsv);
 
     document.getElementById("managersDirectionFilter").addEventListener("change", renderManagers);
     document.getElementById("offersDirectionFilter").addEventListener("change", renderSpecialOffers);
@@ -206,21 +147,76 @@ function init() {
     document.getElementById("refreshReportBtn").addEventListener("click", async () => {
         showGlobalLoading(true);
         try {
-            proposalsData = await loadProposals();
+            await loadProposalsFromApi();
             populateReportManagerFilter();
             renderReport();
         } catch (e) {
-            alert("Не удалось загрузить proposals.json: " + e.message);
+            alert("Не удалось загрузить реестр КП: " + e.message);
         } finally {
             showGlobalLoading(false);
         }
     });
 
-    const savedUser = sessionStorage.getItem("proposalBuilder_currentUser");
-    if (savedUser) {
-        currentUser = JSON.parse(savedUser);
-        showAdminLayout();
+    // сессия живёт на сервере (cookie), поэтому проверяем её там, а не в sessionStorage
+    try {
+        const me = await api("/me");
+        if (me) {
+            currentUser = toAdminUser(me);
+            showAdminLayout();
+        }
+    } catch (e) {
+        // не вошёл — остаёмся на экране входа
     }
+}
+
+/** выданный пароль надо сменить до работы: модалка без кнопки «Отмена» */
+function showMustChangePassword() {
+    openModal("Смените пароль", `
+        <div class="admin-note"><p>Этот пароль выдали вам. Сначала введите его и придумайте свой — до этого админка ничего не показывает.</p></div>
+        <div class="form-group">
+            <label>Текущий пароль</label>
+            <input type="password" id="mustCurrentPassword" autocomplete="current-password">
+        </div>
+        <div class="form-group">
+            <label>Новый пароль</label>
+            <input type="password" id="mustNewPassword" autocomplete="new-password">
+            <small>Не короче 8 символов</small>
+        </div>
+        <div class="form-group">
+            <label>Повторите новый</label>
+            <input type="password" id="mustNewPasswordRepeat" autocomplete="new-password">
+        </div>
+    `, async () => {
+        const current = document.getElementById("mustCurrentPassword").value;
+        const next = document.getElementById("mustNewPassword").value;
+        const repeat = document.getElementById("mustNewPasswordRepeat").value;
+        const status = setPasswordStatus("passwordStatus", "");
+        if (next.length < 8) { alert("Новый пароль короче 8 символов"); return; }
+        if (next !== repeat) { alert("Новый пароль и повтор не совпадают"); return; }
+        try {
+            await changePassword(current, next);
+            closeModal();
+            // смена пароля закрывает открытые входы — входим заново новым
+            const email = currentUser.email;
+            currentUser = null;
+            showLoginScreen();
+            document.getElementById("loginEmail").value = email;
+            alert("Пароль изменён. Войдитесь новым паролем.");
+        } catch (e) {
+            alert(e.message);
+        }
+    });
+    document.getElementById("modalCancel").style.visibility = "hidden";
+    document.getElementById("modalClose").style.visibility = "hidden";
+}
+
+function setPasswordStatus(id, text, ok) {
+    const el = document.getElementById(id);
+    if (el) {
+        el.textContent = text;
+        el.style.color = ok === undefined ? "var(--text-secondary)" : (ok ? "var(--success)" : "var(--danger)");
+    }
+    return el;
 }
 
 async function handleLogin(e) {
@@ -229,50 +225,79 @@ async function handleLogin(e) {
     const password = document.getElementById("loginPassword").value;
     const errorEl = document.getElementById("loginError");
 
-    const user = await login(email, password);
-    if (user) {
+    try {
+        const user = await login(email, password);
         currentUser = user;
-        sessionStorage.setItem("proposalBuilder_currentUser", JSON.stringify(user));
         errorEl.style.display = "none";
+        document.getElementById("loginForm").reset();
+        if (user.mustChangePassword) {
+            // пока выданный пароль не заменён, сервер отвечает 423 на всё, кроме /me и /password
+            showMustChangePassword();
+            return;
+        }
         showAdminLayout();
-    } else {
-        errorEl.textContent = "Неверный email или пароль";
+    } catch (err) {
+        errorEl.textContent = err.message || "Неверный email или пароль";
         errorEl.style.display = "block";
     }
 }
 
-function handleLogout() {
-    currentUser = null;
-    sessionStorage.removeItem("proposalBuilder_currentUser");
+function showLoginScreen() {
     document.getElementById("adminLayout").style.display = "none";
     document.getElementById("loginScreen").style.display = "flex";
-    document.getElementById("loginForm").reset();
     document.getElementById("loginError").style.display = "none";
+}
+
+async function handleLogout() {
+    try { await api("/logout", { method: "POST" }); } catch (e) { /* сессию всё равно закрываем */ }
+    currentUser = null;
+    proposalsData = null;
+    statsData = null;
+    document.getElementById("loginForm").reset();
+    showLoginScreen();
 }
 
 async function showAdminLayout() {
     document.getElementById("loginScreen").style.display = "none";
     document.getElementById("adminLayout").style.display = "flex";
     document.getElementById("adminUserName").textContent = currentUser.name;
-    document.getElementById("adminUserRole").textContent = currentUser.role === "superadmin" ? "Суперадмин" : "Руководитель отдела продаж";
+    document.getElementById("adminUserRole").textContent = ROLE_NAMES[currentUser.role] || currentUser.role;
 
-    if (currentUser.role === "superadmin") {
-        document.getElementById("directionsNav").style.display = "block";
-    }
+    // пункты меню, которых нет у роли, не показываем (права всё равно проверяет сервер)
+    document.getElementById("directionsNav").style.display = currentUser.role === "superadmin" ? "block" : "none";
+    document.getElementById("usersNav").style.display = currentUser.role === "superadmin" ? "block" : "none";
+    document.getElementById("journalNav").style.display = currentUser.role === "manager" ? "none" : "block";
 
     showGlobalLoading(true);
     try {
         adminData = await loadData();
+        const meta = await api("/doc/data.json");
+        dataSha = meta.sha;
+        dataUpdatedAt = meta.updatedAt;
     } catch (e) {
         showGlobalLoading(false);
-        alert("Не удалось загрузить data.json. Убедитесь, что файл опубликован на GitHub Pages, и обновите страницу.");
+        if (e.status === 401) { showLoginScreen(); return; }
+        alert("Не удалось загрузить справочник: " + e.message);
         return;
     }
     showGlobalLoading(false);
 
     populateDirectionFilters();
+    await loadDashboardStats();
     showSection("dashboard");
     renderDashboard();
+}
+
+/** окно обзора — последние 30 дней; сервер считает по тем же строкам, что и отчёт */
+async function loadDashboardStats() {
+    const to = new Date();
+    const from = new Date(to.getTime() - 29 * 86400000);
+    const iso = (date) => date.toISOString().slice(0, 10);
+    try {
+        dashboardStats = await api(`/stats?from=${iso(from)}&to=${iso(to)}`);
+    } catch (e) {
+        dashboardStats = null;   // обзор без цифр остаётся рабочим
+    }
 }
 
 function showGlobalLoading(show) {
@@ -319,6 +344,8 @@ function showSection(section) {
     if (section === "directions") renderDirections();
     if (section === "settings") renderSettings();
     if (section === "report") showReport();
+    if (section === "users") renderUsers();
+    if (section === "journal") loadJournal();
 }
 
 function renderDashboard() {
@@ -336,14 +363,10 @@ function renderDashboard() {
         list.appendChild(badge);
     });
 
-    const note = document.querySelector(".admin-note");
-    if (note) {
-        note.innerHTML = `
-            <h3>Как это работает</h3>
-            <p>Изменения сохраняются в файл data.json в репозитории GitHub. После сохранения конструктор подхватит их автоматически в течение 1–2 минут.</p>
-            <p style="margin-top: 8px;">Для публикации изменений нужен GitHub-токен с правом записи в репозиторий.</p>
-        `;
-    }
+    const totals = dashboardStats && dashboardStats.totals;
+    document.getElementById("dashboardDeals30").textContent = totals ? totals.dealsIssued : "—";
+    document.getElementById("dashboardSum30").textContent = totals ? formatMoney(totals.sumTotal) : "—";
+    document.getElementById("dashboardAvg30").textContent = totals ? formatMoney(totals.avgCheck) : "—";
 }
 
 function filterByDirection(items, directions) {
@@ -540,45 +563,72 @@ function renderDirections() {
 }
 
 function renderSettings() {
-    const input = document.getElementById("githubTokenInput");
-    input.value = githubToken ? "••••••••••••••••••••••••••" : "";
+    setPasswordStatus("passwordStatus", dataUpdatedAt
+        ? `Спраочник сохранён ${new Date(dataUpdatedAt).toLocaleString("ru-RU")}`
+        : "");
 }
 
-function saveToken() {
-    const input = document.getElementById("githubTokenInput");
-    const token = input.value.trim();
-    if (!token || token === "••••••••••••••••••••••••••") {
-        alert("Введите токен");
-        return;
-    }
-    githubToken = token;
-    localStorage.setItem("proposalBuilder_githubToken", token);
-    input.value = "••••••••••••••••••••••••••";
-    document.getElementById("tokenStatus").textContent = "Токен сохранён";
-    document.getElementById("tokenStatus").style.color = "var(--success)";
-}
+async function changeOwnPassword() {
+    const current = document.getElementById("currentPasswordInput").value;
+    const next = document.getElementById("newPasswordInput").value;
+    const repeat = document.getElementById("newPasswordRepeatInput").value;
 
-async function testToken() {
-    const statusEl = document.getElementById("tokenStatus");
-    if (!githubToken) {
-        statusEl.textContent = "Сначала сохраните токен";
-        statusEl.style.color = "var(--danger)";
-        return;
-    }
+    if (next.length < 8) { setPasswordStatus("passwordStatus", "Новый пароль короче 8 символов", false); return; }
+    if (next !== repeat) { setPasswordStatus("passwordStatus", "Новый пароль и повтор не совпадают", false); return; }
 
     try {
-        const response = await dsTestToken(githubToken);
-        if (response.ok) {
-            statusEl.textContent = "Токен работает";
-            statusEl.style.color = "var(--success)";
-        } else {
-            const error = await response.json();
-            statusEl.textContent = "Ошибка: " + (error.message || "Токен не работает");
-            statusEl.style.color = "var(--danger)";
-        }
+        await changePassword(current, next);
+        ["currentPasswordInput", "newPasswordInput", "newPasswordRepeatInput"].forEach(id => document.getElementById(id).value = "");
+        setPasswordStatus("passwordStatus", "Пароль изменён. Войдитесь новым паролем.", true);
+        // смена пароля закрывает все открытые сессии этого человека
+        currentUser = null;
+        setTimeout(() => showLoginScreen(), 800);
     } catch (e) {
-        statusEl.textContent = "Ошибка: " + e.message;
-        statusEl.style.color = "var(--danger)";
+        setPasswordStatus("passwordStatus", e.message, false);
+    }
+}
+
+/** версии справочника и откат — только суперадмин, сервер это и проверяет */
+async function showCatalogHistory() {
+    try {
+        const rows = await api("/doc/data.json/history");
+        const body = `
+            <div class="data-table-wrapper">
+                <table class="data-table">
+                    <thead><tr><th>Когда</th><th>Кто сохранил</th><th>Размер</th><th></th></tr></thead>
+                    <tbody>
+                        ${rows.map(row => `
+                            <tr>
+                                <td>${new Date(row.updatedAt).toLocaleString("ru-RU")}</td>
+                                <td>${escapeHtml(row.updatedBy || "—")}</td>
+                                <td>${Math.round(row.size / 1024)} КБ</td>
+                                <td>${row.replacedAt === "" ? "действующая" : `<button class="btn-secondary btn-small" data-restore-sha="${row.sha}">Вернуть</button>`}</td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            </div>
+        `;
+        openModal("История версий справочника", body, () => closeModal());
+        document.querySelectorAll("[data-restore-sha]").forEach(button => {
+            button.addEventListener("click", async () => {
+                if (!confirm("Вернуть эту версию? Текущая останется в истории.")) return;
+                try {
+                    const result = await api("/doc/data.json/restore", { method: "POST", body: { sha: button.dataset.restoreSha } });
+                    dataSha = result.sha;
+                    adminData = await loadData();
+                    closeModal();
+                    renderManagers();
+                    renderSpecialOffers();
+                    renderBonuses();
+                    alert("Вернули прежнюю версию.");
+                } catch (e) {
+                    alert(e.message);
+                }
+            });
+        });
+    } catch (e) {
+        alert(e.message);
     }
 }
 
@@ -593,6 +643,9 @@ function openModal(title, bodyHtml, onSave) {
 
 function closeModal() {
     document.getElementById("modalOverlay").style.display = "none";
+    // обязательная смена пароля прячет «Отмена» и крестик — вернуть для обычных окон
+    document.getElementById("modalCancel").style.visibility = "";
+    document.getElementById("modalClose").style.visibility = "";
 }
 
 function saveModal() {}
@@ -786,25 +839,46 @@ function openBonusModal(id) {
     });
 }
 
-async function loadProposals() {
-    const data = await dsReadJsonPublic(DATA_FILES.proposals);
-    if (data === null) return [];
-    return Array.isArray(data) ? data : [];
+/** реестр из API: сервер сам ограничивает строки ролью (менеджер — свои, РОП — свой отдел) */
+async function loadProposalsFromApi() {
+    const query = reportWindowParams() ? reportWindowParams() + "&limit=5000" : "limit=5000";
+    const [list, stats] = await Promise.all([
+        api(`/proposals?${query}`),
+        api(`/stats?${query}`)
+    ]);
+    proposalsData = list.rows || [];
+    statsData = stats;
+}
+
+/** окно отчёта одним параметром: его же передаём и в CSV, чтобы выгрузка совпадала с таблицей */
+function reportWindowParams() {
+    const from = document.getElementById("reportDateFrom").value;
+    const to = document.getElementById("reportDateTo").value;
+    const params = new URLSearchParams();
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    return params.toString();
+}
+
+/** CSV считает сервер: те же строки окна, UTF-8 BOM и разделитель «;» — Excel открывает правильно */
+function exportReportCsv() {
+    window.location.href = `${API_BASE}/export/proposals.csv?${reportWindowParams()}`;
 }
 
 async function showReport() {
     if (proposalsData === null) {
         showGlobalLoading(true);
+        initReportDates();
         try {
-            proposalsData = await loadProposals();
+            await loadProposalsFromApi();
+            populateReportManagerFilter();
         } catch (e) {
             proposalsData = [];
-            alert("Не удалось загрузить proposals.json: " + e.message);
+            statsData = null;
+            alert("Не удалось загрузить реестр КП: " + e.message);
         } finally {
             showGlobalLoading(false);
         }
-        initReportDates();
-        populateReportManagerFilter();
     }
     renderReport();
 }
@@ -854,7 +928,7 @@ function getFilteredProposals() {
     const to = document.getElementById("reportDateTo").value;
     const manager = document.getElementById("reportManagerFilter").value;
     return (proposalsData || []).filter(p => {
-        const day = (p.date || "").split("T")[0];
+        const day = (p.createdAt || "").split("T")[0];
         if (from && day < from) return false;
         if (to && day > to) return false;
         if (manager !== "all" && proposalManagerKey(p) !== manager) return false;
@@ -873,20 +947,32 @@ function renderReport() {
     if (proposalsData === null) return;
     const filtered = getFilteredProposals();
 
-    const totalProduct = filtered.reduce((s, p) => s + (p.productTotal || 0), 0);
-    const totalExtras = filtered.reduce((s, p) => s + (p.extrasTotal || 0), 0);
-    const totalAll = filtered.reduce((s, p) => s + (p.total || 0), 0);
+    // карточки: цифры сервера (он считает по последним выставленным версиям всего окна);
+    // если выбран ещё и менеджер — считаем по тем же строкам, что показаны в таблице
+    const useServerStats = statsData && managerFilterIsAll();
+    const latest = filtered.filter(p => p.isLatest);
+    const deals = new Set(latest.map(p => p.dealKey || `p:${p.id}`));
+    const localProduct = latest.reduce((s, p) => s + (p.productTotal || 0), 0);
+    const localExtras = latest.reduce((s, p) => s + (p.extrasTotal || 0), 0);
+    const localTotal = latest.reduce((s, p) => s + (p.total || 0), 0);
 
     document.getElementById("reportCount").textContent = filtered.length;
-    document.getElementById("reportProductSum").textContent = formatMoney(totalProduct);
-    document.getElementById("reportExtrasSum").textContent = formatMoney(totalExtras);
-    document.getElementById("reportTotalSum").textContent = formatMoney(totalAll);
+    document.getElementById("reportProductSum").textContent = formatMoney(useServerStats ? statsData.totals.sumProduct : localProduct);
+    document.getElementById("reportExtrasSum").textContent = formatMoney(useServerStats ? statsData.totals.sumExtras : localExtras);
+    document.getElementById("reportTotalSum").textContent = formatMoney(useServerStats ? statsData.totals.sumTotal : localTotal);
+    document.getElementById("reportDealsCount").textContent = useServerStats ? statsData.totals.dealsIssued : deals.size;
+    document.getElementById("reportAvgCheck").textContent = formatMoney(useServerStats ? statsData.totals.avgCheck : (deals.size ? Math.round(localTotal / deals.size) : 0));
 
     const managerFilter = document.getElementById("reportManagerFilter").value;
     const showCompany = managerFilter !== "all";
 
+    function managerFilterIsAll() {
+        return document.getElementById("reportManagerFilter").value === "all";
+    }
+
     const byRow = new Map();
-    filtered.forEach(p => {
+    // по менеджерам считаем последние версии: иначе перевыставленное КП считается дважды
+    latest.forEach(p => {
         const key = showCompany
             ? proposalManagerKey(p) + "|" + (p.company || "") + "|" + (p.proposalType || "")
             : proposalManagerKey(p) + "|" + (p.proposalType || "");
@@ -935,13 +1021,13 @@ function renderReport() {
     if (filtered.length === 0) {
         proposalsTbody.innerHTML = '<tr><td colspan="7" class="empty-state">Нет данных за выбранный период</td></tr>';
     } else {
-        filtered.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).forEach(p => {
+        filtered.slice().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).forEach(p => {
             const tr = document.createElement("tr");
-            const date = p.date ? new Date(p.date).toLocaleDateString("ru-RU") : "";
+            const date = p.createdAt ? new Date(p.createdAt).toLocaleDateString("ru-RU") : "";
             tr.innerHTML = `
                 <td>${date}</td>
                 <td>${escapeHtml(p.managerName || "Не указан")}</td>
-                <td>${escapeHtml(p.company || "—")}</td>
+                <td>${escapeHtml(p.company || "—")}${p.version > 1 ? ` <span class="editor-card-subtitle">в.${p.version}</span>` : ""}</td>
                 <td>${escapeHtml(proposalTypeLabel(p.proposalType))}</td>
                 <td>${formatMoney(p.productTotal)}</td>
                 <td>${formatMoney(p.extrasTotal)}</td>
@@ -957,32 +1043,50 @@ function directionName(id) {
     return d ? d.name : id;
 }
 
+/**
+ * Сохранение справочника: только через API и только с sha прочитанной версии.
+ * 409 означает, что тем временем сохранял кто-то другой — перезатирать его правку не будем.
+ */
 async function saveData() {
-    if (!githubToken) {
-        alert("Для сохранения изменений нужно ввести GitHub-токен в настройках.");
-        showSection("settings");
-        return;
-    }
-
     showGlobalLoading(true);
-
     try {
-        await saveToGitHub(adminData);
+        const result = await api("/doc/data.json", {
+            method: "PUT",
+            body: {
+                sha: dataSha,
+                content: toBase64(JSON.stringify(adminData, null, 2)),
+                message: "правка из админки"
+            }
+        });
+        dataSha = result.sha;
+        dataUpdatedAt = result.updatedAt;
         renderDashboard();
         if (document.getElementById("managersSection").classList.contains("active")) renderManagers();
         if (document.getElementById("specialOffersSection").classList.contains("active")) renderSpecialOffers();
         if (document.getElementById("bonusesSection").classList.contains("active")) renderBonuses();
-        alert("Изменения сохранены. Они появятся в конструкторе через 1–2 минуты.");
+        alert("Сохранено. Конструктор подхватит новые цены при следующем открытии.");
     } catch (e) {
-        console.error("Failed to save", e);
-        alert("Ошибка сохранения: " + e.message);
+        if (e.status === 409) {
+            const reload = confirm("Спраочник изменил кто-то другой. Перечитать актуальную версию? Ваша правка не сохранится.");
+            if (reload) {
+                try {
+                    adminData = await loadData();
+                    const meta = await api("/doc/data.json");
+                    dataSha = meta.sha;
+                    renderManagers();
+                    renderSpecialOffers();
+                    renderBonuses();
+                    alert("Загрузили актуальную версию.");
+                } catch (err) {
+                    alert(err.message);
+                }
+            }
+        } else {
+            alert("Ошибка сохранения: " + e.message);
+        }
     } finally {
         showGlobalLoading(false);
     }
-}
-
-async function saveToGitHub(data) {
-    await dsWriteJson(DATA_FILES.data, data, githubToken, "update data from admin panel");
 }
 
 function escapeHtml(text) {
@@ -993,6 +1097,220 @@ function escapeHtml(text) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
+}
+
+/* ---- Пользователи и доступы (только суперадмин; сервер проверяет роль) ---- */
+
+const USER_STATE_LABELS = {
+    active: "работает",
+    mustChange: "ждёт смены пароля",
+    locked: "вход закрыт до %s",
+    disabled: "отключена"
+};
+
+function userState(user) {
+    if (!user.isActive) return USER_STATE_LABELS.disabled;
+    if (user.lockedUntil) return USER_STATE_LABELS.locked.replace("%s", new Date(user.lockedUntil).toLocaleString("ru-RU"));
+    if (user.mustChangePassword) return USER_STATE_LABELS.mustChange;
+    return USER_STATE_LABELS.active;
+}
+
+async function loadUsers(force) {
+    if (usersData && !force) return usersData;
+    const response = await api("/users");
+    usersData = response.rows || [];
+    return usersData;
+}
+
+async function renderUsers() {
+    const tbody = document.querySelector("#usersTable tbody");
+    try {
+        await loadUsers();
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${escapeHtml(e.message)}</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = "";
+    if (!usersData.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Учётных записей нет</td></tr>';
+        return;
+    }
+
+    usersData.forEach(user => {
+        const tr = document.createElement("tr");
+        const actions = [
+            `<button class="btn-secondary btn-small" data-user-action="edit" data-id="${user.id}">Изменить</button>`,
+            `<button class="btn-secondary btn-small" data-user-action="password" data-id="${user.id}">Пароль</button>`
+        ];
+        if (user.lockedUntil) actions.push(`<button class="btn-secondary btn-small" data-user-action="unlock" data-id="${user.id}">Разблокировать</button>`);
+        actions.push(`<button class="btn-secondary btn-small" data-user-action="toggle" data-id="${user.id}">${user.isActive ? "Отключить" : "Включить"}</button>`);
+
+        tr.innerHTML = `
+            <td>${escapeHtml(user.fullName)}</td>
+            <td>${escapeHtml(user.email)}</td>
+            <td>${ROLE_NAMES[user.role] || user.role}</td>
+            <td>${(user.departments || []).map(directionName).join(", ") || "—"}</td>
+            <td>${userState(user)}</td>
+            <td>${user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString("ru-RU") : "—"}</td>
+            <td class="editor-card-actions">${actions.join("")}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function managerOptionsHtml(selected) {
+    const managers = (adminData && adminData.managers) || [];
+    return `<option value="">— не привязана —</option>` + managers.map(m =>
+        `<option value="${m.id}" ${String(selected) === String(m.id) ? "selected" : ""}>${escapeHtml(m.name)}</option>`
+    ).join("");
+}
+
+function openUserModal(id) {
+    const user = id ? usersData.find(u => u.id === Number(id)) : null;
+    const body = `
+        <div class="form-row">
+            <div class="form-group">
+                <label>ФИО</label>
+                <input type="text" id="userFullName" value="${user ? escapeHtml(user.fullName) : ""}">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="userEmail" value="${user ? escapeHtml(user.email) : ""}">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Роль</label>
+                <select id="userRole">
+                    ${Object.keys(ROLE_NAMES).map(role => `<option value="${role}" ${user && user.role === role ? "selected" : ""}>${ROLE_NAMES[role]}</option>`).join("")}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Менеджер в справочнике</label>
+                <select id="userManagerId">${managerOptionsHtml(user ? user.managerId : "")}</select>
+                <small>Нужно, чтобы менеджер видел в реестре свои КП</small>
+            </div>
+        </div>
+        ${directionCheckboxesHtml(user ? user.departments : ["kor2"], "userDirections")}
+        ${user ? "" : `
+        <div class="form-group">
+            <label>Пароль для первого входа</label>
+            <input type="text" id="userPassword" placeholder="оставьте пустым — сгенерируем">
+            <small>Показан будет один раз. Человек обязан сменить его при входе.</small>
+        </div>`}
+    `;
+
+    openModal(user ? "Изменить доступ" : "Новый доступ", body, async () => {
+        const payload = {
+            fullName: document.getElementById("userFullName").value.trim(),
+            email: document.getElementById("userEmail").value.trim(),
+            role: document.getElementById("userRole").value,
+            departments: getCheckedDirections("userDirections"),
+            managerId: document.getElementById("userManagerId").value ? Number(document.getElementById("userManagerId").value) : null
+        };
+        if (!payload.fullName) { alert("Укажите ФИО"); return; }
+
+        try {
+            if (user) {
+                await api(`/users/${user.id}`, { method: "PATCH", body: payload });
+            } else {
+                const password = document.getElementById("userPassword").value.trim();
+                if (password) payload.password = password;
+                const created = await api("/users", { method: "POST", body: payload });
+                if (created && created.password) showIssuedPassword(payload.email, created.password);
+            }
+            closeModal();
+            await loadUsers(true);
+            renderUsers();
+        } catch (e) {
+            alert(e.message);
+        }
+    });
+}
+
+/** выданный пароль показываем ровно один раз — больше его нигде нет */
+function showIssuedPassword(email, password) {
+    openModal("Пароль выдан", `
+        <div class="admin-note"><p>Скопируйте и передайте ${escapeHtml(email)}. В второй раз пароль не покажется — при необходимости сбросите новый.</p></div>
+        <div class="form-group">
+            <input type="text" id="issuedPassword" value="${escapeHtml(password)}" onclick="this.select()">
+        </div>
+    `, () => closeModal());
+}
+
+async function handleUserAction(e) {
+    const button = e.target.closest("[data-user-action]");
+    if (!button) return;
+    const id = button.dataset.id;
+    const action = button.dataset.userAction;
+    const user = usersData.find(u => u.id === Number(id));
+
+    try {
+        if (action === "edit") { openUserModal(id); return; }
+        if (action === "password") {
+            const chosen = prompt("Новый пароль (пусто — сгенерировать):", "");
+            if (chosen === null) return;
+            const body = chosen.trim() ? { password: chosen.trim() } : {};
+            const result = await api(`/users/${id}/password`, { method: "POST", body });
+            showIssuedPassword(user ? user.email : "", result.password);
+        } else if (action === "unlock") {
+            await api(`/users/${id}/unlock`, { method: "POST" });
+        } else if (action === "toggle") {
+            await api(`/users/${id}`, { method: "PATCH", body: { isActive: !user.isActive } });
+        }
+        await loadUsers(true);
+        renderUsers();
+    } catch (err) {
+        alert(err.message);
+    }
+}
+
+/* ---- Журнал действий ---- */
+
+const JOURNAL_LABELS = {
+    "login": "вход в админку",
+    "login.failed": "неудачная попытка входа",
+    "logout": "выход",
+    "user.create": "создана учётка",
+    "user.update": "изменена учётка",
+    "user.password.reset": "сброшен пароль",
+    "user.unlock": "вход разблокирован",
+    "document.save": "сохранён справочник",
+    "document.restore": "возвращена версия справочника",
+    "proposal.create": "записано КП"
+};
+
+async function loadJournal(force) {
+    if (journalData.length && !force) { renderJournal(); return; }
+    try {
+        const response = await api("/audit?limit=200");
+        journalData = response.rows || [];
+        renderJournal();
+    } catch (e) {
+        document.querySelector("#journalTable tbody").innerHTML = `<tr><td colspan="5" class="empty-state">${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+function renderJournal() {
+    const tbody = document.querySelector("#journalTable tbody");
+    tbody.innerHTML = "";
+    if (!journalData.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Записей нет</td></tr>';
+        return;
+    }
+    journalData.forEach(row => {
+        const details = row.payload ? JSON.stringify(row.payload) : "";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${new Date(row.createdAt).toLocaleString("ru-RU")}</td>
+            <td>${escapeHtml(row.actorEmail || "—")}</td>
+            <td>${JOURNAL_LABELS[row.action] || escapeHtml(row.action)}</td>
+            <td>${escapeHtml(details.length > 160 ? details.slice(0, 160) + "…" : details)}</td>
+            <td>${escapeHtml(row.ip || "—")}</td>
+        `;
+        tbody.appendChild(tr);
+    });
 }
 
 init();
