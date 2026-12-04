@@ -25,7 +25,7 @@ export const CSV_HEADER = [
   "IP",
 ];
 
-const money = (value: number | null): string =>
+const csvMoney = (value: number | null): string =>
   (Math.round((Number(value) || 0) * 100) / 100).toFixed(2).replace(".", ",");
 
 const cell = (value: unknown): string => {
@@ -56,10 +56,10 @@ export function proposalsCsv(rows: Proposal[]): string {
         row.dealId,
         row.versionNumber,
         yesNo(row.isLatest),
-        money(row.productTotal),
-        money(row.extrasTotal),
-        money(row.total),
-        money(row.discountAmount),
+        csvMoney(row.productTotal),
+        csvMoney(row.extrasTotal),
+        csvMoney(row.total),
+        csvMoney(row.discountAmount),
         row.addonsCount ?? "",
         row.priceVersion,
         row.source,

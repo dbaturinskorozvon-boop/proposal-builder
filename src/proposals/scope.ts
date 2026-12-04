@@ -40,7 +40,7 @@ export function applyScope(
     if (keys.length) {
       query.andWhere(
         new Brackets((qb) => {
-          qb.where("p.departmentKey IN (:...ropKeys)", { ropKeys: keys }).orWhere("p.departmentKey IS NULL");
+          qb.where("p.departmentKey IN (:...ropKeys)", { ropKeys: keys });
           if (user.id) qb.orWhere("p.userId = :ropSelf", { ropSelf: user.id });
         }),
       );
@@ -57,10 +57,10 @@ export function applyScope(
   if (to) query.andWhere("p.dayLocal <= :to", { to });
   if (typeof params.department === "string" && params.department)
     query.andWhere("p.departmentKey = :department", { department: params.department });
+  if (params.hasAddons === "yes") query.andWhere("(p.addonsCount > 0 OR p.extrasTotal > 0)");
   if (params.manager !== undefined && params.manager !== "")
-    query.andWhere("(p.managerId = :manager OR p.userId = :managerUser)", {
+    query.andWhere("p.managerId = :manager", {
       manager: String(params.manager),
-      managerUser: Number(params.manager),
     });
   if (typeof params.company === "string" && params.company.trim())
     query.andWhere("p.companyNorm LIKE :company", { company: `%${params.company.trim().toLowerCase()}%` });

@@ -4045,8 +4045,8 @@ function declineWord(number, one, two, five) {
     return five;
 }
 
-function printProposal() {
-    window.print();
+async function printProposal() {
+    if (requireDealLink() && await logProposalEvent()) window.print();
 }
 
 function buildProposalLogEvent() {
@@ -4085,7 +4085,8 @@ async function sendProposalsOfflineQueue() {
     const left = [];
     for (const item of queue) {
         try {
-            await fetch("api/proposals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+            const result = await fetch("api/proposals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+            if (!result.ok) left.push(item);
         } catch (e) { left.push(item); }
     }
     localStorage.setItem(PROPOSALS_OFFLINE_KEY, JSON.stringify(left));
@@ -4120,31 +4121,19 @@ async function logProposalEvent() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(record)
         });
-        if (response.status === 409 && sessionInfo && sessionInfo.role === "superadmin") {
-            const refusal = await readApiError(response);
-            if (window.confirm(refusal + "\n\nВыставить вопреки? Вы — администратор, вам это разрешено.")) {
-                const again = await fetch("api/proposals", {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(Object.assign({}, record, { allowDuplicate: true }))
-                });
-                if (again.ok) showToast("КП записано вопреки чужой записи по этой сделке.", "success");
-                else showToast(await readApiError(again), "error");
-            }
-            return;
+        let result = response;
+        if (response.status === 409 && sessionInfo?.role === "superadmin") {
+            if (!window.confirm((await readApiError(response)) + "\nВыставить вопреки?")) return false;
+            result = await fetch("api/proposals", {
+                method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...record, allowDuplicate: true })
+            });
         }
-        if (!response.ok) {
-            showToast(await readApiError(response), "error");
-            return;
-        }
+        if (!result.ok) showToast(await readApiError(result), "error");
+        return result.ok;
     } catch (e) {
-        console.warn("Запись в реестр не ушла, сохраняем локально:", e);
-        let queue = [];
-        try { queue = JSON.parse(localStorage.getItem(PROPOSALS_OFFLINE_KEY) || "[]"); } catch (err) { queue = []; }
-        if (!Array.isArray(queue)) queue = [];
-        queue.push(record);
-        localStorage.setItem(PROPOSALS_OFFLINE_KEY, JSON.stringify(queue.slice(-50)));
+        showToast("Не удалось подтвердить запись КП в реестре. Проверьте соединение.", "error");
+        return false;
     }
 }
 
@@ -4274,8 +4263,8 @@ async function downloadPdf() {
 
         const clientName = document.getElementById("clientName")?.value?.trim() || "Клиент";
         const safeName = clientName.replace(/[^a-zA-Z0-9а-яА-Я\-_]/g, "_").substring(0, 60);
+        if (!await logProposalEvent()) return;
         pdf.save(`КП для ${safeName} | Скорозвон.pdf`);
-        logProposalEvent();
         showToast("PDF сохранён: КП для " + clientName, "success");
     } catch (err) {
         console.error("PDF generation failed:", err);

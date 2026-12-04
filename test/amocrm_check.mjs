@@ -120,7 +120,7 @@ ok("ключ уходит в CRM как Bearer", seen.some((r) => r.auth === "Be
 const created = await call("/api/proposals", {
   method: "POST",
   body: JSON.stringify({
-    company: "ООО Ромашка (проверка amoCRM)",
+    company: "CRM-test ООО Ромашка (проверка amoCRM)",
     proposalType: "skorozvon",
     dealUrl: "https://skorozvon.amocrm.ru/leads/detail/555001",
     total: 26100,
@@ -147,18 +147,21 @@ ok("ответственный и отрасль подтянуты", deal?.resp
 for (const [id, total, outcome] of [[555002, 1000, "in_work"], [555003, 900, "refused"]]) {
   await call("/api/proposals", {
     method: "POST",
-    body: JSON.stringify({ company: `Проверка этапа ${id}`, proposalType: "skorozvon", dealUrl: `https://skorozvon.amocrm.ru/leads/detail/${id}`, total, status: "issued" }),
+    body: JSON.stringify({ company: `CRM-test Проверка этапа ${id}`, proposalType: "skorozvon", dealUrl: `https://skorozvon.amocrm.ru/leads/detail/${id}`, total, status: "issued" }),
   });
 }
 const created_missing = await call("/api/proposals", {
   method: "POST",
-  body: JSON.stringify({ company: "Сделки нет в CRM", proposalType: "skorozvon", dealUrl: "https://skorozvon.amocrm.ru/leads/detail/555999", total: 100, status: "issued" }),
+  body: JSON.stringify({ company: "CRM-test Сделки нет в CRM", proposalType: "skorozvon", dealUrl: "https://skorozvon.amocrm.ru/leads/detail/555999", total: 100, status: "issued" }),
 });
 ok("КП на несуществующую сделку принято", created_missing.status === 201);
 
 const synced2 = await call("/api/proposals/sync-deals", { method: "POST", body: JSON.stringify({}) });
 ok("несколько сделок за один обмен", synced2.body?.updated === 3 && synced2.body?.missing === 1, JSON.stringify(synced2.body));
 
+const stats = (await call("/api/stats?company=CRM-test")).body.totals;
+ok("конверсия по четырём сделкам", stats.paidDeals === 1 && stats.conversionPercent === 25);
+ok("сравниваются суммы одних и тех же оплаченных сделок", stats.paidAmount === 25000 && stats.paidProposalAmount === 26100);
 const list2 = await call("/api/proposals?limit=20");
 const byCompany = (part) => (list2.body?.rows || []).find((r) => r.company.includes(part))?.deal;
 ok("этап «в работе» не считается оплатой", byCompany("555002")?.outcome === "in_work", JSON.stringify(byCompany("555002")));

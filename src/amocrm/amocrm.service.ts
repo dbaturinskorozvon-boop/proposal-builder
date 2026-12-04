@@ -293,7 +293,10 @@ export class AmocrmService {
   async snapshotsFor(dealIds: (string | null)[]): Promise<Map<string, DealSync>> {
     const ids = [...new Set(dealIds.filter((id): id is string => !!id))];
     if (!ids.length) return new Map();
-    const rows = await this.snapshots.find({ where: { dealId: In(ids) } });
+    const rows: DealSync[] = [];
+    for (let offset = 0; offset < ids.length; offset += 500) {
+      rows.push(...await this.snapshots.find({ where: { dealId: In(ids.slice(offset, offset + 500)) } }));
+    }
     return new Map(rows.map((row) => [row.dealId, row]));
   }
 }

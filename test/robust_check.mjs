@@ -16,13 +16,13 @@
  *   node test/robust_check.mjs
  */
 import { spawn } from "child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "fs";
+import { mkdtempSync, readFileSync, rmSync } from "fs";
 import { request } from "http";
 
 const PORT = 18101;
 const CRM_PORT = 18102;
 const BASE = `http://127.0.0.1:${PORT}`;
-const DB_DIR = "/tmp/kp-robust";
+const DB_DIR = mkdtempSync("/tmp/kp-robust-");
 const ROOT = new URL("..", import.meta.url).pathname;
 const APP = "dist/main.js";
 const ADMIN = "admin@skorozvon.ru";
@@ -110,19 +110,9 @@ const child = spawn(process.execPath, [APP], {
 const noise = [];
 child.stdout.on("data", (chunk) => noise.push(chunk.toString()));
 child.stderr.on("data", (chunk) => noise.push(chunk.toString()));
-let exited = null;
-child.on("exit", (code) => (exited = code));
-
-const stop = () => {
-  if (exited === null) child.kill("SIGTERM");
-  for (const path of [`${DB_DIR}-wal`, `${DB_DIR}-shm`]) if (existsSync(path)) rmSync(path, { force: true });
-};
+const closed = new Promise((resolve) => child.once("close", resolve));
 
 try {
-  rmSync(DB_DIR, { force: true });
-  rmSync(`${DB_DIR}-wal`, { force: true });
-  rmSync(`${DB_DIR}-shm`, { force: true });
-  mkdirSync(DB_DIR, { recursive: true });
   await waitForApp();
 
   const primary = readFileSync(`${DB_DIR}/INITIAL_ACCESS.txt`, "utf8")
@@ -228,7 +218,7 @@ try {
   ok("мусор не наплодил записей (ровно три приводившихся КП)", after - before === 3, `было ${before}, стало ${after}`);
 
   const health = await send("/api/health");
-  ok("после всей пальбы приложение живо", health.status === 200 && exited === null, `health ${health.status}, код выхода ${exited}`);
+  ok("после всей пальбы приложение живо", health.status === 200 && child.exitCode === null, `health ${health.status}, код выхода ${child.exitCode}`);
 
   const logJoined = noise.join("");
   ok("в лог не утекло стека на 4xx", !/at \w+ \(\S+:\d+:\d+\)/.test(logJoined.split("ERROR").slice(-1)[0] ?? ""), (logJoined.match(/at \S+ \(\S+:\d+:\d+\)/g) ?? []).slice(0, 2).join(" "));
@@ -237,7 +227,9 @@ try {
   console.log(`  FAIL прогон прерван: ${error?.stack || error}`);
   console.log(noise.join("").slice(-2500));
 } finally {
-  stop();
+  child.kill("SIGTERM");
+  await closed;
+  rmSync(DB_DIR, { recursive: true, force: true });
 }
 
 console.log(`\nпройдено: ${passed}, провалено: ${failed}`);

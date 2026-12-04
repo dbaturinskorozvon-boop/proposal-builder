@@ -40,8 +40,8 @@ export class ProposalsController {
     "Content-Disposition",
     "attachment; filename=\"kp-reestr.csv\"; filename*=UTF-8''%D1%80%D0%B5%D0%B5%D1%81%D1%82%D1%80-%D0%9A%D0%9F.csv",
   )
-  async csv(@Query() query: Record<string, string>, @currentUser() user: SessionUser) {
-    return proposalsCsv(await this.proposals.csvRows(user, query));
+  async csv(@Query() query: Record<string, string>, @currentUser() user: SessionUser, @Req() request: Request) {
+    return proposalsCsv(await this.proposals.csvRows(user, query, request.ip ?? null));
   }
 
   /** обновить из amoCRM то, что человек видит в реестре: этап, сумма и ответственный сделки */

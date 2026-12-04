@@ -196,6 +196,8 @@ function contentModel(page: SectionPage, user: PageUser, catalog: Catalog, direc
       return {
         from: /^\d{4}-\d{2}-\d{2}$/.test(String(page.query.from || "")) ? String(page.query.from) : "",
         to: /^\d{4}-\d{2}-\d{2}$/.test(String(page.query.to || "")) ? String(page.query.to) : "",
+        hasAddons: page.query.hasAddons === "yes",
+        reportDepartments: visible.map((v) => ({ ...v, current: v.id === page.query.department })),
         managerOptions: [
           { id: "all", name: "Все", current: !page.query.manager || page.query.manager === "all" },
         ].concat(

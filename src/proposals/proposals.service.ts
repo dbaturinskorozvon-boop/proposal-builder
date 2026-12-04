@@ -7,6 +7,7 @@ import { SessionUser } from "../common/access";
 import { toProposalJson } from "../common/serialize";
 import { dayLocal, dealKeyOf, nowIso } from "../common/utils";
 import { dateTime } from "../common/format";
+import { numberOr, textOrNull } from "../shape/shape";
 import { applyScope } from "./scope";
 import { dealSnapshot, type DealSnapshot, type ProposalInput } from "./dto/proposal.shape";
 import { AuditService } from "../audit/audit.service";
@@ -21,16 +22,6 @@ const TYPE_TO_DEPARTMENT: Record<string, string> = {
   discovery: "discovery",
   active: "active",
   service: "service",
-};
-
-const toNumber = (value: unknown, fallback = 0): number => {
-  const n = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(n) ? n : fallback;
-};
-
-const text = (value: unknown, max: number): string | null => {
-  const trimmed = String(value === null || value === undefined ? "" : value).trim();
-  return trimmed ? trimmed.slice(0, max) : null;
 };
 
 /**
@@ -58,7 +49,7 @@ export class ProposalsService {
    * сделка или две (ТЗ 3.3).
    */
   async create(dto: ProposalInput, user: SessionUser, ip: string | null) {
-    const company = text(dto.company, 300);
+    const company = textOrNull(dto.company, 300);
     if (!company) throw new BadRequestException("Укажите компанию");
 
     const link = parseDealLink(dto.dealUrl);
@@ -66,11 +57,11 @@ export class ProposalsService {
     const dealUrl = link.url;
     const dealId = link.dealId; // номер берём из ссылки, а не из поля: иначе им закрывали дубль
 
-    const type = text(dto.proposalType, 40);
-    const createdAt = text(dto.createdAt, 40) || nowIso();
+    const type = textOrNull(dto.proposalType, 40);
+    const createdAt = textOrNull(dto.createdAt, 40) || nowIso();
 
     let managerId = dto.managerId === undefined || dto.managerId === null ? null : String(dto.managerId).slice(0, 40);
-    let managerName = text(dto.managerName, 200);
+    let managerName = textOrNull(dto.managerName, 200);
     if (user.role === "manager") {
       // учётка менеджера привязана к строке справочника — ей и пишем; имя оставляем справочное,
       // только если в форме выбран тот же менеджер
@@ -87,28 +78,29 @@ export class ProposalsService {
           : null;
 
     const row = new Proposal();
-    row.id = text(dto.id, 80) || randomUUID();
+    row.id = textOrNull(dto.id, 80) || randomUUID();
+    if (!Number.isFinite(Date.parse(createdAt))) throw new BadRequestException("Некорректная дата КП");
     row.createdAt = createdAt;
     row.dayLocal = dayLocal(new Date(createdAt));
     row.status = (dto.status === "draft" ? "draft" : "issued") as Proposal["status"];
     row.managerId = managerId;
     row.managerName = managerName;
-    row.departmentKey = text(dto.departmentKey, 40) || (type ? TYPE_TO_DEPARTMENT[type] || null : null);
+    row.departmentKey = textOrNull(dto.departmentKey, 40) || (type ? TYPE_TO_DEPARTMENT[type] || null : null);
     row.managerDepartments = managerDepartments;
     row.company = company;
     row.proposalType = type;
     row.dealUrl = dealUrl;
     row.dealId = dealId;
     row.dealKey = dealKeyOf({ dealId, company });
-    row.productTotal = toNumber(dto.productTotal);
-    row.extrasTotal = toNumber(dto.extrasTotal);
-    row.total = toNumber(dto.total);
+    row.productTotal = numberOr(dto.productTotal);
+    row.extrasTotal = numberOr(dto.extrasTotal);
+    row.total = numberOr(dto.total);
     row.addonsCount = dto.addonsCount;
-    row.discountAmount = toNumber(dto.discountAmount);
-    row.priceVersion = text(dto.priceVersion, 64) || (await this.catalog.current()).sha.slice(0, 12);
+    row.discountAmount = numberOr(dto.discountAmount);
+    row.priceVersion = textOrNull(dto.priceVersion, 64) || (await this.catalog.current()).sha.slice(0, 12);
     row.composition = dto.composition === null ? null : JSON.stringify(dto.composition);
     row.itemsJson = dto.items === null ? null : JSON.stringify(dto.items);
-    row.source = text(dto.source, 40) || (user.role === "manager" ? "builder" : "admin");
+    row.source = textOrNull(dto.source, 40) || (user.role === "manager" ? "builder" : "admin");
     row.ip = ip;
     row.userId = user.id ?? null;
 
@@ -132,6 +124,8 @@ export class ProposalsService {
     }
 
     await this.proposals.manager.transaction(async (manager) => {
+      const existing = await manager.getRepository(Proposal).findOneBy({ id: row.id });
+      if (existing) throw new ConflictException("КП с таким идентификатором уже записано");
       if (row.dealKey) {
         const previous = await manager.getRepository(Proposal).find({ where: { dealKey: row.dealKey } });
         row.versionNumber = previous.reduce((max, item) => Math.max(max, item.versionNumber), 0) + 1;
@@ -142,7 +136,7 @@ export class ProposalsService {
         row.versionNumber = 1;
       }
       row.isLatest = 1;
-      await manager.getRepository(Proposal).save(row);
+      await manager.getRepository(Proposal).insert(row);
     });
 
     await this.audit.write(
@@ -192,12 +186,14 @@ export class ProposalsService {
   }
 
   /** все записи окна без лимита: для CSV и для метрик (иначе «сумма отчёта ≠ сумме строк») */
-  csvRows(user: SessionUser, query: Record<string, unknown>): Promise<Proposal[]> {
-    return this.allWindow(user, query);
+  async csvRows(user: SessionUser, query: Record<string, unknown>, ip: string | null): Promise<Proposal[]> {
+    const rows = await this.allWindow(user, query);
+    await this.audit.write(user, "proposal.export_csv", { count: rows.length }, ip);
+    return rows;
   }
 
   private allWindow(user: SessionUser, query: Record<string, unknown>): Promise<Proposal[]> {
-    return this.builder(user, query).take(50000).getMany();
+    return this.builder(user, query).getMany();
   }
 
   /**
@@ -206,12 +202,22 @@ export class ProposalsService {
    */
   async stats(user: SessionUser, query: Record<string, unknown>) {
     const rows = await this.allWindow(user, query);
-    const latestIssued = rows.filter((row) => row.isLatest === 1 && row.status === "issued");
+    const issued = new Map<string, Proposal>();
+    for (const row of rows) {
+      if (row.status !== "issued") continue;
+      const key = row.dealKey || `p:${row.id}`;
+      const previous = issued.get(key);
+      if (!previous || previous.versionNumber < row.versionNumber) issued.set(key, row);
+    }
+    const latestIssued = [...issued.values()];
     const deals = new Set(rows.filter((row) => row.status === "issued").map((row) => row.dealKey || `p:${row.id}`));
     const sum = (list: Proposal[], pick: (row: Proposal) => number) =>
       list.reduce((acc, row) => acc + (pick(row) || 0), 0);
     const round = (value: number) => Math.round(value * 100) / 100;
 
+    const snapshots = await this.amocrm.snapshotsFor(latestIssued.map((row) => String(row.dealId)));
+    const paid = latestIssued.filter((row) => snapshots.get(String(row.dealId))?.outcome === "paid");
+    const paidAmount = sum(paid, (row) => snapshots.get(String(row.dealId))!.price);
     const sumTotal = sum(latestIssued, (row) => row.total);
     const byManager = new Map<
       string,
@@ -271,10 +277,16 @@ export class ProposalsService {
     return {
       totals: {
         dealsIssued: deals.size,
+        paidDeals: paid.length,
+        paidAmount: round(paidAmount),
+        paidProposalAmount: round(sum(paid, (row) => row.total)),
+        conversionPercent: deals.size ? round(100 * paid.length / deals.size) : 0,
         generations: rows.length,
         sumTotal: round(sumTotal),
         sumProduct: round(sum(latestIssued, (row) => row.productTotal)),
         sumExtras: round(sum(latestIssued, (row) => row.extrasTotal)),
+        addonsCount: sum(latestIssued, (row) => row.addonsCount || 0),
+        discountedDeals: latestIssued.filter((row) => (row.discountAmount || 0) > 0).length,
         discountSum: round(sum(latestIssued, (row) => row.discountAmount || 0)),
         avgCheck: deals.size ? Math.round(sumTotal / deals.size) : 0,
         addonsShare: sumTotal ? round(sum(latestIssued, (row) => row.extrasTotal) / sumTotal) : 0,

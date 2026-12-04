@@ -52,6 +52,7 @@ run_robust() {
 }
 
 case "$which" in
+    structure) node structure_check.mjs || failed=1 ;;
     acceptance) run_acceptance || failed=1 ;;
     pages)      run_pages || failed=1 ;;
     layout)     run_layout || failed=1 ;;
@@ -59,7 +60,7 @@ case "$which" in
     amocrm)     run_amocrm || failed=1 ;;
     shape)      run_shape || failed=1 ;;
     robust)     run_robust || failed=1 ;;
-    all)        run_markup || failed=1; run_acceptance || failed=1; run_amocrm || failed=1; run_shape || failed=1
+    all)        node structure_check.mjs || failed=1; run_markup || failed=1; run_acceptance || failed=1; run_amocrm || failed=1; run_shape || failed=1
               run_robust || failed=1; run_pages || failed=1
               # выход 3 — браузера нет: это не отказ, а отсутствие проверки
               run_layout || [ $? -eq 3 ] || failed=1 ;;

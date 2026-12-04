@@ -25,12 +25,14 @@
             {{/each}}
         </select>
     </label>
+    <label><span>Отдел</span><select name="department"><option value="">Все</option>{{#each reportDepartments}}<option value="{{id}}" {{#if current}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+    <label><input type="checkbox" name="hasAddons" value="yes" {{#if hasAddons}}checked{{/if}}>С допами</label>
     <button class="btn-secondary btn-small" type="submit">Показать</button>
 </form>
 <div class="dashboard-cards" id="reportSummaryCards">
     <div class="dashboard-card">
         <div class="dashboard-card-value" id="reportCount">0</div>
-        <div class="dashboard-card-label">КП выставлено</div>
+        <div class="dashboard-card-label">Всего генераций</div>
     </div>
     <div class="dashboard-card">
         <div class="dashboard-card-value" id="reportProductSum">0 ₽</div>
@@ -52,6 +54,10 @@
         <div class="dashboard-card-value" id="reportAvgCheck">0 ₽</div>
         <div class="dashboard-card-label">Средний чек</div>
     </div>
+    <div class="dashboard-card"><div class="dashboard-card-value" id="reportConversion">—</div><div class="dashboard-card-label">Конверсия КП в оплату</div></div>
+    <div class="dashboard-card"><div class="dashboard-card-value" id="reportPaidAmount">—</div><div class="dashboard-card-label">Сумма оплаченных сделок в CRM</div></div>
+    <div class="dashboard-card"><div class="dashboard-card-value" id="reportPaidProposal">—</div><div class="dashboard-card-label">Сумма КП по оплаченным сделкам</div></div>
+    <div class="dashboard-card"><div class="dashboard-card-value" id="reportAddonShare">—</div><div class="dashboard-card-label">Доля допов</div></div>
 </div>
 <h2 class="report-subtitle">По менеджерам</h2>
 <div class="data-table-wrapper">

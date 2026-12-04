@@ -37,13 +37,20 @@ export const text = (def = ""): Struct<string> =>
     return def;
   });
 
+/**
+ * Строка или null: пусто, массив и объект означают «данных нет», а не «пустая строка».
+ * Реализация одна — по ней живут и схема ниже, и запись в базу (max — длина колонки).
+ * Заводить второй такой же обрезатель в сервисе означало бы две копии, расходящиеся молча.
+ */
+export const textOrNull = (value: unknown, max = 2000): string | null => {
+  if (isNothing(value) || Array.isArray(value) || typeof value === "object") return null;
+  const trimmed = text("").create(value).trim();
+  return trimmed ? trimmed.slice(0, max) : null;
+};
+
 /** строка или null: пусто означает «данных нет», а не «пустая строка» */
-export const nullableText = (): Struct<string | null> =>
-  coerce(nullable(stringT()), any(), (value: unknown) => {
-    if (isNothing(value) || Array.isArray(value) || typeof value === "object") return null;
-    const s = text("").create(value).trim();
-    return s || null;
-  });
+export const nullableText = (max = 2000): Struct<string | null> =>
+  coerce(nullable(stringT()), any(), (value: unknown) => textOrNull(value, max));
 
 const numeric = (value: unknown): number | null => {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
@@ -55,8 +62,9 @@ const numeric = (value: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** число: 1, "1", true; мусор даёт def */
-export const number = (def = 0): Struct<number> => coerce(numberT(), any(), (value: unknown) => numeric(value) ?? def);
+/** число: 1, "1", true; мусор даёт def. Тот же счёт один раз — и в схемах, и вне их */
+export const numberOr = (value: unknown, def = 0): number => numeric(value) ?? def;
+export const number = (def = 0): Struct<number> => coerce(numberT(), any(), (value: unknown) => numberOr(value, def));
 
 /** целое: 12.7 и "12.7" дают 12 */
 export const int = (def = 0): Struct<number> =>

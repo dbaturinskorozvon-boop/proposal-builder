@@ -178,9 +178,9 @@ async function init() {
     on("offersDirectionFilter", "change", renderSpecialOffers);
     on("bonusesDirectionFilter", "change", renderBonuses);
 
-    on("reportDateFrom", "change", renderReport);
-    on("reportDateTo", "change", renderReport);
-    on("reportManagerFilter", "change", renderReport);
+    for (const field of document.querySelectorAll(".report-filters input, .report-filters select")) {
+        field.addEventListener("change", () => field.form.requestSubmit());
+    }
     on("refreshReportBtn", "click", async () => {
         try {
             await loadProposalsFromApi();
@@ -1072,6 +1072,10 @@ function reportWindowParams() {
     const params = new URLSearchParams();
     if (from) params.set("from", from);
     if (to) params.set("to", to);
+    const form = document.querySelector(".report-filters");
+    if (form) for (const [key, value] of new FormData(form)) {
+        if (value && value !== "all") params.set(key, value);
+    }
     return params.toString();
 }
 
@@ -1143,7 +1147,7 @@ function getFilteredProposals() {
     const to = document.getElementById("reportDateTo").value;
     const manager = document.getElementById("reportManagerFilter").value;
     return (proposalsData || []).filter(p => {
-        const day = (p.createdAt || "").split("T")[0];
+        const day = p.dayLocal || (p.createdAt || "").split("T")[0];
         if (from && day < from) return false;
         if (to && day > to) return false;
         if (manager !== "all" && proposalManagerKey(p) !== manager) return false;
@@ -1164,14 +1168,26 @@ function renderReport() {
 
     // карточки: цифры сервера (он считает по последним выставленным версиям всего окна);
     // если выбран ещё и менеджер — считаем по тем же строкам, что показаны в таблице
-    const useServerStats = statsData && managerFilterIsAll();
-    const latest = filtered.filter(p => p.isLatest);
+    const useServerStats = Boolean(statsData);
+    const issued = new Map();
+    for (const proposal of filtered) {
+        if (proposal.status !== "issued") continue;
+        const key = proposal.dealKey || proposal.id;
+        const prior = issued.get(key);
+        if (!prior || prior.version < proposal.version) issued.set(key, proposal);
+    }
+    const latest = [...issued.values()];
     const deals = new Set(latest.map(p => p.dealKey || `p:${p.id}`));
     const localProduct = latest.reduce((s, p) => s + (p.productTotal || 0), 0);
     const localExtras = latest.reduce((s, p) => s + (p.extrasTotal || 0), 0);
     const localTotal = latest.reduce((s, p) => s + (p.total || 0), 0);
 
-    document.getElementById("reportCount").textContent = filtered.length;
+    const totals = statsData?.totals;
+    document.getElementById("reportCount").textContent = totals?.generations ?? filtered.length;
+    document.getElementById("reportConversion").textContent = totals ? totals.conversionPercent + "%" : "—";
+    document.getElementById("reportPaidAmount").textContent = totals ? formatMoney(totals.paidAmount) : "—";
+    document.getElementById("reportPaidProposal").textContent = totals ? formatMoney(totals.paidProposalAmount) : "—";
+    document.getElementById("reportAddonShare").textContent = totals?.sumTotal ? (100 * totals.sumExtras / totals.sumTotal).toFixed(1) + "%" : "—";
     document.getElementById("reportProductSum").textContent = formatMoney(useServerStats ? statsData.totals.sumProduct : localProduct);
     document.getElementById("reportExtrasSum").textContent = formatMoney(useServerStats ? statsData.totals.sumExtras : localExtras);
     document.getElementById("reportTotalSum").textContent = formatMoney(useServerStats ? statsData.totals.sumTotal : localTotal);
@@ -1181,9 +1197,7 @@ function renderReport() {
     const managerFilter = document.getElementById("reportManagerFilter").value;
     const showCompany = managerFilter !== "all";
 
-    function managerFilterIsAll() {
-        return document.getElementById("reportManagerFilter").value === "all";
-    }
+
 
     const byRow = new Map();
     // по менеджерам считаем последние версии: иначе перевыставленное КП считается дважды

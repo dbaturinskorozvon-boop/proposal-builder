@@ -485,7 +485,9 @@ async function main(): Promise<void> {
   const stats = await statusIs<any>("метрики суперадмина", 200, "GET", `/api/stats?${WINDOW}`, undefined, admin);
   const dayInRange = (r: any) => FRM <= r.dayLocal && r.dayLocal <= TO;
   const windowRows = alls.filter(dayInRange);
-  const latestIssued = windowRows.filter((r: any) => r.isLatest && r.status === "issued");
+  const lastIssuedInWindow = (rows: any[]) => rows.filter((r) => r.status === "issued" &&
+    !rows.some((other) => other.status === "issued" && other.dealKey === r.dealKey && other.version > r.version));
+  const latestIssued = lastIssuedInWindow(windowRows);
   const dealKeys = windowRows.filter((r: any) => r.status === "issued").map((r: any) => r.dealKey || `p:${r.id}`);
   const deals = new Set(dealKeys).size;
   const sumOf = (rows: any[], field: string) => cents(rows.reduce((acc, r) => acc + (r[field] || 0), 0));
@@ -523,7 +525,7 @@ async function main(): Promise<void> {
   );
 
   const mgrStats = await statusIs<any>("метрики менеджера", 200, "GET", `/api/stats?${WINDOW}`, undefined, manager);
-  const mineWindow = mine.filter((r: any) => dayInRange(r) && r.isLatest && r.status === "issued");
+  const mineWindow = lastIssuedInWindow(mine.filter(dayInRange));
   check("цифры менеджера = сумме его записей", sumOf(mineWindow, "total"), cents(mgrStats.totals.sumTotal));
   check(
     "в разбивке менеджера только его генерации",
