@@ -808,8 +808,8 @@ const printKp = (): void => {
           <i class="fa-solid fa-print mr-2" aria-hidden="true"></i>Печать / PDF
         </KpButton>
       </header>
-      <div class="px-8 py-6">
-        <div class="kp-card mx-auto mt-0 max-w-5xl space-y-6">
+      <div class="bg-base-200 px-8 py-8">
+        <div class="mx-auto max-w-5xl space-y-8 bg-base-100 p-10 shadow-[0_4px_24px_rgb(15_52_79/0.10)]">
           <div class="rounded-2xl bg-gradient-to-br from-ink-deep to-ink p-8 text-base-100">
             <div class="flex items-start justify-between gap-6">
               <div>
@@ -819,12 +819,12 @@ const printKp = (): void => {
                   Дата отправки: {{ formatDate(builderState.meta.createdAt) || "—" }}
                 </p>
               </div>
-              <img :src="logoWhite" alt="Скорозвон" class="h-10 w-auto" />
+              <img :src="logoWhite" alt="Скорозвон" class="h-8 w-auto" />
             </div>
           </div>
 
           <div v-if="totals">
-            <h2 class="text-xl font-bold text-ink">Тарификация в сервисе</h2>
+            <h2 class="text-base font-bold text-ink">Тарификация в сервисе</h2>
             <div class="mt-3 rounded-2xl bg-base-200/70 p-5">
               <p class="text-sm font-semibold text-ink">
                 Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
@@ -833,7 +833,7 @@ const printKp = (): void => {
                 <div
                   v-for="card in periodCards"
                   :key="card.period"
-                  class="relative flex flex-col items-start rounded-2xl border bg-base-100 p-5 text-left shadow-sm"
+                  class="relative flex flex-col items-start rounded-xl border bg-base-100 p-4 text-left shadow-sm"
                   :class="
                     String(builderState.calc.period ?? '') === card.period
                       ? 'border-brand ring-2 ring-brand/30'
@@ -847,7 +847,7 @@ const printKp = (): void => {
                     Ваш тариф
                   </span>
                   <p class="text-sm font-semibold text-ink">{{ periodCardLabel(card.period) }}</p>
-                  <p class="mt-2 text-2xl font-bold tabular-nums text-ink">
+                  <p class="mt-2 text-xl font-bold tabular-nums text-ink">
                     {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink-mute">/мес</span>
                   </p>
                   <p class="mt-1 text-xs text-ink-mute">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
@@ -893,7 +893,7 @@ const printKp = (): void => {
               <li v-for="(item, index) in selectedOffer.bonuses" :key="index">• {{ item.title }}</li>
             </ul>
           </div>
-          <div v-if="totals" class="rounded-2xl bg-base-200/70 p-5">
+          <div v-if="totals">
             <dl class="space-y-2 text-sm">
               <div class="flex justify-between gap-4">
                 <dt class="text-ink-mute">Тариф «{{ tariffLabel }}»</dt>
@@ -919,9 +919,9 @@ const printKp = (): void => {
                 <dt class="text-ink-mute">Конструктор роботов</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.robotsTotal) }}</dd>
               </div>
-              <div class="flex justify-between gap-4 border-t border-base-300 pt-3 text-lg font-bold">
+              <div class="mt-4 flex justify-between gap-4 border-t-2 border-ink pt-4 text-base font-bold">
                 <dt>Итого за {{ periodLabel }}</dt>
-                <dd class="text-2xl tabular-nums text-ink">{{ formatMoney(totals.total) }}</dd>
+                <dd class="text-2xl font-extrabold tabular-nums text-brand-dark">{{ formatMoney(totals.total) }}</dd>
               </div>
               <div class="flex justify-between gap-4 text-xs text-ink-mute">
                 <dt>В месяц</dt>
