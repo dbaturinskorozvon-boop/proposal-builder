@@ -51,7 +51,8 @@
     "rxjs": "^7.8.1",
     "superstruct": "^2.0.2",
     "typeorm": "^0.3.20",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.4.9",
