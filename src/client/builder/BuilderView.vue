@@ -280,7 +280,7 @@ const printKp = (): void => {
         <p
           v-if="loadError"
           role="alert"
-          class="mt-4 rounded-2xl border border-error/40 bg-error/10 p-3 text-sm text-error"
+          class="mt-4 border border-error/40 bg-error/10 p-3 text-sm text-error"
         >
           {{ loadError }}
         </p>
@@ -427,7 +427,7 @@ const printKp = (): void => {
                 </label>
               </div>
             </details>
-            <div v-if="internodShown()" class="mt-4 grid gap-3 rounded-2xl bg-base-200/60 p-4 sm:grid-cols-2">
+            <div v-if="internodShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4 sm:grid-cols-2">
               <label class="flex flex-col gap-1 text-sm">
                 Тариф интернод, ₽/мин
                 <input
@@ -485,7 +485,7 @@ const printKp = (): void => {
                 />
               </label>
             </div>
-            <div v-if="aiAmdShown()" class="mt-4 grid gap-3 rounded-2xl bg-base-200/60 p-4 sm:grid-cols-2">
+            <div v-if="aiAmdShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4 sm:grid-cols-2">
               <label class="flex items-center gap-2 text-sm sm:col-span-2">
                 <input
                   type="checkbox"
@@ -717,7 +717,7 @@ const printKp = (): void => {
               <div
                 v-for="product in catalog?.discoveryProducts ?? []"
                 :key="product.id"
-                class="rounded-2xl bg-base-200/60 p-4"
+                class="bg-base-200/60 p-4"
               >
                 <p class="text-sm font-semibold text-ink">{{ product.name }}</p>
                 <p v-if="product.description" class="mt-1 text-xs text-ink-mute">{{ product.description }}</p>
@@ -809,10 +809,8 @@ const printKp = (): void => {
         </KpButton>
       </header>
       <div class="bg-gradient-to-br from-brand-50 via-base-200 to-base-200 px-6 py-6">
-        <div
-          class="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]"
-        >
-          <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-ink-deep to-ink p-6 text-base-100">
+        <div class="mx-auto max-w-5xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]">
+          <div class="relative overflow-hidden bg-gradient-to-br from-ink-deep to-ink p-6 text-base-100">
             <div class="pointer-events-none absolute -right-12 -top-20 size-56 rounded-full bg-brand/20 blur-3xl"></div>
             <div
               class="pointer-events-none absolute -bottom-24 left-1/3 size-48 rounded-full bg-base-100/10 blur-3xl"
@@ -834,7 +832,7 @@ const printKp = (): void => {
               <h2 class="flex items-center gap-2 text-base font-bold text-ink">
                 <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Тарификация в сервисе
               </h2>
-              <div class="mt-3 rounded-2xl bg-base-200/70 p-4">
+              <div class="mt-3 bg-base-200/70 p-4">
                 <p class="text-sm font-semibold text-ink">
                   Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
                 </p>
@@ -842,7 +840,7 @@ const printKp = (): void => {
                   <div
                     v-for="card in periodCards"
                     :key="card.period"
-                    class="relative flex flex-col items-start rounded-xl border bg-base-100 p-4 text-left shadow-sm"
+                    class="relative flex flex-col items-start border bg-base-100 p-4 text-left shadow-sm"
                     :class="
                       String(builderState.calc.period ?? '') === card.period
                         ? 'border-brand ring-2 ring-brand/30'
@@ -871,7 +869,7 @@ const printKp = (): void => {
               </div>
             </div>
 
-            <div class="rounded-2xl bg-base-200/70 p-4">
+            <div class="bg-base-200/70 p-4">
               <div class="flex items-center justify-between gap-4">
                 <h2 class="flex items-center gap-2 text-base font-bold text-ink">
                   <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Дополнительные услуги
@@ -897,7 +895,7 @@ const printKp = (): void => {
                 }}
               </p>
             </div>
-            <div v-if="selectedOffer" class="rounded-2xl bg-brand-soft p-4">
+            <div v-if="selectedOffer" class="bg-brand-soft p-4">
               <h2 class="text-sm font-bold text-ink">{{ selectedOffer.title }}</h2>
               <p v-if="selectedOffer.description" class="mt-1 text-sm text-ink-mute">{{ selectedOffer.description }}</p>
               <ul v-if="selectedOffer.bonuses.length" class="mt-2 space-y-1 text-sm">
@@ -940,18 +938,14 @@ const printKp = (): void => {
                 </div>
               </dl>
             </div>
-            <p
-              v-if="mismatch"
-              role="alert"
-              class="print-hide rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
-            >
+            <p v-if="mismatch" role="alert" class="print-hide border border-error/40 bg-error/10 p-3 text-xs text-ink">
               <i class="fa-solid fa-triangle-exclamation mr-1 text-error" aria-hidden="true"></i>{{ mismatch }}
             </p>
             <p v-if="saveError" role="alert" class="print-hide text-sm text-error">{{ saveError }}</p>
             <div
               v-if="conflict"
               role="alert"
-              class="print-hide space-y-2 rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
+              class="print-hide space-y-2 border border-error/40 bg-error/10 p-3 text-xs text-ink"
             >
               <p>{{ conflict }}</p>
               <KpButton v-if="session.user?.role === 'superadmin'" variant="danger" size="small" @click="save(true)">
