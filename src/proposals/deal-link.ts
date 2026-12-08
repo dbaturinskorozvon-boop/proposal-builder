@@ -42,7 +42,12 @@ export function parseDealLink(raw: unknown): DealLink | null {
 
   for (const pattern of PATH_PATTERNS) {
     const found = parsed.pathname.match(pattern);
-    if (found) return { url, dealId: Number(found[1]) };
+    if (found) {
+      const dealId = Number(found[1]);
+      // 1e20 из «кривой» ссылки не должен уезжать в базу искажённым номером сделки
+      if (!Number.isSafeInteger(dealId)) return null;
+      return { url, dealId };
+    }
   }
   return null;
 }

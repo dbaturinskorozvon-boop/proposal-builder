@@ -22,7 +22,7 @@ import { createUserShape, roles, updateUserShape } from "../src/users/dto/user.d
 
 jest.setTimeout(180000);
 
-import { type Infer, unknown as unknownT } from "superstruct";
+import { unknown as unknownT } from "superstruct";
 import { flag, int, list, nullableText, number, shape, text } from "../src/shape/shape";
 import type { ProposalInput } from "../src/proposals/dto/proposal.shape";
 import type { CatalogView } from "../src/proposals/pricing";

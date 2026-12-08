@@ -1178,7 +1178,9 @@ function dealLinkIsValid(value) {
     if (parsed.protocol !== "https:") return false;
     const hosts = (serverRules && serverRules.hosts) || [];
     if (hosts.length && hosts.indexOf(parsed.hostname.toLowerCase()) === -1) return false;
-    return /^\/leads?(?:\/detail|\/card)\/\d+\/?$/.test(parsed.pathname) || /^\/sale\/\d+\/?$/.test(parsed.pathname);
+    const found = /^\/leads?(?:\/detail|\/card)\/(\d+)\/?$/.exec(parsed.pathname) || /^\/sale\/(\d+)\/?$/.exec(parsed.pathname);
+    // номер сделки обязан быть честным integer: 1e20 из «кривой» ссылки иначе уезжает в базу искажённым
+    return !!found && Number.isSafeInteger(Number(found[1]));
 }
 
 function readDealLink() {
@@ -1231,6 +1233,14 @@ function bindDealLink() {
                 if (mirror && mirror !== input) mirror.value = input.value;
             });
             if (dealLinkIsValid(state.dealLink)) paintDealLinkHint("");
+        });
+        // кривую ссылку показываем сразу после ввода, а не только при попытке скачать КП
+        input.addEventListener("blur", () => {
+            const value = readDealLink();
+            if (value && !dealLinkIsValid(value)) {
+                paintDealLinkHint((serverRules && serverRules.error) ||
+                    "Нужна ссылка на сделку в amoCRM: без неё реестр не узнает, какая это сделка.");
+            }
         });
     });
     paintDealLinkHint("");

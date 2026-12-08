@@ -32,7 +32,9 @@ async function api(path, options = {}) {
     }
 
     if (!response.ok) {
-        const message = (payload && payload.message) ||
+        // сервер отвечает и message, и error (Nest): читаем оба, иначе человек видит «Ошибка 400»
+        const serverMessage = payload && (payload.message || payload.error);
+        const message = serverMessage ||
             (response.status === 401 ? "Сессия истекла — войдите заново" : "") ||
             (response.status === 403 ? "Недостаточно прав" : "") ||
             `Ошибка ${response.status}`;
@@ -340,7 +342,7 @@ async function loadDashboardStats() {
  * с серверным HTML, остальное дорисовывается на месте, не закрывая экран. Функция осталась
  * пустой — вызовы в коде сохранены, чтобы не плохить соседние места; убираются вместе с ними.
  */
-function showGlobalLoading(show) { /* намеренно ничего не делает */ }
+function showGlobalLoading(_show) { /* намеренно ничего не делает */ }
 
 function populateDirectionFilters() {
     const directions = getAccessibleDirections();
@@ -382,6 +384,8 @@ function showSection(section) {
 }
 
 function renderDashboard() {
+    // сервер рендерит только активную секцию: на чужой странице плиток обзора нет, и падать из-за этого после сохранения нельзя
+    if (!document.getElementById("dashboardManagersCount")) return;
     const directions = getAccessibleDirections();
     const managersShown = filterByDirection(adminData.managers, directions).length;
     const managersTotal = (adminData.managers || []).length;
@@ -1481,22 +1485,22 @@ async function renderUsers() {
 
     usersData.forEach(user => {
         const tr = document.createElement("tr");
-        const actions = [
-            `<button class="btn-secondary btn-small" data-user-action="edit" data-id="${user.id}">Изменить</button>`,
-            `<button class="btn-secondary btn-small" data-user-action="password" data-id="${user.id}">Пароль</button>`
-        ];
-        if (user.lockedUntil) actions.push(`<button class="btn-secondary btn-small" data-user-action="unlock" data-id="${user.id}">Разблокировать</button>`);
-        actions.push(`<button class="btn-secondary btn-small" data-user-action="toggle" data-id="${user.id}">${user.isActive ? "Отключить" : "Включить"}</button>`);
-
-        tr.innerHTML = `
-            <td>${escapeHtml(user.fullName)}</td>
-            <td>${escapeHtml(user.email)}</td>
-            <td>${ROLE_NAMES[user.role] || user.role}</td>
-            <td>${(user.departments || []).map(directionName).join(", ") || "—"}</td>
-            <td>${userState(user)}</td>
-            <td>${user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString("ru-RU") : "—"}</td>
-            <td class="editor-card-actions">${actions.join("")}</td>
-        `;
+        [user.fullName, user.email, ROLE_NAMES[user.role] || user.role,
+            (user.departments || []).map(directionName).join(", ") || "—",
+            userState(user),
+            user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString("ru-RU") : "—"].forEach(value =>
+            tr.appendChild(el("td", "", value)));
+        const actionsCell = el("td", "editor-card-actions");
+        const mkButton = (action, label) => {
+            const btn = el("button", "btn-secondary btn-small", label);
+            btn.dataset.userAction = action;
+            btn.dataset.id = user.id;
+            return btn;
+        };
+        actionsCell.append(mkButton("edit", "Изменить"), mkButton("password", "Пароль"));
+        if (user.lockedUntil) actionsCell.append(mkButton("unlock", "Разблокировать"));
+        actionsCell.append(mkButton("toggle", user.isActive ? "Отключить" : "Включить"));
+        tr.appendChild(actionsCell);
         tbody.appendChild(tr);
     });
 }

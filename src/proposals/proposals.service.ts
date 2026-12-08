@@ -76,6 +76,8 @@ export class ProposalsService {
       managerId = bound;
       managerName = choseOwnRow && managerName ? managerName : user.fullName;
     }
+    // имя автора нужно и в сообщении о чужом дубле (ТЗ 3.3): без него там «менеджер без имени»
+    if (!managerName && user.fullName) managerName = textOrNull(user.fullName, 200);
     const managerDepartments =
       user.role === "manager"
         ? JSON.stringify((user.departments || []).map(String))
