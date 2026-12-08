@@ -810,7 +810,7 @@ const printKp = (): void => {
       </header>
       <div class="bg-gradient-to-br from-brand-50 via-base-200 to-base-200 px-6 py-6">
         <div
-          class="mx-auto max-w-5xl space-y-6 rounded-2xl border border-base-300/60 bg-base-100 p-8 shadow-[0_4px_24px_rgb(15_52_79/0.10)]"
+          class="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]"
         >
           <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-ink-deep to-ink p-6 text-base-100">
             <div class="pointer-events-none absolute -right-12 -top-20 size-56 rounded-full bg-brand/20 blur-3xl"></div>
@@ -829,133 +829,135 @@ const printKp = (): void => {
             </div>
           </div>
 
-          <div v-if="totals">
-            <h2 class="flex items-center gap-2 text-base font-bold text-ink">
-              <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Тарификация в сервисе
-            </h2>
-            <div class="mt-3 rounded-2xl bg-base-200/70 p-4">
-              <p class="text-sm font-semibold text-ink">
-                Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
-              </p>
-              <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <div
-                  v-for="card in periodCards"
-                  :key="card.period"
-                  class="relative flex flex-col items-start rounded-xl border bg-base-100 p-4 text-left shadow-sm"
-                  :class="
-                    String(builderState.calc.period ?? '') === card.period
-                      ? 'border-brand ring-2 ring-brand/30'
-                      : 'border-base-300'
-                  "
-                >
-                  <span
-                    v-if="String(builderState.calc.period ?? '') === card.period"
-                    class="kp-chip absolute -top-3 left-1/2 -translate-x-1/2 bg-brand text-base-100"
+          <div class="space-y-6 p-8">
+            <div v-if="totals">
+              <h2 class="flex items-center gap-2 text-base font-bold text-ink">
+                <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Тарификация в сервисе
+              </h2>
+              <div class="mt-3 rounded-2xl bg-base-200/70 p-4">
+                <p class="text-sm font-semibold text-ink">
+                  Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
+                </p>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  <div
+                    v-for="card in periodCards"
+                    :key="card.period"
+                    class="relative flex flex-col items-start rounded-xl border bg-base-100 p-4 text-left shadow-sm"
+                    :class="
+                      String(builderState.calc.period ?? '') === card.period
+                        ? 'border-brand ring-2 ring-brand/30'
+                        : 'border-base-300'
+                    "
                   >
-                    Ваш тариф
-                  </span>
-                  <p class="text-sm font-semibold text-ink">{{ periodCardLabel(card.period) }}</p>
-                  <p class="mt-2 text-xl font-bold tabular-nums text-ink">
-                    {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink-mute">/мес</span>
-                  </p>
-                  <p class="mt-1 text-xs text-ink-mute">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
-                  <p class="mt-4 border-t border-base-300 pt-2 text-xs text-ink-mute">Итого к оплате:</p>
-                  <p class="mb-3 mt-1 text-lg font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
-                  <span v-if="card.saving > 0" class="kp-chip mt-auto bg-brand text-white">
-                    Выгода {{ formatMoney(card.saving) }}
-                  </span>
-                  <span v-else class="kp-chip mt-auto bg-base-200 text-ink-mute">Базовая цена</span>
+                    <span
+                      v-if="String(builderState.calc.period ?? '') === card.period"
+                      class="kp-chip absolute -top-3 left-1/2 -translate-x-1/2 bg-brand text-base-100"
+                    >
+                      Ваш тариф
+                    </span>
+                    <p class="text-sm font-semibold text-ink">{{ periodCardLabel(card.period) }}</p>
+                    <p class="mt-2 text-xl font-bold tabular-nums text-ink">
+                      {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink-mute">/мес</span>
+                    </p>
+                    <p class="mt-1 text-xs text-ink-mute">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
+                    <p class="mt-4 border-t border-base-300 pt-2 text-xs text-ink-mute">Итого к оплате:</p>
+                    <p class="mb-3 mt-1 text-lg font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
+                    <span v-if="card.saving > 0" class="kp-chip mt-auto bg-brand text-white">
+                      Выгода {{ formatMoney(card.saving) }}
+                    </span>
+                    <span v-else class="kp-chip mt-auto bg-base-200 text-ink-mute">Базовая цена</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div class="rounded-2xl bg-base-200/70 p-4">
-            <div class="flex items-center justify-between gap-4">
-              <h2 class="flex items-center gap-2 text-base font-bold text-ink">
-                <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Дополнительные услуги
-              </h2>
-              <p class="text-xs text-ink-mute">в месяц · за {{ periodLabel }}</p>
+            <div class="rounded-2xl bg-base-200/70 p-4">
+              <div class="flex items-center justify-between gap-4">
+                <h2 class="flex items-center gap-2 text-base font-bold text-ink">
+                  <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Дополнительные услуги
+                </h2>
+                <p class="text-xs text-ink-mute">в месяц · за {{ periodLabel }}</p>
+              </div>
+              <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
+                <li v-for="feature in selectedFeatures" :key="feature.id" class="flex justify-between gap-4">
+                  <span class="text-ink-mute">{{ feature.name }}</span>
+                  <span class="tabular-nums text-ink-mute">×{{ formatNumber(feature.quantity) }}</span>
+                </li>
+              </ul>
+              <p v-else class="mt-3 text-sm text-ink-mute">Дополнительные услуги не выбраны</p>
             </div>
-            <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
-              <li v-for="feature in selectedFeatures" :key="feature.id" class="flex justify-between gap-4">
-                <span class="text-ink-mute">{{ feature.name }}</span>
-                <span class="tabular-nums text-ink-mute">×{{ formatNumber(feature.quantity) }}</span>
-              </li>
-            </ul>
-            <p v-else class="mt-3 text-sm text-ink-mute">Дополнительные услуги не выбраны</p>
-          </div>
 
-          <div v-if="builderState.meta.clientProblem">
-            <h2 class="text-sm font-bold text-ink">Задача клиента</h2>
-            <p class="mt-1 text-sm text-ink-mute">
-              {{
-                builderState.meta.clientProblem === "custom"
-                  ? builderState.meta.customProblem || "…"
-                  : builderState.meta.clientProblem
-              }}
+            <div v-if="builderState.meta.clientProblem">
+              <h2 class="text-sm font-bold text-ink">Задача клиента</h2>
+              <p class="mt-1 text-sm text-ink-mute">
+                {{
+                  builderState.meta.clientProblem === "custom"
+                    ? builderState.meta.customProblem || "…"
+                    : builderState.meta.clientProblem
+                }}
+              </p>
+            </div>
+            <div v-if="selectedOffer" class="rounded-2xl bg-brand-soft p-4">
+              <h2 class="text-sm font-bold text-ink">{{ selectedOffer.title }}</h2>
+              <p v-if="selectedOffer.description" class="mt-1 text-sm text-ink-mute">{{ selectedOffer.description }}</p>
+              <ul v-if="selectedOffer.bonuses.length" class="mt-2 space-y-1 text-sm">
+                <li v-for="(item, index) in selectedOffer.bonuses" :key="index">• {{ item.title }}</li>
+              </ul>
+            </div>
+            <div v-if="totals">
+              <dl class="space-y-2 text-sm">
+                <div class="flex justify-between gap-4">
+                  <dt class="text-ink-mute">Тариф «{{ tariffLabel }}»</dt>
+                  <dd class="tabular-nums">{{ formatMoney(totals.licenseTotal) }}</dd>
+                </div>
+                <div v-if="totals.telephonyTotal" class="flex justify-between gap-4">
+                  <dt class="text-ink-mute">Телефония и входящие</dt>
+                  <dd class="tabular-nums">{{ formatMoney(totals.telephonyTotal) }}</dd>
+                </div>
+                <div v-if="totals.featuresTotal" class="flex justify-between gap-4">
+                  <dt class="text-ink-mute">Дополнительные услуги</dt>
+                  <dd class="tabular-nums">{{ formatMoney(totals.featuresTotal) }}</dd>
+                </div>
+                <div v-if="totals.discoveryTotal" class="flex justify-between gap-4">
+                  <dt class="text-ink-mute">Дискавери</dt>
+                  <dd class="tabular-nums">{{ formatMoney(totals.discoveryTotal) }}</dd>
+                </div>
+                <div v-if="totals.autoInformerTotal" class="flex justify-between gap-4">
+                  <dt class="text-ink-mute">Автоинформатор</dt>
+                  <dd class="tabular-nums">{{ formatMoney(totals.autoInformerTotal) }}</dd>
+                </div>
+                <div v-if="totals.robotsTotal" class="flex justify-between gap-4">
+                  <dt class="text-ink-mute">Конструктор роботов</dt>
+                  <dd class="tabular-nums">{{ formatMoney(totals.robotsTotal) }}</dd>
+                </div>
+                <div class="mt-4 flex justify-between gap-4 border-t-2 border-ink pt-4 text-base font-bold">
+                  <dt>Итого за {{ periodLabel }}</dt>
+                  <dd class="text-2xl font-extrabold tabular-nums text-brand-dark">{{ formatMoney(totals.total) }}</dd>
+                </div>
+                <div class="flex justify-between gap-4 text-xs text-ink-mute">
+                  <dt>В месяц</dt>
+                  <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
+                </div>
+              </dl>
+            </div>
+            <p
+              v-if="mismatch"
+              role="alert"
+              class="print-hide rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
+            >
+              <i class="fa-solid fa-triangle-exclamation mr-1 text-error" aria-hidden="true"></i>{{ mismatch }}
             </p>
-          </div>
-          <div v-if="selectedOffer" class="rounded-2xl bg-brand-soft p-4">
-            <h2 class="text-sm font-bold text-ink">{{ selectedOffer.title }}</h2>
-            <p v-if="selectedOffer.description" class="mt-1 text-sm text-ink-mute">{{ selectedOffer.description }}</p>
-            <ul v-if="selectedOffer.bonuses.length" class="mt-2 space-y-1 text-sm">
-              <li v-for="(item, index) in selectedOffer.bonuses" :key="index">• {{ item.title }}</li>
-            </ul>
-          </div>
-          <div v-if="totals">
-            <dl class="space-y-2 text-sm">
-              <div class="flex justify-between gap-4">
-                <dt class="text-ink-mute">Тариф «{{ tariffLabel }}»</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.licenseTotal) }}</dd>
-              </div>
-              <div v-if="totals.telephonyTotal" class="flex justify-between gap-4">
-                <dt class="text-ink-mute">Телефония и входящие</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.telephonyTotal) }}</dd>
-              </div>
-              <div v-if="totals.featuresTotal" class="flex justify-between gap-4">
-                <dt class="text-ink-mute">Дополнительные услуги</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.featuresTotal) }}</dd>
-              </div>
-              <div v-if="totals.discoveryTotal" class="flex justify-between gap-4">
-                <dt class="text-ink-mute">Дискавери</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.discoveryTotal) }}</dd>
-              </div>
-              <div v-if="totals.autoInformerTotal" class="flex justify-between gap-4">
-                <dt class="text-ink-mute">Автоинформатор</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.autoInformerTotal) }}</dd>
-              </div>
-              <div v-if="totals.robotsTotal" class="flex justify-between gap-4">
-                <dt class="text-ink-mute">Конструктор роботов</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.robotsTotal) }}</dd>
-              </div>
-              <div class="mt-4 flex justify-between gap-4 border-t-2 border-ink pt-4 text-base font-bold">
-                <dt>Итого за {{ periodLabel }}</dt>
-                <dd class="text-2xl font-extrabold tabular-nums text-brand-dark">{{ formatMoney(totals.total) }}</dd>
-              </div>
-              <div class="flex justify-between gap-4 text-xs text-ink-mute">
-                <dt>В месяц</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
-              </div>
-            </dl>
-          </div>
-          <p
-            v-if="mismatch"
-            role="alert"
-            class="print-hide rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
-          >
-            <i class="fa-solid fa-triangle-exclamation mr-1 text-error" aria-hidden="true"></i>{{ mismatch }}
-          </p>
-          <p v-if="saveError" role="alert" class="print-hide text-sm text-error">{{ saveError }}</p>
-          <div
-            v-if="conflict"
-            role="alert"
-            class="print-hide space-y-2 rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
-          >
-            <p>{{ conflict }}</p>
-            <KpButton v-if="session.user?.role === 'superadmin'" variant="danger" size="small" @click="save(true)">
-              <i class="fa-solid fa-gavel mr-2" aria-hidden="true"></i>Выставить вопреки
-            </KpButton>
+            <p v-if="saveError" role="alert" class="print-hide text-sm text-error">{{ saveError }}</p>
+            <div
+              v-if="conflict"
+              role="alert"
+              class="print-hide space-y-2 rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
+            >
+              <p>{{ conflict }}</p>
+              <KpButton v-if="session.user?.role === 'superadmin'" variant="danger" size="small" @click="save(true)">
+                <i class="fa-solid fa-gavel mr-2" aria-hidden="true"></i>Выставить вопреки
+              </KpButton>
+            </div>
           </div>
         </div>
       </div>
