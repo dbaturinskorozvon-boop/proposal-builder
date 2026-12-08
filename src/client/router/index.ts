@@ -32,6 +32,11 @@ export const router = createRouter({
   routes: [
     { path: "/", component: LayoutView, children: [{ path: "", redirect: "/dashboard" }, ...sectionRoutes] },
     {
+      path: "/builder",
+      name: "builder",
+      component: () => import("../builder/BuilderView.vue"),
+    },
+    {
       path: "/login",
       name: "login",
       component: () => import("../views/LoginView.vue"),
