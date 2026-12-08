@@ -277,11 +277,7 @@ const printKp = (): void => {
         <p class="mt-1 text-sm text-ink/75">
           Собери персональное коммерческое предложение для клиента всего за несколько кликов и перевыполняй план продаж
         </p>
-        <p
-          v-if="loadError"
-          role="alert"
-          class="mt-4 border border-error/40 bg-error/10 p-3 text-sm text-error"
-        >
+        <p v-if="loadError" role="alert" class="mt-4 border border-error/40 bg-error/10 p-3 text-sm text-error">
           {{ loadError }}
         </p>
         <div class="mt-5 flex gap-1 rounded-full bg-base-200 p-1">
@@ -714,11 +710,7 @@ const printKp = (): void => {
           <section class="kp-card">
             <h2>8. Дискавери-продукты</h2>
             <div class="mt-4 space-y-3">
-              <div
-                v-for="product in catalog?.discoveryProducts ?? []"
-                :key="product.id"
-                class="bg-base-200/60 p-4"
-              >
+              <div v-for="product in catalog?.discoveryProducts ?? []" :key="product.id" class="bg-base-200/60 p-4">
                 <p class="text-sm font-semibold text-ink">{{ product.name }}</p>
                 <p v-if="product.description" class="mt-1 text-xs text-ink-mute">{{ product.description }}</p>
                 <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
@@ -815,22 +807,30 @@ const printKp = (): void => {
             <div
               class="pointer-events-none absolute -bottom-24 left-1/3 size-48 rounded-full bg-base-100/10 blur-3xl"
             ></div>
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute -bottom-6 right-6 select-none text-7xl font-black tracking-tighter text-base-100/5"
+            >
+              СКОРОЗВОН
+            </span>
             <div class="relative flex items-start justify-between gap-6">
               <div>
                 <p class="text-xs uppercase tracking-[0.18em] text-base-100/70">Коммерческое предложение</p>
-                <h1 class="mt-2 text-3xl font-bold tracking-tight">по сервису Скорозвон</h1>
+                <h1 class="mt-2 text-4xl font-black tracking-tight md:text-5xl">по сервису Скорозвон</h1>
                 <p class="mt-2 text-sm text-base-100/80">
                   Дата отправки: {{ formatDate(builderState.meta.createdAt) || "—" }}
                 </p>
               </div>
-              <img :src="logoWhite" alt="Скорозвон" class="h-8 w-auto" />
+              <div class="border-l border-base-100/15 pl-6">
+                <img :src="logoWhite" alt="Скорозвон" class="h-8 w-auto" />
+              </div>
             </div>
           </div>
 
           <div class="space-y-6 p-8">
             <div v-if="totals">
               <h2 class="flex items-center gap-2 text-base font-bold text-ink">
-                <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Тарификация в сервисе
+                <span class="text-sm font-black tabular-nums text-brand">01</span>Тарификация в сервисе
               </h2>
               <div class="mt-3 bg-base-200/70 p-4">
                 <p class="text-sm font-semibold text-ink">
@@ -872,7 +872,7 @@ const printKp = (): void => {
             <div class="bg-base-200/70 p-4">
               <div class="flex items-center justify-between gap-4">
                 <h2 class="flex items-center gap-2 text-base font-bold text-ink">
-                  <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Дополнительные услуги
+                  <span class="text-sm font-black tabular-nums text-brand">02</span>Дополнительные услуги
                 </h2>
                 <p class="text-xs text-ink-mute">в месяц · за {{ periodLabel }}</p>
               </div>
