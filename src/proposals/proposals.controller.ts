@@ -64,4 +64,11 @@ export class ProposalsController {
   stats(@Query() query: Record<string, string>, @currentUser() user: SessionUser) {
     return this.proposals.stats(user, query);
   }
+
+  /** аналитика этапа 2: рейтинг позиций и срезы по сегментам сделки, тот же скоуп, что в реестре */
+  @Get("analytics")
+  @UseGuards(SessionAuthGuard)
+  analytics(@Query() query: Record<string, string>, @currentUser() user: SessionUser) {
+    return this.proposals.analytics(user, query);
+  }
 }

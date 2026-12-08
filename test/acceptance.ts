@@ -576,6 +576,39 @@ async function main(): Promise<void> {
     undefined,
     admin,
   );
+  await statusIs<any>(
+    "КП с составом для аналитики",
+    201,
+    "POST",
+    "/api/proposals",
+    proposal({
+      id: `acc-${STAMP}-analytics`,
+      dealUrl: "https://skorozvon.amocrm.ru/leads/detail/990001",
+      items: [
+        {
+          ref: "operatorLicense.pro",
+          name: "Лицензия «Профессиональный»",
+          category: "product",
+          monthly: 1000,
+          oneTime: 0,
+          qty: 1,
+          periodMonths: 12,
+        },
+      ],
+    }),
+    manager,
+  );
+  const analyticsResp = await statusIs<any>("аналитика этапа 2", 200, "GET", "/api/analytics", undefined, admin);
+  check(
+    "позиция состава в рейтинге",
+    true,
+    analyticsResp.positions.some((p: any) => p.ref === "operatorLicense.pro"),
+  );
+  check(
+    "сделка без CRM в сегменте «не указан»",
+    true,
+    analyticsResp.segments.some((s: any) => s.key === "не указан"),
+  );
 
   console.log("\n--- видимость: менеджер — только свои, РОП — свой отдел (ТЗ 3.8) ---");
   const mine = (

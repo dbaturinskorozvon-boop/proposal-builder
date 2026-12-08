@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { randomUUID } from "crypto";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { Proposal } from "../entities/proposal.entity";
 import { ProposalItem } from "../entities/proposal-item.entity";
 import { User } from "../entities/user.entity";
@@ -287,6 +287,100 @@ export class ProposalsService {
       row: { ...toProposalJson(row), deal: dealSnapshotJson(row, snapshots) },
       items: parseJsonArray(row.itemsJson),
       calc,
+    };
+  }
+
+  /**
+   * Аналитика этапа 2 (ТЗ 4): рейтинг позиций и срезы по сегментам сделки. Население то же, что
+   * у дашборда — последние выставленные версии сделок; исход и сегмент берутся из deal_sync.
+   * Фильтр segment сужает только рейтинг позиций: список сегментов нужен для самого фильтра.
+   */
+  async analytics(user: SessionUser, query: Record<string, unknown>) {
+    const rows = await this.allWindow(user, query);
+    const issued = new Map<string, Proposal>();
+    for (const row of rows) {
+      if (row.status !== "issued") continue;
+      const key = row.dealKey || `p:${row.id}`;
+      const previous = issued.get(key);
+      if (!previous || previous.versionNumber < row.versionNumber) issued.set(key, row);
+    }
+    const latest = [...issued.values()];
+    const byId = new Map(latest.map((row) => [row.id, row]));
+    const snapshots = await this.amocrm.snapshotsFor(latest.map((row) => String(row.dealId)));
+    const snapshotOf = (row: Proposal) => (row.dealId === null ? undefined : snapshots.get(String(row.dealId)));
+    const segmentOf = (row: Proposal): string => snapshotOf(row)?.segment || "не указан";
+    const paidOf = (row: Proposal): boolean => snapshotOf(row)?.outcome === "paid";
+    const segmentFilter = typeof query.segment === "string" && query.segment ? query.segment : null;
+
+    const allItems = latest.length
+      ? await this.items.find({ where: { proposalId: In(latest.map((row) => row.id)) } })
+      : [];
+    const itemsByRow = new Map<string, ProposalItem[]>();
+    for (const item of allItems) {
+      if (!itemsByRow.has(item.proposalId)) itemsByRow.set(item.proposalId, []);
+      itemsByRow.get(item.proposalId)!.push(item);
+    }
+    const itemWeight = (item: ProposalItem): number => item.monthly * item.periodMonths + item.oneTime;
+
+    // рейтинг позиций: во скольких КП встречается позиция и сколько из этих сделок дошли до оплаты
+    const positions = new Map<string, { ref: string; name: string; count: number; paidCount: number; sum: number }>();
+    for (const item of allItems) {
+      const row = byId.get(item.proposalId);
+      if (!row) continue;
+      const segment = segmentOf(row);
+      if (segmentFilter && segment !== segmentFilter) continue;
+      const key = item.ref || `name:${item.name}`;
+      if (!positions.has(key)) positions.set(key, { ref: key, name: item.name, count: 0, paidCount: 0, sum: 0 });
+      const bucket = positions.get(key)!;
+      bucket.count += 1;
+      if (paidOf(row)) bucket.paidCount += 1;
+      bucket.sum += itemWeight(item);
+    }
+    const positionRows = [...positions.values()]
+      .map((bucket) => ({
+        ...bucket,
+        paidShare: bucket.count ? Math.round((1000 * bucket.paidCount) / bucket.count) / 10 : 0,
+        sum: Math.round(bucket.sum),
+      }))
+      .sort((a, b) => b.count - a.count || b.sum - a.sum)
+      .slice(0, 50);
+
+    // срезы по сегментам: сделки, оплаты, конверсия, суммы КП и сделки, доля допов
+    const segments = new Map<
+      string,
+      { key: string; deals: number; paid: number; sumKp: number; sumDeal: number; product: number; addon: number }
+    >();
+    for (const row of latest) {
+      const snapshot = snapshotOf(row);
+      const key = snapshot?.segment || "не указан";
+      if (!segments.has(key)) segments.set(key, { key, deals: 0, paid: 0, sumKp: 0, sumDeal: 0, product: 0, addon: 0 });
+      const bucket = segments.get(key)!;
+      bucket.deals += 1;
+      bucket.sumKp += row.total || 0;
+      if (snapshot?.outcome === "paid") {
+        bucket.paid += 1;
+        bucket.sumDeal += snapshot.price || 0;
+      }
+      for (const item of itemsByRow.get(row.id) || []) {
+        if (item.category === "addon") bucket.addon += itemWeight(item);
+        else bucket.product += itemWeight(item);
+      }
+    }
+    const segmentRows = [...segments.values()]
+      .map((bucket) => ({
+        ...bucket,
+        conversion: bucket.deals ? Math.round((1000 * bucket.paid) / bucket.deals) / 10 : 0,
+        avgCheck: bucket.deals ? Math.round(bucket.sumKp / bucket.deals) : 0,
+        addonShare: bucket.sumKp ? Math.round((100 * bucket.addon) / bucket.sumKp) : 0,
+        sumKp: Math.round(bucket.sumKp),
+        sumDeal: Math.round(bucket.sumDeal),
+      }))
+      .sort((a, b) => b.deals - a.deals);
+
+    return {
+      positions: positionRows,
+      segments: segmentRows,
+      window: { from: query.from ?? null, to: query.to ?? null },
     };
   }
 

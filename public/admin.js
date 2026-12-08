@@ -301,6 +301,7 @@ async function showAdminLayout() {
         await loadProposalsFromApi();
         populateReportManagerFilter();
         renderReport();
+        await loadAnalytics();
     } else if (section === "journal") {
         await loadJournal();
     } else if (section === "users") {
@@ -1643,3 +1644,44 @@ document.addEventListener("click", event => {
     const button = event.target.closest("[data-open-kp]");
     if (button) openKpCard(button.getAttribute("data-open-kp"));
 });
+
+/**
+ * Аналитика этапа 2 (ТЗ 4): рейтинг позиций и срезы по сегментам. Окно то же, что у обзора —
+ * последние 30 дней; фильтр сегмента сужает только рейтинг позиций.
+ */
+let analyticsData = null;
+async function loadAnalytics() {
+    const to = new Date();
+    const from = new Date(to.getTime() - 29 * 86400000);
+    const iso = (date) => date.toISOString().slice(0, 10);
+    const segment = document.getElementById("positionsSegmentFilter")?.value || "";
+    try {
+        analyticsData = await api(`/analytics?from=${iso(from)}&to=${iso(to)}${segment ? "&segment=" + encodeURIComponent(segment) : ""}`);
+    } catch (e) {
+        analyticsData = null;   // аналитика без цифр остаётся рабочим
+    }
+    renderAnalytics();
+}
+
+function renderAnalytics() {
+    const positionsTbody = document.querySelector("#reportPositionsTable tbody");
+    const segmentsTbody = document.querySelector("#reportSegmentsTable tbody");
+    if (!positionsTbody || !segmentsTbody) return;
+    const positions = (analyticsData && analyticsData.positions) || [];
+    const segments = (analyticsData && analyticsData.segments) || [];
+    positionsTbody.innerHTML = positions.length
+        ? positions.map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${p.count}</td><td>${p.paidCount}</td><td>${p.paidShare}%</td><td>${formatMoney(p.sum)}</td></tr>`).join("")
+        : '<tr><td colspan="5" class="empty-state">Нет данных за выбранный период</td></tr>';
+    segmentsTbody.innerHTML = segments.length
+        ? segments.map(s => `<tr><td>${escapeHtml(s.key)}</td><td>${s.deals}</td><td>${s.paid}</td><td>${s.conversion}%</td><td>${formatMoney(s.sumKp)}</td><td>${formatMoney(s.avgCheck)}</td><td>${formatMoney(s.sumDeal)}</td><td>${s.addonShare}%</td></tr>`).join("")
+        : '<tr><td colspan="8" class="empty-state">Нет данных за выбранный период</td></tr>';
+    const filter = document.getElementById("positionsSegmentFilter");
+    if (filter) {
+        const current = filter.value;
+        filter.innerHTML = '<option value="">Все сегменты</option>' +
+            segments.map(s => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.key)}</option>`).join("");
+        filter.value = Array.from(filter.options).some(option => option.value === current) ? current : "";
+    }
+}
+
+document.getElementById("positionsSegmentFilter")?.addEventListener("change", () => loadAnalytics());
