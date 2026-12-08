@@ -13,7 +13,7 @@ defineEmits<{ click: [] }>();
   <button
     type="button"
     :class="[
-      'btn btn-square btn-outline',
+      'btn btn-square btn-outline h-9 w-9',
       props.danger ? '[--btn-color:var(--color-error)]' : '[--btn-color:var(--color-ink)]',
     ]"
     :title="props.label"
