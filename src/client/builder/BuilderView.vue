@@ -834,7 +834,7 @@ const printKp = (): void => {
                 <div
                   v-for="card in periodCards"
                   :key="card.period"
-                  class="relative rounded-2xl border bg-base-100 p-4 text-left"
+                  class="relative flex flex-col items-start rounded-2xl border bg-base-100 p-5 text-left"
                   :class="
                     String(builderState.calc.period ?? '') === card.period
                       ? 'border-brand ring-2 ring-brand/30'
@@ -849,15 +849,15 @@ const printKp = (): void => {
                   </span>
                   <p class="text-sm font-semibold text-ink">{{ periodCardLabel(card.period) }}</p>
                   <p class="mt-2 text-lg font-bold tabular-nums text-ink">
-                    {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink/75">/мес</span>
+                    {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink-mute">/мес</span>
                   </p>
-                  <p class="mt-1 text-xs text-ink/75">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
-                  <p class="mt-3 border-t border-base-300 pt-2 text-xs text-ink/75">Итого к оплате:</p>
-                  <p class="text-base font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
-                  <span v-if="card.saving > 0" class="kp-chip mt-2 bg-brand-50 text-ink">
+                  <p class="mt-1 text-xs text-ink-mute">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
+                  <p class="mt-4 border-t border-base-300 pt-2 text-xs text-ink-mute">Итого к оплате:</p>
+                  <p class="mb-3 mt-1 text-lg font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
+                  <span v-if="card.saving > 0" class="kp-chip mt-auto border border-brand-300 bg-brand-50 text-ink">
                     Выгода {{ formatMoney(card.saving) }}
                   </span>
-                  <span v-else class="kp-chip mt-2 bg-base-200 text-ink/75">Базовая цена</span>
+                  <span v-else class="kp-chip mt-auto bg-base-200 text-ink-mute">Базовая цена</span>
                 </div>
               </div>
             </div>
@@ -866,20 +866,20 @@ const printKp = (): void => {
           <div class="rounded-2xl bg-base-200/70 p-5">
             <div class="flex items-center justify-between gap-4">
               <h2 class="text-sm font-bold text-ink">Дополнительные услуги</h2>
-              <p class="text-xs text-ink/75">в месяц · за {{ periodLabel }}</p>
+              <p class="text-xs text-ink-mute">в месяц · за {{ periodLabel }}</p>
             </div>
             <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
               <li v-for="feature in selectedFeatures" :key="feature.id" class="flex justify-between gap-4">
-                <span class="text-ink/75">{{ feature.name }}</span>
-                <span class="tabular-nums text-ink/75">×{{ formatNumber(feature.quantity) }}</span>
+                <span class="text-ink-mute">{{ feature.name }}</span>
+                <span class="tabular-nums text-ink-mute">×{{ formatNumber(feature.quantity) }}</span>
               </li>
             </ul>
-            <p v-else class="mt-3 text-sm text-ink/70">Дополнительные услуги не выбраны</p>
+            <p v-else class="mt-3 text-sm text-ink-mute">Дополнительные услуги не выбраны</p>
           </div>
 
           <div v-if="builderState.meta.clientProblem">
             <h2 class="text-sm font-bold text-ink">Задача клиента</h2>
-            <p class="mt-1 text-sm text-ink/75">
+            <p class="mt-1 text-sm text-ink-mute">
               {{
                 builderState.meta.clientProblem === "custom"
                   ? builderState.meta.customProblem || "…"
@@ -889,7 +889,7 @@ const printKp = (): void => {
           </div>
           <div v-if="selectedOffer" class="rounded-2xl bg-brand-soft p-4">
             <h2 class="text-sm font-bold text-ink">{{ selectedOffer.title }}</h2>
-            <p v-if="selectedOffer.description" class="mt-1 text-sm text-ink/75">{{ selectedOffer.description }}</p>
+            <p v-if="selectedOffer.description" class="mt-1 text-sm text-ink-mute">{{ selectedOffer.description }}</p>
             <ul v-if="selectedOffer.bonuses.length" class="mt-2 space-y-1 text-sm">
               <li v-for="(item, index) in selectedOffer.bonuses" :key="index">• {{ item.title }}</li>
             </ul>
@@ -897,34 +897,34 @@ const printKp = (): void => {
           <div v-if="totals">
             <dl class="space-y-2 text-sm">
               <div class="flex justify-between gap-4">
-                <dt class="text-ink/70">Тариф «{{ tariffLabel }}»</dt>
+                <dt class="text-ink-mute">Тариф «{{ tariffLabel }}»</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.licenseTotal) }}</dd>
               </div>
               <div v-if="totals.telephonyTotal" class="flex justify-between gap-4">
-                <dt class="text-ink/70">Телефония и входящие</dt>
+                <dt class="text-ink-mute">Телефония и входящие</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.telephonyTotal) }}</dd>
               </div>
               <div v-if="totals.featuresTotal" class="flex justify-between gap-4">
-                <dt class="text-ink/70">Дополнительные услуги</dt>
+                <dt class="text-ink-mute">Дополнительные услуги</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.featuresTotal) }}</dd>
               </div>
               <div v-if="totals.discoveryTotal" class="flex justify-between gap-4">
-                <dt class="text-ink/70">Дискавери</dt>
+                <dt class="text-ink-mute">Дискавери</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.discoveryTotal) }}</dd>
               </div>
               <div v-if="totals.autoInformerTotal" class="flex justify-between gap-4">
-                <dt class="text-ink/70">Автоинформатор</dt>
+                <dt class="text-ink-mute">Автоинформатор</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.autoInformerTotal) }}</dd>
               </div>
               <div v-if="totals.robotsTotal" class="flex justify-between gap-4">
-                <dt class="text-ink/70">Конструктор роботов</dt>
+                <dt class="text-ink-mute">Конструктор роботов</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.robotsTotal) }}</dd>
               </div>
-              <div class="flex justify-between gap-4 border-t border-base-300 pt-2 text-base font-bold">
+              <div class="flex justify-between gap-4 border-t border-base-300 pt-3 text-base font-bold">
                 <dt>Итого за {{ periodLabel }}</dt>
-                <dd class="tabular-nums text-ink">{{ formatMoney(totals.total) }}</dd>
+                <dd class="text-lg tabular-nums text-ink">{{ formatMoney(totals.total) }}</dd>
               </div>
-              <div class="flex justify-between gap-4 text-xs text-ink/75">
+              <div class="flex justify-between gap-4 text-xs text-ink-mute">
                 <dt>В месяц</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
               </div>
@@ -957,15 +957,15 @@ const printKp = (): void => {
         <p class="text-lg font-semibold text-ink">{{ card.row.company }}</p>
         <dl class="space-y-1">
           <div class="flex justify-between">
-            <dt class="text-ink/70">Итого</dt>
+            <dt class="text-ink-mute">Итого</dt>
             <dd class="tabular-nums">{{ formatMoney(card.row.total) }}</dd>
           </div>
           <div class="flex justify-between">
-            <dt class="text-ink/70">Версия прайса</dt>
+            <dt class="text-ink-mute">Версия прайса</dt>
             <dd class="font-mono text-xs">{{ card.row.priceVersion }}</dd>
           </div>
           <div class="flex justify-between">
-            <dt class="text-ink/70">Сделка</dt>
+            <dt class="text-ink-mute">Сделка</dt>
             <dd>
               <a
                 v-if="card.row.dealUrl"
