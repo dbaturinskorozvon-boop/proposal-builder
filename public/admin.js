@@ -1847,6 +1847,20 @@ const JOURNAL_LABELS = {
     "amocrm.webhook": "вебхук amoCRM"
 };
 
+/** фильтры журнала уходят на сервер: действие, автор и период */
+function journalFiltersParams() {
+    const params = new URLSearchParams();
+    const action = (document.getElementById("journalActionFilter") || {}).value || "all";
+    const actor = ((document.getElementById("journalActorFilter") || {}).value || "").trim();
+    const from = (document.getElementById("journalFrom") || {}).value || "";
+    const to = (document.getElementById("journalTo") || {}).value || "";
+    if (action && action !== "all") params.set("action", action);
+    if (actor) params.set("actor", actor);
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    return params;
+}
+
 async function loadJournal(force, append = false) {
     if (journalData.length && !force && !append) { renderJournal(); return; }
     const params = journalFiltersParams();
