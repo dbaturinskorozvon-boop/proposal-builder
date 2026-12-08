@@ -153,7 +153,20 @@ async function init() {
     on("logoutBtn", "click", handleLogout);
     on("modalClose", "click", closeModal);
     on("modalCancel", "click", closeModal);
-    on("modalSave", "click", saveModal);
+
+    // esc и клик по подложке закрывают окно: для диалогов подтверждения это «отменить»
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        const overlay = document.getElementById("modalOverlay");
+        if (!overlay || overlay.style.display === "none") return;
+        if (pendingConfirm) pendingConfirm();
+        else closeModal();
+    });
+    document.getElementById("modalOverlay").addEventListener("click", (e) => {
+        if (e.target !== e.currentTarget) return;
+        if (pendingConfirm) pendingConfirm();
+        else closeModal();
+    });
 
     // пункты меню — обычные ссылки на разделы: адрес раздела показывает сервер, а не переключает скрипт
     on("addManagerBtn", "click", () => openManagerModal());
@@ -187,7 +200,7 @@ async function init() {
             populateReportManagerFilter();
             renderReport();
         } catch (e) {
-            alert("Не удалось загрузить реестр КП: " + e.message);
+            notify("Не удалось загрузить реестр КП: " + e.message);
         }
     });
 
@@ -305,7 +318,7 @@ async function showAdminLayout() {
     } else if (section === "journal") {
         await loadJournal();
     } else if (section === "users") {
-        await loadUsers();
+        await renderUsers();
     }
     renderDirty();
 }
@@ -434,20 +447,15 @@ function renderManagers() {
 
     managers.forEach(manager => {
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-            <td>${escapeHtml(manager.name)}</td>
-            <td>${escapeHtml(manager.email || "")}</td>
-            <td>${escapeHtml(manager.phone || "")}</td>
-            <td>${escapeHtml(manager.telegram || "")}</td>
-            <td>${escapeHtml(manager.max || "")}</td>
-            <td>${(manager.directions || []).map(d => directionName(d)).join(", ")}</td>
-            <td>
-                <div class="action-btns">
-                    <button class="action-btn" data-action="edit-manager" data-id="${manager.id}">Изменить</button>
-                    <button class="action-btn delete" data-action="delete-manager" data-id="${manager.id}">Удалить</button>
-                </div>
-            </td>
-        `;
+        [manager.name, manager.email || "", manager.phone || "", manager.telegram || "", manager.max || "",
+            (manager.directions || []).map(d => directionName(d)).join(", ")].forEach(value => tr.appendChild(el("td", "", value)));
+        const actionsCell = el("td");
+        const btns = el("div", "action-btns");
+        btns.append(
+            elButton("edit-manager", manager.id, "Изменить"),
+            elButton("delete-manager", manager.id, "Удалить", "action-btn delete"));
+        actionsCell.appendChild(btns);
+        tr.appendChild(actionsCell);
         tbody.appendChild(tr);
     });
 
@@ -458,13 +466,13 @@ function renderManagers() {
     renderDirty();
 }
 
-function handleManagerAction(e) {
+async function handleManagerAction(e) {
     const action = e.target.dataset.action;
     const id = parseInt(e.target.dataset.id);
     if (action === "edit-manager") {
         openManagerModal(id);
     } else if (action === "delete-manager") {
-        if (confirm("Удалить менеджера?")) {
+        if (await confirmDialog("Удаление менеджера", "Удалить менеджера из справочника?", "Удалить")) {
             adminData.managers = adminData.managers.filter(m => m.id !== id);
             saveData();
         }
@@ -495,30 +503,34 @@ function renderSpecialOffers() {
     }
 
     offers.forEach(offer => {
-        const card = document.createElement("div");
-        card.className = "editor-card";
-        card.innerHTML = `
-            <div class="editor-card-header">
-                <div>
-                    <div class="editor-card-title">${escapeHtml(offer.title)}</div>
-                    <div class="editor-card-subtitle">${(offer.directions || []).map(d => directionName(d)).join(", ")}</div>
-                </div>
-            </div>
-            <div class="editor-card-body">
-                <p>${escapeHtml(offer.description)}</p>
-                ${(offer.bonuses || []).map(b => `
-                    <div style="margin-top: 12px; padding: 12px; background: var(--accent-bg); border-radius: 8px;">
-                        <strong>${escapeHtml(b.title)}</strong>
-                        ${b.intro ? `<p style="margin-top: 4px;">${escapeHtml(b.intro)}</p>` : ""}
-                        <ul>${(b.items || []).map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul>
-                    </div>
-                `).join("")}
-            </div>
-            <div class="editor-card-actions">
-                <button class="action-btn" data-action="edit-offer" data-id="${offer.id}">Изменить</button>
-                <button class="action-btn delete" data-action="delete-offer" data-id="${offer.id}">Удалить</button>
-            </div>
-        `;
+        const card = el("div", "editor-card");
+        const header = el("div", "editor-card-header");
+        const headWrap = el("div");
+        headWrap.append(
+            el("div", "editor-card-title", offer.title),
+            el("div", "editor-card-subtitle", (offer.directions || []).map(d => directionName(d)).join(", ")));
+        header.appendChild(headWrap);
+        const body = el("div", "editor-card-body");
+        body.appendChild(el("p", "", offer.description));
+        (offer.bonuses || []).forEach(b => {
+            const block = el("div");
+            block.setAttribute("style", "margin-top: 12px; padding: 12px; background: var(--accent-bg); border-radius: 8px;");
+            block.appendChild(el("strong", "", b.title));
+            if (b.intro) {
+                const intro = el("p", "", b.intro);
+                intro.style.marginTop = "4px";
+                block.appendChild(intro);
+            }
+            const list = el("ul");
+            (b.items || []).forEach(i => list.appendChild(el("li", "", i)));
+            block.appendChild(list);
+            body.appendChild(block);
+        });
+        const actions = el("div", "editor-card-actions");
+        actions.append(
+            elButton("edit-offer", offer.id, "Изменить"),
+            elButton("delete-offer", offer.id, "Удалить", "action-btn delete"));
+        card.append(header, body, actions);
         container.appendChild(card);
     });
 
@@ -529,13 +541,13 @@ function renderSpecialOffers() {
     renderDirty();
 }
 
-function handleOfferAction(e) {
+async function handleOfferAction(e) {
     const action = e.target.dataset.action;
     const id = e.target.dataset.id;
     if (action === "edit-offer") {
         openOfferModal(id);
     } else if (action === "delete-offer") {
-        if (confirm("Удалить спецпредложение?")) {
+        if (await confirmDialog("Удаление спецпредложения", "Удалить спецпредложение из справочника?", "Удалить")) {
             adminData.specialOffers = adminData.specialOffers.filter(o => o.id !== id);
             saveData();
         }
@@ -565,21 +577,19 @@ function renderBonuses() {
     }
 
     bonuses.forEach(bonus => {
-        const card = document.createElement("div");
-        card.className = "editor-card";
-        card.innerHTML = `
-            <div class="editor-card-header">
-                <div>
-                    <div class="editor-card-title">${bonus.icon} ${escapeHtml(bonus.title)}</div>
-                    <div class="editor-card-subtitle">${(bonus.directions || []).map(d => directionName(d)).join(", ")}</div>
-                </div>
-            </div>
-            <div class="editor-card-body">${escapeHtml(bonus.description)}</div>
-            <div class="editor-card-actions">
-                <button class="action-btn" data-action="edit-bonus" data-id="${bonus.id}">Изменить</button>
-                <button class="action-btn delete" data-action="delete-bonus" data-id="${bonus.id}">Удалить</button>
-            </div>
-        `;
+        const card = el("div", "editor-card");
+        const header = el("div", "editor-card-header");
+        const headWrap = el("div");
+        headWrap.append(
+            el("div", "editor-card-title", (bonus.icon ? bonus.icon + " " : "") + (bonus.title || "")),
+            el("div", "editor-card-subtitle", (bonus.directions || []).map(d => directionName(d)).join(", ")));
+        header.appendChild(headWrap);
+        const body = el("div", "editor-card-body", bonus.description);
+        const actions = el("div", "editor-card-actions");
+        actions.append(
+            elButton("edit-bonus", bonus.id, "Изменить"),
+            elButton("delete-bonus", bonus.id, "Удалить", "action-btn delete"));
+        card.append(header, body, actions);
         container.appendChild(card);
     });
 
@@ -590,13 +600,13 @@ function renderBonuses() {
     renderDirty();
 }
 
-function handleBonusAction(e) {
+async function handleBonusAction(e) {
     const action = e.target.dataset.action;
     const id = e.target.dataset.id;
     if (action === "edit-bonus") {
         openBonusModal(id);
     } else if (action === "delete-bonus") {
-        if (confirm("Удалить бонус?")) {
+        if (await confirmDialog("Удаление бонуса", "Удалить бонус из справочника?", "Удалить")) {
             adminData.bonuses = adminData.bonuses.filter(b => b.id !== id);
             saveData();
         }
@@ -668,13 +678,13 @@ function renderDirections() {
     renderDirty();
 }
 
-function deleteDirection(id) {
+async function deleteDirection(id) {
     const occupied = ["managers", "specialOffers", "bonuses"].some(key => (adminData[key] || []).some(item => (item.directions || []).includes(id)));
     if (occupied) {
-        alert("Направление занято: сначала уберите его у менеджеров и из предложений");
+        notify("Направление занято: сначала уберите его у менеджеров и из предложений", false);
         return;
     }
-    if (!confirm("Убрать направление из справочника? Уже выставленные КП от этого не изменятся.")) return;
+    if (!(await confirmDialog("Убрать направление", "Убрать направление из справочника? Уже выставленные КП от этого не изменятся.", "Убрать"))) return;
 
     DIRECTIONS = DIRECTIONS.filter(d => d.id !== id);
     adminData.directions = DIRECTIONS.map(item => ({ ...item }));
@@ -717,7 +727,7 @@ function renderDirty() {
 
 /** отменить правки = перечитать то, что лежиt в базе: своих черновиков мы не держим */
 async function discardCatalogChanges() {
-    if (!confirm("Отменить несохранённые правки и заново прочитать справочник из базы?")) return;
+    if (!(await confirmDialog("Отменить правки", "Отменить несохранённые правки и заново прочитать справочник из базы?", "Отменить правки"))) return;
     showGlobalLoading(true);
     try {
         adminData = await loadData();
@@ -726,7 +736,7 @@ async function discardCatalogChanges() {
         renderCurrentSection();
         renderDirty();
     } catch (e) {
-        alert("Не удалось прочитать справочник: " + e.message);
+        notify("Не удалось прочитать справочник: " + e.message);
     } finally {
         showGlobalLoading(false);
     }
@@ -798,7 +808,7 @@ async function showCatalogHistory() {
         openModal("История версий справочника", body, () => closeModal());
         document.querySelectorAll("[data-restore-sha]").forEach(button => {
             button.addEventListener("click", async () => {
-                if (!confirm("Вернуть эту версию? Текущая останется в истории.")) return;
+                if (!(await confirmDialog("Возврат версии", "Вернуть эту версию? Текущая останется в истории.", "Вернуть"))) return;
                 try {
                     const result = await api("/doc/data.json/restore", { method: "POST", body: { sha: button.dataset.restoreSha } });
                     dataSha = result.sha;
@@ -810,14 +820,14 @@ async function showCatalogHistory() {
                     renderSpecialOffers();
                     renderBonuses();
                     renderDirty();
-                    alert("Вернули прежнюю версию.");
+                    notify("Вернули прежнюю версию.", true);
                 } catch (e) {
-                    alert(e.message);
+                    notify(e.message);
                 }
             });
         });
     } catch (e) {
-        alert(e.message);
+        notify(e.message);
     }
 }
 
@@ -852,6 +862,12 @@ function openModal(title, bodyHtml, onSave, options = {}) {
     document.getElementById("modalSave").onclick = () => {
         onSave();
     };
+    // у диалога подтверждения свои кнопки: ссылки previous окна не должны остаться
+    document.getElementById("modalCancel").onclick = null;
+    document.getElementById("modalClose").onclick = null;
+    pendingConfirm = null;
+    const firstField = document.getElementById("modalBody").querySelector("input, select, textarea");
+    if (firstField) firstField.focus();
     return true;
 }
 
@@ -864,7 +880,39 @@ function closeModal() {
     document.getElementById("modalClose").style.visibility = "";
 }
 
-function saveModal() {}
+/** диалог подтверждения вместо confirm(): своё окно с теми же кнопками, promise вместо блокировки */
+function confirmDialog(title, text, okLabel = "Подтвердить") {
+    return new Promise(resolve => {
+        openModal(title, `<p class="confirm-text">${escapeHtml(text)}</p>`, () => {
+            closeModal();
+            resolve(true);
+        }, { okLabel });
+        const decline = () => {
+            closeModal();
+            resolve(false);
+        };
+        document.getElementById("modalCancel").onclick = decline;
+        document.getElementById("modalClose").onclick = decline;
+        pendingConfirm = decline;
+    });
+}
+
+let pendingConfirm = null;
+
+/** всплывающая подсказка вместо alert(): не блокирует страницу и не прячется за окнами */
+let toastTimer = null;
+function notify(text, ok = false) {
+    let toast = document.getElementById("adminToast");
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "adminToast";
+        document.body.appendChild(toast);
+    }
+    toast.textContent = text;
+    toast.className = ok ? "toast toast-ok toast-show" : "toast toast-error toast-show";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("toast-show"), 4500);
+}
 
 function directionCheckboxesHtml(selectedDirections, name) {
     const directions = getAccessibleDirections();
@@ -935,7 +983,7 @@ function openManagerModal(id) {
         };
 
         if (!newManager.name) {
-            alert("Укажите ФИО");
+            notify("Укажите ФИО");
             return;
         }
 
@@ -995,7 +1043,7 @@ function openOfferModal(id) {
         };
 
         if (!newOffer.title) {
-            alert("Укажите название");
+            notify("Укажите название");
             return;
         }
 
@@ -1017,6 +1065,7 @@ function openBonusModal(id) {
         <div class="form-group">
             <label>Иконка</label>
             <input type="text" id="bonusIcon" value="${bonus ? escapeHtml(bonus.icon) : "🎁"}">
+            <small>эмодзи, например 🎁 или 🤖</small>
         </div>
         <div class="form-group">
             <label>Название</label>
@@ -1039,7 +1088,7 @@ function openBonusModal(id) {
         };
 
         if (!newBonus.title) {
-            alert("Укажите название");
+            notify("Укажите название");
             return;
         }
 
@@ -1095,7 +1144,7 @@ async function showReport() {
         } catch (e) {
             proposalsData = [];
             statsData = null;
-            alert("Не удалось загрузить реестр КП: " + e.message);
+            notify("Не удалось загрузить реестр КП: " + e.message);
         } finally {
             showGlobalLoading(false);
         }
@@ -1339,10 +1388,10 @@ async function saveData() {
         renderDashboard();
         renderCurrentSection();          // перерисовать тот раздел, в котором сейчас работают
         renderDirty();
-        alert("Сохранено. Конструктор подхватит новые цены при следующем открытии.");
+        notify("Сохранено. Конструктор подхватит новые цены при следующем открытии.", true);
     } catch (e) {
         if (e.status === 409) {
-            const reload = confirm("Справочник изменил кто-то другой. Перечитать актуальную версию? Ваша правка не сохранится.");
+            const reload = await confirmDialog("Справочник изменился", "Справочник изменил кто-то другой. Перечитать актуальную версию? Ваша правка не сохранится.", "Перечитать");
             if (reload) {
                 try {
                     adminData = await loadData();
@@ -1354,17 +1403,32 @@ async function saveData() {
                     renderSpecialOffers();
                     renderBonuses();
                     renderDirty();
-                    alert("Загрузили актуальную версию.");
+                    notify("Загрузили актуальную версию.", true);
                 } catch (err) {
-                    alert(err.message);
+                    notify(err.message);
                 }
             }
         } else {
-            alert("Ошибка сохранения: " + e.message);
+            notify("Ошибка сохранения: " + e.message);
         }
     } finally {
         showGlobalLoading(false);
     }
+}
+
+/** DOM-конструктор: текст только через textContent, разметка — нодами (без innerHTML) */
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+function elButton(action, id, label, className = "action-btn") {
+    const btn = el("button", className, label);
+    btn.dataset.action = action;
+    btn.dataset.id = id;
+    return btn;
 }
 
 function escapeHtml(text) {
@@ -1474,7 +1538,7 @@ function openUserModal(id) {
         ${user ? "" : `
         <div class="form-group">
             <label>Пароль для первого входа</label>
-            <input type="text" id="userPassword" placeholder="оставьте пустым — сгенерируем">
+            <input type="password" id="userPassword" placeholder="оставьте пустым — сгенерируем" autocomplete="new-password">
             <small>Показан будет один раз. Человек обязан сменить его при входе.</small>
         </div>`}
     `;
@@ -1487,7 +1551,7 @@ function openUserModal(id) {
             departments: getCheckedDirections("userDirections"),
             managerId: document.getElementById("userManagerId").value ? Number(document.getElementById("userManagerId").value) : null
         };
-        if (!payload.fullName) { alert("Укажите ФИО"); return; }
+        if (!payload.fullName) { notify("Укажите ФИО"); return; }
 
         try {
             if (user) {
@@ -1502,7 +1566,7 @@ function openUserModal(id) {
             await loadUsers(true);
             renderUsers();
         } catch (e) {
-            alert(e.message);
+            notify(e.message);
         }
     });
 }
@@ -1540,7 +1604,7 @@ async function handleUserAction(e) {
         await loadUsers(true);
         renderUsers();
     } catch (err) {
-        alert(err.message);
+        notify(err.message);
     }
 }
 
@@ -1556,7 +1620,12 @@ const JOURNAL_LABELS = {
     "user.unlock": "вход разблокирован",
     "document.save": "сохранён справочник",
     "document.restore": "возвращена версия справочника",
-    "proposal.create": "записано КП"
+    "proposal.create": "записано КП",
+    "password.change": "смена пароля",
+    "proposal.export_csv": "выгрузка CSV реестра",
+    "amocrm.sync": "синхронизация сделок с amoCRM",
+    "amocrm.sync_visible": "синхронизация видимых сделок",
+    "amocrm.webhook": "вебхук amoCRM"
 };
 
 async function loadJournal(force) {
