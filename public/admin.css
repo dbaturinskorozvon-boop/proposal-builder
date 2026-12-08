@@ -1088,3 +1088,160 @@ input[type="checkbox"]:focus-visible {
     font-size: 13px;
     line-height: 1.4;
 }
+
+/* --- улучшения: пагинация, фильтры журнала, спарклайн, липкие шапка и колонка, фокус --- */
+.table-note {
+    margin: 6px 0 10px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.journal-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: flex-end;
+    margin: 10px 0 4px;
+}
+
+.journal-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.journal-filters select,
+.journal-filters input {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.dashboard-card-wide {
+    grid-column: 1 / -1;
+}
+
+.dashboard-spark {
+    margin-top: 6px;
+}
+
+.spark-svg {
+    width: 100%;
+    height: 56px;
+    display: block;
+}
+
+.spark-area {
+    fill: rgba(52, 152, 219, 0.18);
+    stroke: none;
+}
+
+.spark-line {
+    fill: none;
+    stroke: var(--info);
+    stroke-width: 2;
+}
+
+.spark-caption {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.btn-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--info);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+}
+
+.btn-link:hover {
+    color: var(--primary-dark);
+}
+
+.input-error {
+    border-color: var(--primary) !important;
+}
+
+.data-table td.num,
+.data-table th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* шапка и первая колонка держатся при прокрутке wide-таблицы */
+.data-table-wrapper {
+    overflow: auto;
+    max-height: 70vh;
+}
+
+.data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--white);
+    box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.data-table thead th:first-child {
+    z-index: 3;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--white);
+}
+
+.data-table td:first-child {
+    z-index: 1;
+    box-shadow: inset -1px 0 0 var(--border);
+}
+
+.nav-group {
+    margin-bottom: 10px;
+}
+
+.nav-group-title {
+    padding: 6px 14px 4px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+:focus-visible {
+    outline: 2px solid var(--info);
+    outline-offset: 2px;
+}
+
+/* контейнеры пагинации: зазор до соседних блоков раздела держим 24 px, внутри — плотнее */
+.report-pager {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.report-pager .table-note {
+    margin: 0;
+}
+
+.journal-bar {
+    margin-top: 24px;
+}
+
+.journal-bar .journal-filters {
+    margin: 0 0 8px;
+}

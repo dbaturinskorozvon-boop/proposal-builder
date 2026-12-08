@@ -234,6 +234,7 @@ export class ProposalsService {
     const limit = Math.min(Math.max(Number(query.limit) || 500, 1), 5000);
     const offset = Math.max(Number(query.offset) || 0, 0);
     const rows = await this.builder(user, query).take(limit).skip(offset).getMany();
+    const total = await this.builder(user, query).getCount();
     // к каждой строке прикладываем то, что знаем о сделке из amoCRM: этап, сумму, ответственного
     const snapshots = await this.amocrm.snapshotsFor(
       rows.map((row) => (row.dealId === null ? null : String(row.dealId))),
@@ -243,7 +244,32 @@ export class ProposalsService {
       role: user.role,
       limit,
       offset,
+      total,
     };
+  }
+
+  /**
+   * Генерации по дням для спарклайна обзора: дни локальные (Тюмень), нули не пропускаем —
+   * линия тренда должна показывать и провалы, иначе «плато» выглядит как поломка.
+   */
+  private dailyGenerations(rows: Proposal[], query: Record<string, unknown>): { date: string; count: number }[] {
+    const to = textOrNull(query.to, 40) || dayLocal();
+    const fallbackFrom = dayLocal(new Date(Date.parse(to + "T00:00:00Z") - 29 * 86400000));
+    const from = textOrNull(query.from, 40) || fallbackFrom;
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      const day = dayLocal(new Date(row.createdAt));
+      counts.set(day, (counts.get(day) || 0) + 1);
+    }
+    const start = Date.parse(from + "T00:00:00Z");
+    const end = Date.parse(to + "T00:00:00Z");
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return [];
+    const out: { date: string; count: number }[] = [];
+    for (let ms = start; ms <= end && out.length < 120; ms += 86400000) {
+      const date = dayLocal(new Date(ms));
+      out.push({ date, count: counts.get(date) || 0 });
+    }
+    return out;
   }
 
   /**
@@ -473,6 +499,7 @@ export class ProposalsService {
     }
 
     return {
+      daily: this.dailyGenerations(rows, query),
       totals: {
         dealsIssued: deals.size,
         paidDeals: paid.length,

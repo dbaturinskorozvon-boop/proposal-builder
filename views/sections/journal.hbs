@@ -6,6 +6,25 @@
 <div class="admin-note">
     <p>Вход в админку, правки справочника, откаты версий и работа с учётками — с адресом, с которого заходили. Записи только добавляются, редактировать журнал нельзя.</p>
 </div>
+<div class="journal-bar">
+    <div class="journal-filters">
+        <label>Действие
+            <select id="journalActionFilter"><option value="all">Все</option></select>
+        </label>
+        <label>Кто
+            <input type="text" id="journalActorFilter" placeholder="email или —" autocomplete="off">
+        </label>
+        <label>Период с
+            <input type="date" id="journalFrom">
+        </label>
+        <label>по
+            <input type="date" id="journalTo">
+        </label>
+        <button class="btn-secondary btn-small" id="journalApplyBtn">Применить</button>
+        <button class="btn-secondary btn-small" id="journalMoreBtn" hidden>Показать ещё</button>
+    </div>
+    <div class="table-note" id="journalCount"></div>
+</div>
 <div class="data-table-wrapper">
     <table class="data-table" id="journalTable">
         <thead>

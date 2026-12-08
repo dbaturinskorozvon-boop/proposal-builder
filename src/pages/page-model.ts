@@ -241,7 +241,19 @@ export function sectionModel(root: string, page: SectionPage, user: PageUser): R
     id: s.id,
     label: s.nav || s.title,
     current: s.id === page.section,
+    group: s.group,
   }));
+
+  // боковое меню сгруппировано: девять пунктов плоским списком читаются как свалка
+  const navGroups: { title: string; items: typeof nav }[] = [];
+  for (const item of nav) {
+    let group = navGroups.find((entry) => entry.title === item.group);
+    if (!group) {
+      group = { title: item.group, items: [] };
+      navGroups.push(group);
+    }
+    group.items.push(item);
+  }
 
   return {
     ...assets(root),
@@ -252,6 +264,7 @@ export function sectionModel(root: string, page: SectionPage, user: PageUser): R
     userName: user.fullName,
     roleLabel: ROLE_LABELS[user.role] || user.role,
     nav,
+    navGroups,
     session: {
       id: user.id,
       email: user.email,
@@ -275,6 +288,7 @@ export function notFoundModel(root: string, message: string): Record<string, unk
     userName: "",
     roleLabel: "",
     nav: [],
+    navGroups: [],
     message,
   };
 }

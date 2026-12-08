@@ -25,8 +25,13 @@
                     <div class="admin-user-role" id="adminUserRole">{{roleLabel}}</div>
                 </div>
                 <nav class="admin-nav">
-                    {{#each nav}}
-                    <a href="{{href}}" class="admin-nav-item{{#if current}} active{{/if}}" data-section="{{id}}">{{label}}</a>
+                    {{#each navGroups}}
+                    <div class="nav-group">
+                        <div class="nav-group-title">{{title}}</div>
+                        {{#each items}}
+                        <a href="{{href}}" class="admin-nav-item{{#if current}} active{{/if}}" data-section="{{id}}">{{label}}</a>
+                        {{/each}}
+                    </div>
                     {{/each}}
                 </nav>
                 <div class="admin-sidebar-footer">

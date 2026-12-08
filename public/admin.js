@@ -96,6 +96,9 @@ let statsData = null;
 let usersData = null;      // список учёток ещё не дочитан из API: пустой массив на этом месте выглядел бы
                            // как «прочитано, но пусто», и повторного запроса бы не случилось
 let journalData = [];
+let journalOffset = 0;
+let journalTotal = 0;
+const JOURNAL_PAGE = 100;
 let dashboardStats = null;   // цифры за 30 дней: их рисуют карточки обзора
 
 const ROLE_NAMES = { superadmin: "Суперадмин", rop: "Руководитель отдела", manager: "Менеджер" };
@@ -145,6 +148,53 @@ function on(id, event, handler) {
     return el;
 }
 
+/** Tab не уходит из модального окна под подложку: на крайних точках переносим фокус в другую сторону */
+function wireModalFocusTrap() {
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab") return;
+        const overlay = document.getElementById("modalOverlay");
+        if (!overlay || overlay.style.display === "none") return;
+        const focusables = Array.from(overlay.querySelectorAll("button, input, select, textarea, a[href]"))
+            .filter(node => !node.disabled && node.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        else if (!overlay.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    });
+}
+
+/** генерация пароля и копирование выданного: кнопки живут внутри модалки, поэтому через делегирование */
+function wireModalButtons() {
+    document.addEventListener("click", (e) => {
+        const target = e.target.closest("button");
+        if (!target) return;
+        if (target.id === "genPasswordBtn") {
+            const input = document.getElementById("userPassword");
+            if (input) { input.value = generatePassword(); input.focus(); }
+        }
+        if (target.id === "copyIssuedPasswordBtn") {
+            const input = document.getElementById("issuedPassword");
+            if (!input) return;
+            navigator.clipboard.writeText(input.value).then(
+                () => notify("Пароль скопирован", true),
+                () => notify("Браузер не дал скопировать — выделите пароль вручную")
+            );
+        }
+    });
+}
+
+/** генерация пароля тем же алфавитом, что и серверный readablePassword: читается вслух, без путаницы */
+function generatePassword(length = 12) {
+    const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const bytes = new Uint8Array(length * 2);
+    crypto.getRandomValues(bytes);
+    let out = "";
+    for (let i = 0; i < bytes.length && out.length < length; i++) out += alphabet[bytes[i] % alphabet.length];
+    return out;
+}
+
 async function init() {
     // экран входа и страница смены выданного пароля — отдельные страницы (views/login.hbs,
     // views/change_password.hbs): админного каркаса в них нет, здесь только их формы
@@ -172,6 +222,8 @@ async function init() {
         if (pendingConfirm) pendingConfirm();
         else closeModal();
     });
+    wireModalFocusTrap();
+    wireModalButtons();
 
     // пункты меню — обычные ссылки на разделы: адрес раздела показывает сервер, а не переключает скрипт
     on("addManagerBtn", "click", () => openManagerModal());
@@ -188,6 +240,9 @@ async function init() {
     document.body.addEventListener("input", renderDirty);
     document.body.addEventListener("click", () => setTimeout(renderDirty, 0));
     on("refreshJournalBtn", "click", () => loadJournal(true));
+    on("journalApplyBtn", "click", () => loadJournal(true));
+    on("journalMoreBtn", "click", () => loadJournal(false, true));
+    on("journalActionFilter", "change", () => loadJournal(true));
     on("exportReportCsvBtn", "click", exportReportCsv);
 
     // фильтр направления: без скрипта он работает кнопкой «Показать» и адресом (?direction=…);
@@ -199,15 +254,8 @@ async function init() {
     for (const field of document.querySelectorAll(".report-filters input, .report-filters select")) {
         field.addEventListener("change", () => field.form.requestSubmit());
     }
-    on("refreshReportBtn", "click", async () => {
-        try {
-            await loadProposalsFromApi();
-            populateReportManagerFilter();
-            renderReport();
-        } catch (e) {
-            notify("Не удалось загрузить реестр КП: " + e.message);
-        }
-    });
+    on("refreshReportBtn", "click", () => handleReportRefresh());
+    on("reportMoreBtn", "click", () => handleReportRefresh(true));
 
     // строки менеджеров и спецпредложений нарисовал сервер: обработчик висит на контейнере,
     // поэтому видит и те строки, что появились позже (после модалки)
@@ -333,11 +381,59 @@ async function loadDashboardStats() {
     const to = new Date();
     const from = new Date(to.getTime() - 29 * 86400000);
     const iso = (date) => date.toISOString().slice(0, 10);
+    dashWindow = { from: iso(from), to: iso(to) };
     try {
-        dashboardStats = await api(`/stats?from=${iso(from)}&to=${iso(to)}`);
+        dashboardStats = await api(`/stats?from=${dashWindow.from}&to=${dashWindow.to}`);
     } catch (e) {
         dashboardStats = null;   // обзор без цифр остаётся рабочим
     }
+}
+
+/** окно, показанное на обзоре: те же даты уходят в отчёт при клике по плиткам */
+let dashWindow = null;
+let dashTilesWired = false;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** плитки обзора кликабельны: уходят в отчёт с тем же периодом, что и цифры на плитках */
+function wireDashboardTiles() {
+    if (dashTilesWired) return;
+    const cards = document.querySelectorAll("[data-report-link]");
+    if (!cards.length) return;
+    dashTilesWired = true;
+    cards.forEach(card => card.addEventListener("click", () => {
+        // переход через якорь: адрес собираем из своих же дат, но правило не любит присваивание location.href из переменной
+        const link = document.createElement("a");
+        link.href = "/admin/report?" + new URLSearchParams(dashWindow || {}).toString();
+        link.click();
+    }));
+}
+
+/** спарклайн генераций по дням: инлайн-SVG без внешних библиотек */
+function renderDashboardSpark(daily) {
+    const box = document.getElementById("dashSpark");
+    if (!box) return;
+    box.textContent = "";
+    if (!Array.isArray(daily) || daily.length < 2) {
+        box.textContent = "Дневных данных за период нет";
+        return;
+    }
+    const max = Math.max(...daily.map(d => d.count), 1);
+    const width = 300;
+    const height = 56;
+    const points = daily.map((d, i) => `${((i * width) / (daily.length - 1)).toFixed(1)},${(height - 4 - (d.count / max) * (height - 8)).toFixed(1)}`);
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("class", "spark-svg");
+    const area = document.createElementNS(SVG_NS, "path");
+    area.setAttribute("d", `M0,${height} L${points.join(" L")} L${width},${height} Z`);
+    area.setAttribute("class", "spark-area");
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("d", `M${points.join(" L")}`);
+    line.setAttribute("class", "spark-line");
+    svg.append(area, line);
+    box.appendChild(svg);
+    box.appendChild(el("div", "spark-caption", `${daily[0].date} — ${daily[daily.length - 1].date} · максимум ${max} в день`));
 }
 
 /**
@@ -395,6 +491,8 @@ function renderDashboard() {
     document.getElementById("dashboardManagersCount").textContent = managersShown;
     document.getElementById("dashboardOffersCount").textContent = filterByDirection(adminData.specialOffers, directions).length;
     document.getElementById("dashboardBonusesCount").textContent = filterByDirection(adminData.bonuses, directions).length;
+    renderDashboardSpark(dashboardStats && dashboardStats.daily);
+    wireDashboardTiles();
 
     // сколько видно и по какому основанию: число без пояснения читается как «часть пропала»
     const byDirection = directions
@@ -460,7 +558,7 @@ function renderManagers() {
         const btns = el("div", "action-btns");
         btns.append(
             elButton("edit-manager", manager.id, "Изменить"),
-            elButton("delete-manager", manager.id, "Удалить", "action-btn delete"));
+            elButton("delete-manager", manager.id, "Удалить", "btn-danger btn-small"));
         actionsCell.appendChild(btns);
         tr.appendChild(actionsCell);
         tbody.appendChild(tr);
@@ -503,9 +601,11 @@ function renderSpecialOffers() {
     if (offers.length === 0) {
         const total = (adminData.specialOffers || []).length;
         // пустой раздел без объяснения выглядит как потерянные данные: говорим, пуст ли справочник или виноват фильтр
-        container.innerHTML = `<div class="empty-state">${total === 0
+        const box = el("div", "empty-state", total === 0
             ? "Спецпредложений нет ни в одном направлении — добавьте его кнопкой выше"
-            : `В направлении «${escapeHtml(directionName(filter))}» спецпредложений нет. Всего в справочнике ${total} — снимите фильтр.`}</div>`;
+            : `В направлении «${directionName(filter)}» спецпредложений нет. Всего в справочнике ${total} — снимите фильтр.`);
+        container.textContent = "";
+        container.appendChild(box);
         return;
     }
 
@@ -536,7 +636,7 @@ function renderSpecialOffers() {
         const actions = el("div", "editor-card-actions");
         actions.append(
             elButton("edit-offer", offer.id, "Изменить"),
-            elButton("delete-offer", offer.id, "Удалить", "action-btn delete"));
+            elButton("delete-offer", offer.id, "Удалить", "btn-danger btn-small"));
         card.append(header, body, actions);
         container.appendChild(card);
     });
@@ -577,9 +677,11 @@ function renderBonuses() {
 
     if (bonuses.length === 0) {
         const total = (adminData.bonuses || []).length;
-        container.innerHTML = `<div class="empty-state">${total === 0
+        const box = el("div", "empty-state", total === 0
             ? "Бонусов нет ни в одном направлении — добавьте его кнопкой выше"
-            : `В направлении «${escapeHtml(directionName(filter))}» бонусов нет. Всего в справочнике ${total} — снимите фильтр.`}</div>`;
+            : `В направлении «${directionName(filter)}» бонусов нет. Всего в справочнике ${total} — снимите фильтр.`);
+        container.textContent = "";
+        container.appendChild(box);
         return;
     }
 
@@ -595,7 +697,7 @@ function renderBonuses() {
         const actions = el("div", "editor-card-actions");
         actions.append(
             elButton("edit-bonus", bonus.id, "Изменить"),
-            elButton("delete-bonus", bonus.id, "Удалить", "action-btn delete"));
+            elButton("delete-bonus", bonus.id, "Удалить", "btn-danger btn-small"));
         card.append(header, body, actions);
         container.appendChild(card);
     });
@@ -881,7 +983,24 @@ function openModal(title, bodyHtml, onSave, options = {}) {
     pendingConfirm = null;
     const firstField = document.getElementById("modalBody").querySelector("input, select, textarea");
     if (firstField) firstField.focus();
+    wireEmailValidation();
     return true;
+}
+
+/** email проверяется на месте: blur подсвечивает поле, не дожидаясь ответа сервера */
+function wireEmailValidation() {
+    ["userEmail", "managerEmail"].forEach(id => {
+        const input = document.getElementById(id);
+        if (!input || input.dataset.emailWired) return;
+        input.dataset.emailWired = "1";
+        input.addEventListener("blur", () => {
+            const value = input.value.trim();
+            const bad = value !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+            input.classList.toggle("input-error", bad);
+            if (bad) showModalError("Email выглядит неполным — проверьте адрес целиком");
+        });
+        input.addEventListener("input", () => input.classList.remove("input-error"));
+    });
 }
 
 function closeModal() {
@@ -935,6 +1054,8 @@ function notify(text, ok = false) {
     if (!toast) {
         toast = document.createElement("div");
         toast.id = "adminToast";
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
         document.body.appendChild(toast);
     }
     toast.textContent = text;
@@ -1136,15 +1257,35 @@ function openBonusModal(id) {
     });
 }
 
-/** реестр из API: сервер сам ограничивает строки ролью (менеджер — свои, РОП — свой отдел) */
-async function loadProposalsFromApi() {
-    const query = reportWindowParams() ? reportWindowParams() + "&limit=5000" : "limit=5000";
+/** реестр из API: сервер сам ограничивает строки ролью (менеджер — свои, РОП — свой отдел);
+ * строки приходят страницами: «Показать ещё» добирает offset'ом, чтобы сотни строк не висели в DOM */
+const REPORT_PAGE = 100;
+let reportOffset = 0;
+let reportTotal = 0;
+
+async function loadProposalsFromApi(append = false) {
+    const base = reportWindowParams() || "";
+    const query = base ? base + "&" : "";
+    const offset = append ? reportOffset : 0;
     const [list, stats] = await Promise.all([
-        api(`/proposals?${query}`),
+        api(`/proposals?${query}limit=${REPORT_PAGE}&offset=${offset}`),
         api(`/stats?${query}`)
     ]);
-    proposalsData = list.rows || [];
+    const rows = list.rows || [];
+    reportTotal = list.total || rows.length;
+    if (append) proposalsData = (proposalsData || []).concat(rows);
+    else proposalsData = rows;
+    reportOffset = proposalsData.length;
     statsData = stats;
+    renderReportPagination();
+}
+
+function renderReportPagination() {
+    const note = document.getElementById("reportRowsNote");
+    const more = document.getElementById("reportMoreBtn");
+    const shown = (proposalsData || []).length;
+    if (note) note.textContent = shown ? `Показано ${shown} из ${reportTotal}` : "";
+    if (more) more.hidden = shown >= reportTotal;
 }
 
 /** окно отчёта одним параметром: его же передаём и в CSV, чтобы выгрузка совпадала с таблицей */
@@ -1164,6 +1305,17 @@ function reportWindowParams() {
 /** CSV считает сервер: те же строки окна, UTF-8 BOM и разделитель «;» — Excel открывает правильно */
 function exportReportCsv() {
     window.location.href = `${API_BASE}/export/proposals.csv?${reportWindowParams()}`;
+}
+
+/** обновление реестра: append=true добирает следующую страницу вместо перезагрузки */
+async function handleReportRefresh(append = false) {
+    try {
+        await loadProposalsFromApi(append);
+        populateReportManagerFilter();
+        renderReport();
+    } catch (e) {
+        notify(append ? "Не удалось догрузить реестр КП: " + e.message : "Не удалось загрузить реестр КП: " + e.message);
+    }
 }
 
 async function showReport() {
@@ -1314,15 +1466,13 @@ function renderReport() {
     } else {
         Array.from(byRow.values()).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)).forEach(row => {
             const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td>${escapeHtml(row.name)}</td>
-                ${showCompany ? `<td>${escapeHtml(row.company)}</td>` : ""}
-                <td>${escapeHtml(row.direction)}</td>
-                <td>${row.count}</td>
-                <td>${formatMoney(row.product)}</td>
-                <td>${formatMoney(row.extras)}</td>
-                <td>${formatMoney(row.total)}</td>
-            `;
+            tr.appendChild(el("td", "", row.name));
+            if (showCompany) tr.appendChild(el("td", "", row.company));
+            tr.appendChild(el("td", "", row.direction));
+            tr.appendChild(el("td", "num", String(row.count)));
+            tr.appendChild(el("td", "num", formatMoney(row.product)));
+            tr.appendChild(el("td", "num", formatMoney(row.extras)));
+            tr.appendChild(el("td", "num", formatMoney(row.total)));
             managersTbody.appendChild(tr);
         });
     }
@@ -1343,19 +1493,47 @@ function renderReport() {
                 p.totalsMismatch && p.clientTotals
                     ? `Клиентские суммы расходятся с серверным пересчётом по прайсу: клиент ${formatMoney(p.clientTotals.total)} / сервер ${formatMoney(p.total)}`
                     : "";
-            tr.innerHTML = `
-                <td>${date}</td>
-                <td>${escapeHtml(p.managerName || "Не указан")}</td>
-                <td>${escapeHtml(p.company || "—")}${p.version > 1 ? ` <span class="editor-card-subtitle">в.${p.version}</span>` : ""}</td>
-                <td>${escapeHtml(proposalTypeLabel(p.proposalType))}</td>
-                <td>${status}</td>
-                <td class="cell-composition"${names.length ? ` title="${escapeHtml(names.join(", "))}"` : ""}>${shown ? escapeHtml(shown) : "—"}</td>
-                <td>${formatMoney(p.productTotal)}</td>
-                <td>${formatMoney(p.extrasTotal)}</td>
-                <td${mismatchTitle ? ` title="${escapeHtml(mismatchTitle)}"` : ""}>${formatMoney(p.total)}${p.totalsMismatch ? " <span title=\"расхождение с серверным пересчётом\">⚠</span>" : ""}</td>
-                <td>${p.dealUrl ? `<a href="${escapeHtml(p.dealUrl)}" target="_blank" rel="noopener"${dealTitle ? ` title="${escapeHtml(dealTitle)}"` : ""}>сделка</a>` : "—"}</td>
-                <td><button class="btn-secondary btn-small" data-open-kp="${escapeHtml(p.id)}">Открыть</button></td>
-            `;
+            tr.appendChild(el("td", "", date));
+            tr.appendChild(el("td", "", p.managerName || "Не указан"));
+            const companyCell = el("td", "", p.company || "—");
+            if (p.version > 1) {
+                companyCell.appendChild(document.createTextNode(" "));
+                companyCell.appendChild(el("span", "editor-card-subtitle", "в." + p.version));
+            }
+            tr.appendChild(companyCell);
+            tr.appendChild(el("td", "", proposalTypeLabel(p.proposalType)));
+            tr.appendChild(el("td", "", status));
+            const compCell = el("td", "cell-composition", shown ? shown : "—");
+            if (names.length) compCell.title = names.join(", ");
+            tr.appendChild(compCell);
+            tr.appendChild(el("td", "num", formatMoney(p.productTotal)));
+            tr.appendChild(el("td", "num", formatMoney(p.extrasTotal)));
+            const totalCell = el("td", "num", formatMoney(p.total));
+            if (mismatchTitle) totalCell.title = mismatchTitle;
+            if (p.totalsMismatch) {
+                const warn = el("span", "", "⚠");
+                warn.title = "расхождение с серверным пересчётом";
+                totalCell.appendChild(document.createTextNode(" "));
+                totalCell.appendChild(warn);
+            }
+            tr.appendChild(totalCell);
+            const dealCell = el("td");
+            if (p.dealUrl) {
+                const link = el("a", "", "сделка");
+                link.href = p.dealUrl;
+                link.target = "_blank";
+                link.rel = "noopener";
+                if (dealTitle) link.title = dealTitle;
+                dealCell.appendChild(link);
+            } else {
+                dealCell.textContent = "—";
+            }
+            tr.appendChild(dealCell);
+            const openCell = el("td");
+            const openBtn = el("button", "btn-secondary btn-small", "Открыть");
+            openBtn.dataset.openKp = p.id;
+            openCell.appendChild(openBtn);
+            tr.appendChild(openCell);
             proposalsTbody.appendChild(tr);
         });
     }
@@ -1459,7 +1637,7 @@ function el(tag, className, text) {
     return node;
 }
 
-function elButton(action, id, label, className = "action-btn") {
+function elButton(action, id, label, className = "btn-secondary btn-small") {
     const btn = el("button", className, label);
     btn.dataset.action = action;
     btn.dataset.id = id;
@@ -1574,6 +1752,7 @@ function openUserModal(id) {
         <div class="form-group">
             <label>Пароль для первого входа</label>
             <input type="password" id="userPassword" placeholder="оставьте пустым — сгенерируем" autocomplete="new-password">
+            <button type="button" class="btn-secondary btn-small" id="genPasswordBtn">Сгенерировать</button>
             <small>Показан будет один раз. Человек обязан сменить его при входе.</small>
         </div>`}
     `;
@@ -1616,6 +1795,7 @@ function showIssuedPassword(email, password) {
         <div class="admin-note"><p>Скопируйте и передайте ${escapeHtml(email)}. В второй раз пароль не покажется — при необходимости сбросите новый.</p></div>
         <div class="form-group">
             <input type="text" id="issuedPassword" value="${escapeHtml(password)}" onclick="this.select()">
+            <button type="button" class="btn-secondary btn-small" id="copyIssuedPasswordBtn">Скопировать</button>
         </div>
     `, () => closeModal());
 }
@@ -1667,34 +1847,84 @@ const JOURNAL_LABELS = {
     "amocrm.webhook": "вебхук amoCRM"
 };
 
-async function loadJournal(force) {
-    if (journalData.length && !force) { renderJournal(); return; }
+async function loadJournal(force, append = false) {
+    if (journalData.length && !force && !append) { renderJournal(); return; }
+    const params = journalFiltersParams();
+    params.set("limit", String(JOURNAL_PAGE));
+    params.set("offset", String(append ? journalOffset : 0));
     try {
-        const response = await api("/audit?limit=200");
-        journalData = response.rows || [];
+        const response = await api("/audit?" + params.toString());
+        const rows = response.rows || [];
+        journalTotal = response.total || rows.length;
+        journalData = append ? journalData.concat(rows) : rows;
+        journalOffset = journalData.length;
+        populateJournalActionFilter();
         renderJournal();
     } catch (e) {
-        document.querySelector("#journalTable tbody").innerHTML = `<tr><td colspan="5" class="empty-state">${escapeHtml(e.message)}</td></tr>`;
+        const tbody = document.querySelector("#journalTable tbody");
+        tbody.textContent = "";
+        const tr = document.createElement("tr");
+        const td = el("td", "", "Не удалось загрузить журнал: " + e.message);
+        td.colSpan = 5;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
     }
+}
+
+/** фильтр действий заполняем известными действиями; найденное в журнале дописываем, текущий выбор сохраняем */
+function populateJournalActionFilter() {
+    const select = document.getElementById("journalActionFilter");
+    if (!select) return;
+    const known = new Set(["all", ...Object.keys(JOURNAL_LABELS)]);
+    journalData.forEach(row => { if (row.action) known.add(row.action); });
+    const current = select.value || "all";
+    select.textContent = "";
+    known.forEach(action => {
+        const option = document.createElement("option");
+        option.value = action;
+        option.textContent = action === "all" ? "Все" : (JOURNAL_LABELS[action] || action);
+        select.appendChild(option);
+    });
+    select.value = known.has(current) ? current : "all";
 }
 
 function renderJournal() {
     const tbody = document.querySelector("#journalTable tbody");
-    tbody.innerHTML = "";
+    const note = document.getElementById("journalCount");
+    const more = document.getElementById("journalMoreBtn");
+    if (note) note.textContent = journalData.length ? `Показано ${journalData.length} из ${journalTotal}` : "";
+    if (more) more.hidden = journalData.length >= journalTotal;
+    tbody.textContent = "";
     if (!journalData.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Записей нет</td></tr>';
+        const tr = document.createElement("tr");
+        const td = el("td", "empty-state", "Записей нет");
+        td.colSpan = 5;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
         return;
     }
     journalData.forEach(row => {
         const details = row.payload ? JSON.stringify(row.payload) : "";
         const tr = document.createElement("tr");
-        tr.innerHTML = `
-            <td>${new Date(row.createdAt).toLocaleString("ru-RU")}</td>
-            <td>${escapeHtml(row.actorEmail || "—")}</td>
-            <td>${JOURNAL_LABELS[row.action] || escapeHtml(row.action)}</td>
-            <td>${escapeHtml(details.length > 160 ? details.slice(0, 160) + "…" : details)}</td>
-            <td>${escapeHtml(row.ip || "—")}</td>
-        `;
+        tr.appendChild(el("td", "", new Date(row.createdAt).toLocaleString("ru-RU")));
+        tr.appendChild(el("td", "", row.actorEmail || "—"));
+        tr.appendChild(el("td", "", JOURNAL_LABELS[row.action] || row.action));
+        const detailsCell = el("td", "cell-composition");
+        if (details.length > 160) {
+            const span = el("span", "", details.slice(0, 160) + "…");
+            const toggle = el("button", "btn-link", "показать целиком");
+            toggle.type = "button";
+            toggle.addEventListener("click", () => {
+                const truncated = span.textContent.endsWith("…");
+                span.textContent = truncated ? details : details.slice(0, 160) + "…";
+                toggle.textContent = truncated ? "свернуть" : "показать целиком";
+            });
+            detailsCell.append(span, document.createTextNode(" "), toggle);
+        } else {
+            detailsCell.textContent = details;
+        }
+        tr.appendChild(detailsCell);
+        tr.appendChild(el("td", "", row.ip || "—"));
         tbody.appendChild(tr);
     });
 }
@@ -1777,12 +2007,50 @@ function renderAnalytics() {
     if (!positionsTbody || !segmentsTbody) return;
     const positions = (analyticsData && analyticsData.positions) || [];
     const segments = (analyticsData && analyticsData.segments) || [];
-    positionsTbody.innerHTML = positions.length
-        ? positions.map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${p.count}</td><td>${p.paidCount}</td><td>${p.paidShare}%</td><td>${formatMoney(p.sum)}</td></tr>`).join("")
-        : '<tr><td colspan="5" class="empty-state">Нет данных за выбранный период</td></tr>';
-    segmentsTbody.innerHTML = segments.length
-        ? segments.map(s => `<tr><td>${escapeHtml(s.key)}</td><td>${s.deals}</td><td>${s.paid}</td><td>${s.conversion}%</td><td>${formatMoney(s.sumKp)}</td><td>${formatMoney(s.avgCheck)}</td><td>${formatMoney(s.sumDeal)}</td><td>${s.addonShare}%</td></tr>`).join("")
-        : '<tr><td colspan="8" class="empty-state">Нет данных за выбранный период</td></tr>';
+    positionsTbody.textContent = "";
+    if (!positions.length) {
+        const tr = document.createElement("tr");
+        const td = el("td", "empty-state");
+        td.colSpan = 5;
+        td.appendChild(document.createTextNode("Нет данных за выбранный период: у КП в окне нет сохранённого состава — рейтинг собирает позиции из конструктора. "));
+        const link = el("a", "", "Открыть реестр");
+        link.href = "/admin/report";
+        td.appendChild(link);
+        tr.appendChild(td);
+        positionsTbody.appendChild(tr);
+    } else {
+        positions.forEach(p => {
+            const tr = document.createElement("tr");
+            tr.appendChild(el("td", "", p.name));
+            tr.appendChild(el("td", "num", String(p.count)));
+            tr.appendChild(el("td", "num", String(p.paidCount)));
+            tr.appendChild(el("td", "num", p.paidShare + "%"));
+            tr.appendChild(el("td", "num", formatMoney(p.sum)));
+            positionsTbody.appendChild(tr);
+        });
+    }
+    segmentsTbody.textContent = "";
+    if (!segments.length) {
+        const tr = document.createElement("tr");
+        const td = el("td", "empty-state");
+        td.colSpan = 8;
+        td.textContent = "Нет данных за выбранный период: сегменты берутся из сделок amoCRM — если у сделок нет сегмента, строка «не указан» и суммы нулевые";
+        tr.appendChild(td);
+        segmentsTbody.appendChild(tr);
+    } else {
+        segments.forEach(s => {
+            const tr = document.createElement("tr");
+            tr.appendChild(el("td", "", s.key));
+            tr.appendChild(el("td", "num", String(s.deals)));
+            tr.appendChild(el("td", "num", String(s.paid)));
+            tr.appendChild(el("td", "num", s.conversion + "%"));
+            tr.appendChild(el("td", "num", formatMoney(s.sumKp)));
+            tr.appendChild(el("td", "num", formatMoney(s.avgCheck)));
+            tr.appendChild(el("td", "num", formatMoney(s.sumDeal)));
+            tr.appendChild(el("td", "num", s.addonShare + "%"));
+            segmentsTbody.appendChild(tr);
+        });
+    }
     const filter = document.getElementById("positionsSegmentFilter");
     if (filter) {
         const current = filter.value;

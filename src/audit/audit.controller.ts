@@ -11,8 +11,17 @@ export class AuditController {
   constructor(private readonly audit: AuditService) {}
 
   @Get()
-  async list(@Query("limit") limit?: string) {
-    const rows = await this.audit.list(Number(limit) || 200);
+  async list(@Query() query: Record<string, string>) {
+    const limit = Number(query.limit) || 200;
+    const offset = Number(query.offset) || 0;
+    const { rows, total } = await this.audit.list({
+      action: query.action || undefined,
+      actor: query.actor || undefined,
+      from: query.from || undefined,
+      to: query.to || undefined,
+      limit,
+      offset,
+    });
     return {
       rows: rows.map((row) => ({
         id: row.id,
@@ -29,6 +38,9 @@ export class AuditController {
         ip: row.ip,
         createdAt: row.createdAt,
       })),
+      total,
+      limit,
+      offset,
     };
   }
 }
