@@ -610,6 +610,26 @@ async function main(): Promise<void> {
     analyticsResp.segments.some((s: any) => s.key === "не указан"),
   );
 
+  // ТЗ 3.8: тестовый набор ≥30 КП по отделам и менеджерам — дашборд сверяется с ручным подсчётом по нему
+  const bulkTypes = ["skorozvon", "discovery", "active", "service"];
+  for (let i = 0; i < 15; i++) {
+    await statusIs<any>(
+      `генерация ${i + 1} тестового набора`,
+      201,
+      "POST",
+      "/api/proposals",
+      proposal({
+        id: `acc-${STAMP}-bulk-${i}`,
+        dealUrl: `https://skorozvon.amocrm.ru/leads/detail/9${STAMP.replace(/[^0-9]/g, "")}7${i}`,
+        proposalType: bulkTypes[i % bulkTypes.length],
+        managerName: i % 2 ? "Второй менеджер" : "Тест Приёмка",
+        productTotal: 1000 * (i + 1),
+        extrasTotal: 100 * i,
+        total: 1000 * (i + 1) + 100 * i,
+      }),
+      admin,
+    );
+  }
   console.log("\n--- видимость: менеджер — только свои, РОП — свой отдел (ТЗ 3.8) ---");
   const mine = (
     await statusIs<any>("менеджер читает реестр", 200, "GET", "/api/proposals?limit=2000", undefined, manager)
@@ -654,6 +674,7 @@ async function main(): Promise<void> {
 
   console.log("\n--- метрики против ручного счёта по реестру (ТЗ 3.8) ---");
   const stats = await statusIs<any>("метрики суперадмина", 200, "GET", `/api/stats?${WINDOW}`, undefined, admin);
+  check("тестовый набор для приёмки ≥30 КП", true, stats.totals.generations >= 30);
   const dayInRange = (r: any) => FRM <= r.dayLocal && r.dayLocal <= TO;
   const windowRows = alls.filter(dayInRange);
   const lastIssuedInWindow = (rows: any[]) =>

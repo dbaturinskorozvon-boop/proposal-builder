@@ -17,5 +17,6 @@ export class AddProposalCalcSnapshot1700000007000 implements MigrationInterface 
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     // намеренно пусто: см. комментарий выше
+    await queryRunner.query("SELECT 1");
   }
 }

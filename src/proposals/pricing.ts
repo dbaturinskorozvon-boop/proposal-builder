@@ -52,6 +52,9 @@ export interface RecalcTotals {
   total: number;
   periodTotal: number;
   monthlyTotal: number;
+  /** вспомогательные числа расчёта: минуты и входящая АТС — в итог не входят, но видны в карточке */
+  minutesMonthly: number;
+  incomingAtcMonthly: number;
 }
 
 /** снимок справочника data.json, который читает расчёт */
@@ -308,5 +311,7 @@ export function recalcTotals(catalog: CatalogView, calc: CalcInput): RecalcTotal
     total: round(periodTotal),
     periodTotal,
     monthlyTotal: round(monthlyTotal),
+    minutesMonthly: round(minutesMonthly),
+    incomingAtcMonthly: round(incomingAtcMonthly),
   };
 }
