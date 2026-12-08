@@ -127,8 +127,12 @@ const pick = (iso: string): void => {
   open.value = false;
 };
 
+const pop = ref<HTMLElement | null>(null);
 const onDocPointer = (event: Event): void => {
-  if (openState.value && root.value && !root.value.contains(event.target as Node)) open.value = false;
+  const target = event.target as Node;
+  if (!openState.value) return;
+  if (root.value?.contains(target) || pop.value?.contains(target)) return;
+  open.value = false;
 };
 const onKeydown = (event: KeyboardEvent): void => {
   if (event.key === "Escape") open.value = false;
@@ -150,7 +154,10 @@ onBeforeUnmount(() => {
       <input
         readonly
         :value="shown || props.placeholder"
-        :class="['input h-10 w-full', shown ? 'text-ink' : 'text-ink-mute']"
+        :class="[
+          'input h-10 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:border-brand',
+          shown ? 'text-ink' : 'text-ink-mute',
+        ]"
         :aria-label="props.label || 'Дата'"
         tabindex="0"
       />
@@ -159,45 +166,53 @@ onBeforeUnmount(() => {
         aria-hidden="true"
       ></i>
     </span>
-    <div
-      v-if="open"
-      class="z-50 rounded-2xl border border-base-300 bg-base-100 p-3 shadow-xl"
-      :style="popStyle"
-      role="dialog"
-      :aria-label="`Календарь, ${title}`"
-    >
-      <div class="flex items-center justify-between">
-        <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Предыдущий месяц" @click="shift(-1)">
-          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-        </button>
-        <p class="text-sm font-semibold text-ink">{{ title }}</p>
-        <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Следующий месяц" @click="shift(1)">
-          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-        </button>
+    <Teleport to="body">
+      <div
+        v-if="open"
+        ref="pop"
+        class="fixed z-50 rounded-2xl border border-base-300 bg-base-100 p-3 shadow-xl"
+        :style="popStyle"
+        role="dialog"
+        :aria-label="`Календарь, ${title}`"
+      >
+        <div class="flex items-center justify-between">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm btn-square"
+            aria-label="Предыдущий месяц"
+            @click="shift(-1)"
+          >
+            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+          </button>
+          <p class="text-sm font-semibold text-ink">{{ title }}</p>
+          <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Следующий месяц" @click="shift(1)">
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="mt-2 grid grid-cols-7 gap-1 text-center text-xs text-ink-mute">
+          <span v-for="wd in WEEKDAYS" :key="wd">{{ wd }}</span>
+        </div>
+        <div class="mt-1 grid grid-cols-7 gap-1">
+          <button
+            v-for="cell in cells"
+            :key="cell.iso"
+            type="button"
+            class="btn btn-ghost btn-sm h-8 w-8 rounded-full p-0 text-sm font-normal"
+            :class="
+              cell.selected
+                ? 'bg-brand text-white hover:bg-brand-dark'
+                : cell.today
+                  ? 'border border-ink/40'
+                  : cell.outside
+                    ? 'text-ink/35'
+                    : 'text-ink'
+            "
+            @click="pick(cell.iso)"
+          >
+            {{ cell.day }}
+          </button>
+        </div>
       </div>
-      <div class="mt-2 grid grid-cols-7 gap-1 text-center text-xs text-ink-mute">
-        <span v-for="wd in WEEKDAYS" :key="wd">{{ wd }}</span>
-      </div>
-      <div class="mt-1 grid grid-cols-7 gap-1">
-        <button
-          v-for="cell in cells"
-          :key="cell.iso"
-          type="button"
-          class="btn btn-ghost btn-sm h-8 w-8 rounded-full p-0 text-sm font-normal"
-          :class="
-            cell.selected
-              ? 'bg-brand text-white hover:bg-brand-dark'
-              : cell.today
-                ? 'border border-ink/40'
-                : cell.outside
-                  ? 'text-ink/35'
-                  : 'text-ink'
-          "
-          @click="pick(cell.iso)"
-        >
-          {{ cell.day }}
-        </button>
-      </div>
-    </div>
+    </Teleport>
   </label>
 </template>
