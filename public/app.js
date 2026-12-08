@@ -4049,6 +4049,102 @@ async function printProposal() {
     if (requireDealLink() && await logProposalEvent()) window.print();
 }
 
+/**
+ * Состав КП строками для реестра (ТЗ 3.4, 3.6): имя как в PDF, категория (продукт/доп-услуга),
+ * сумма в месяц и разовая. Реестр выводит из этих строк число допов и текст состава; ссылка на
+ * прайс (`ref`) нужна серверу, чтобы пересчитать состав по актуальному прайсу. Сумма строк
+ * сходится с итогом КП: monthly * periodMonths + oneTime.
+ */
+function buildProposalItems(totals) {
+    const items = [];
+    const periodMonths = totals.periodMonths;
+    const operators = parseInt(state.operatorsCount) || 0;
+    const minutes = parseInt(state.minutesCount) || 0;
+    const periodLabel = totals.isDaily ? "дневной тариф" : periodMonths + " мес";
+    const push = (ref, name, category, monthly, oneTime, qty) => {
+        if (!(monthly > 0) && !(oneTime > 0)) return;
+        items.push({
+            ref: ref,
+            name: name,
+            category: category,
+            monthly: Math.round(monthly * 100) / 100,
+            oneTime: Math.round(oneTime * 100) / 100,
+            qty: qty || 1,
+            periodMonths: periodMonths
+        });
+    };
+
+    // лицензия: сумма в месяц уже содержит количество операторов
+    const tariffInfo = (adminData.tariffs.operatorLicense || {})[state.tariff] || {};
+    push("operatorLicense." + state.tariff,
+        "Лицензия «" + (tariffInfo.name || state.tariff) + "» × " + operators + " операторов (" + periodLabel + ")",
+        "product", totals.licenseMonthly, 0, operators);
+
+    // телефония и опции Интернод — продукт; городской номер — разовая позиция
+    state.telephonyTypes.forEach(type => {
+        push("telephony." + type, getTelephonyName(type), "product", getTelephonyPrice(type, minutes), 0, 1);
+    });
+    if (totals.internodMavMonthly > 0)
+        push("telephony.internod.mav", "Интернод: МАВ × " + totals.internodMavAttemptsCount, "product", totals.internodMavMonthly, 0, totals.internodMavAttemptsCount);
+    if (totals.internodCarouselMonthly > 0)
+        push("telephony.internod.carousel", "Интернод: карусель номеров", "product", totals.internodCarouselMonthly, 0, 1);
+    const internodNumbersCount = parseInt(state.internodNumbersCount) || 1;
+    if (totals.internodNumbersMonthly > 0)
+        push("telephony.internod.numbers", "Интернод: номера × " + internodNumbersCount, "product", totals.internodNumbersMonthly, 0, internodNumbersCount);
+    if (totals.internodCityNumberOneTime > 0)
+        push("telephony.internod.city", "Интернод: городской номер × " + internodNumbersCount, "addon", 0, totals.internodCityNumberOneTime, internodNumbersCount);
+    if (totals.aiAmdMonthly > 0)
+        push("aiAds", "ИИ автоответчик × " + totals.aiAmdNumbersCount + " × " + totals.aiAmdAttemptsCount + " попыток", "product", totals.aiAmdMonthly, 0, totals.aiAmdNumbersCount);
+
+    // входящие линии: настройка разовая, месячная плата recurring
+    const incomingNumbersCount = parseInt(state.incomingNumbers) || 0;
+    if (incomingNumbersCount > 0 || totals.incomingSetup > 0 || totals.incomingMonthly > 0)
+        push("incoming.numbers", "Входящие номера × " + incomingNumbersCount, "product", totals.incomingMonthly, totals.incomingSetup, incomingNumbersCount);
+
+    // доп-услуги: функции, Дискавери, АТС, входящая АТС, KOR-2
+    state.selectedFeatures.forEach(featureId => {
+        const feature = adminData.features.find(f => f.id === featureId);
+        if (!feature) return;
+        const qty = parseInt(state.featureQuantities[feature.id]) || 1;
+        if (feature.period === "dedicated") {
+            push("feature." + feature.id, feature.name, "addon", 0, parseInt(state.featureQuantities[feature.id]) || feature.price || 0, 1);
+        } else if (feature.price === null) {
+            push("feature." + feature.id, feature.name, "addon", parseInt(state.featureQuantities[feature.id]) || 0, 0, 1);
+        } else if (feature.period === "monthly_per_guest" || feature.period === "monthly_per_admin") {
+            push("feature." + feature.id, feature.name + (qty > 1 ? " × " + qty : ""), "addon", feature.price * qty, 0, qty);
+        } else {
+            push("feature." + feature.id, feature.name, "addon", feature.price, 0, 1);
+        }
+    });
+    Object.entries(state.selectedDiscovery).forEach(function (entry) {
+        const productId = entry[0], optionId = entry[1];
+        if (!optionId) return;
+        const product = adminData.discoveryProducts.find(p => p.id === productId);
+        if (!product) return;
+        const option = product.pricingOptions.find(o => o.id === optionId);
+        if (!option) return;
+        const name = product.name + " — " + option.name;
+        if (product.period === "per_contact") push("discovery." + productId + "/" + optionId, name, "addon", 0, option.price, 1);
+        else push("discovery." + productId + "/" + optionId, name, "addon", option.price, 0, 1);
+    });
+    if (state.atcType !== "none" && totals.atcTotal > 0) {
+        const atcCount = parseInt(state.atcCount) || 1;
+        const atc = (adminData.tariffs.atc || {})[state.atcType] || {};
+        push("atc." + state.atcType, "АТС «" + (atc.name || state.atcType) + "» × " + atcCount, "addon", 0, totals.atcTotal, atcCount);
+    }
+    if (totals.incomingAtcFixedPrice > 0)
+        push("incoming.atc", "Виртуальная АТС (входящие), фикс", "addon", 0, totals.incomingAtcFixedPrice, 1);
+    if (totals.kor2AiTotal > 0) push("kor2.autoInformer", "Автоинформер (КОР-2)", "addon", 0, totals.kor2AiTotal, 1);
+    if (totals.kor2TrTotal > 0) push("kor2.templateRobots", "Шаблоны роботов (КОР-2)", "addon", 0, totals.kor2TrTotal, 1);
+
+    // сумма строк обязана сходиться с итогом КП: иначе реестр и PDF разойдутся
+    const sum = items.reduce((acc, item) => acc + item.monthly * item.periodMonths + item.oneTime, 0);
+    if (Math.abs(sum - totals.periodTotal) > 1) {
+        console.warn("Состав реестра: сумма строк расходится с итогом КП:", sum, totals.periodTotal);
+    }
+    return items;
+}
+
 function buildProposalLogEvent() {
     const totals = calculate();
     const periodMonths = totals.periodMonths;
@@ -4066,7 +4162,8 @@ function buildProposalLogEvent() {
         proposalType: state.proposalType,
         productTotal: Math.round(productTotal),
         extrasTotal: Math.round(extrasTotal),
-        total: Math.round(totals.periodTotal)
+        total: Math.round(totals.periodTotal),
+        items: buildProposalItems(totals)
     };
 }
 
@@ -4106,6 +4203,7 @@ function buildProposalRecord(event) {
         productTotal: event.productTotal,
         extrasTotal: event.extrasTotal,
         total: event.total,
+        items: event.items && event.items.length ? event.items : null,
         source: "builder"
     };
 }

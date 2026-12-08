@@ -439,6 +439,78 @@ async function main(): Promise<void> {
     manager,
   );
 
+  console.log("\n--- состав КП и снимок РОПа (ТЗ 3.4, 3.6) ---");
+  const withItems = await statusIs<any>(
+    "КП с составом записано",
+    201,
+    "POST",
+    "/api/proposals",
+    proposal({
+      id: `acc-${STAMP}-items`,
+      items: [
+        {
+          ref: "operatorLicense.pro",
+          name: "Лицензия «Профессиональный» × 3 оператора (3 мес)",
+          category: "product",
+          monthly: 8700,
+          oneTime: 0,
+          qty: 3,
+          periodMonths: 3,
+        },
+        {
+          ref: "telephony.md_basic",
+          name: "Модуль дозвона: базовый",
+          category: "product",
+          monthly: 3500,
+          oneTime: 0,
+          qty: 1,
+          periodMonths: 3,
+        },
+        {
+          ref: "feature.auto_redial",
+          name: "Автоперезвон по пропущенным",
+          category: "addon",
+          monthly: 1000,
+          oneTime: 0,
+          qty: 1,
+          periodMonths: 3,
+        },
+      ],
+    }),
+    manager,
+  );
+  const itemsRow = (
+    await statusIs<any>(
+      "строка с составом в реестре",
+      200,
+      "GET",
+      `/api/proposals?id=${withItems.id}`,
+      undefined,
+      admin,
+    )
+  ).rows[0];
+  check("число допов выведено из состава", 1, itemsRow.addonsCount);
+  check(
+    "состав — имена позиций",
+    ["Лицензия «Профессиональный» × 3 оператора (3 мес)", "Модуль дозвона: базовый", "Автоперезвон по пропущенным"],
+    itemsRow.composition,
+  );
+  check("снимок РОПа отдела на момент создания", ["РОП КОР-2"], itemsRow.ropSnapshot);
+  check("ссылка на сделку в строке реестра", true, Boolean(itemsRow.dealUrl));
+  const junkItems = await statusIs<any>(
+    "мусор в составе не ломает запись",
+    201,
+    "POST",
+    "/api/proposals",
+    proposal({ id: `acc-${STAMP}-junkitems`, items: "состав" }),
+    manager,
+  );
+  const junkRow = (
+    await statusIs<any>("строка с мусором в реестре", 200, "GET", `/api/proposals?id=${junkItems.id}`, undefined, admin)
+  ).rows[0];
+  check("состав не выдуман", null, junkRow.composition);
+  check("допы не выдуманы", null, junkRow.addonsCount);
+
   console.log("\n--- видимость: менеджер — только свои, РОП — свой отдел (ТЗ 3.8) ---");
   const mine = (
     await statusIs<any>("менеджер читает реестр", 200, "GET", "/api/proposals?limit=2000", undefined, manager)
@@ -485,8 +557,12 @@ async function main(): Promise<void> {
   const stats = await statusIs<any>("метрики суперадмина", 200, "GET", `/api/stats?${WINDOW}`, undefined, admin);
   const dayInRange = (r: any) => FRM <= r.dayLocal && r.dayLocal <= TO;
   const windowRows = alls.filter(dayInRange);
-  const lastIssuedInWindow = (rows: any[]) => rows.filter((r) => r.status === "issued" &&
-    !rows.some((other) => other.status === "issued" && other.dealKey === r.dealKey && other.version > r.version));
+  const lastIssuedInWindow = (rows: any[]) =>
+    rows.filter(
+      (r) =>
+        r.status === "issued" &&
+        !rows.some((other) => other.status === "issued" && other.dealKey === r.dealKey && other.version > r.version),
+    );
   const latestIssued = lastIssuedInWindow(windowRows);
   const dealKeys = windowRows.filter((r: any) => r.status === "issued").map((r: any) => r.dealKey || `p:${r.id}`);
   const deals = new Set(dealKeys).size;
@@ -552,6 +628,11 @@ async function main(): Promise<void> {
     .filter((l) => l.length);
   check("разделитель «;»", true, lines[0].includes(";"));
   check("кириллица в заголовке", true, lines[0].includes("Менеджер") && lines[0].includes("Итого"));
+  check(
+    "статус, состав и РОП в заголовке CSV",
+    true,
+    lines[0].includes("Статус") && lines[0].includes("Состав") && lines[0].includes("РОП"),
+  );
   check("строк = записи + заголовок", windowRows.length + 1, lines.length);
   const csvManager = await call("GET", `/api/export/proposals.csv?${WINDOW}`, undefined, manager);
   check("CSV менеджера доступен", 200, csvManager.status);

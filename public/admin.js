@@ -1248,19 +1248,26 @@ function renderReport() {
     const proposalsTbody = document.querySelector("#reportProposalsTable tbody");
     proposalsTbody.innerHTML = "";
     if (filtered.length === 0) {
-        proposalsTbody.innerHTML = '<tr><td colspan="7" class="empty-state">Нет данных за выбранный период</td></tr>';
+        proposalsTbody.innerHTML = '<tr><td colspan="10" class="empty-state">Нет данных за выбранный период</td></tr>';
     } else {
         filtered.slice().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).forEach(p => {
             const tr = document.createElement("tr");
             const date = p.createdAt ? new Date(p.createdAt).toLocaleDateString("ru-RU") : "";
+            const status = p.status === "draft" ? "Черновик" : "Выставлено";
+            const names = compositionNames(p.composition);
+            const shown = names.length > 3 ? names.slice(0, 3).join(", ") + " …" : names.join(", ");
+            const dealTitle = p.deal && p.deal.stage ? p.deal.stage + (p.deal.price ? " — " + formatMoney(p.deal.price) : "") : "";
             tr.innerHTML = `
                 <td>${date}</td>
                 <td>${escapeHtml(p.managerName || "Не указан")}</td>
                 <td>${escapeHtml(p.company || "—")}${p.version > 1 ? ` <span class="editor-card-subtitle">в.${p.version}</span>` : ""}</td>
                 <td>${escapeHtml(proposalTypeLabel(p.proposalType))}</td>
+                <td>${status}</td>
+                <td class="cell-composition"${names.length ? ` title="${escapeHtml(names.join(", "))}"` : ""}>${shown ? escapeHtml(shown) : "—"}</td>
                 <td>${formatMoney(p.productTotal)}</td>
                 <td>${formatMoney(p.extrasTotal)}</td>
                 <td>${formatMoney(p.total)}</td>
+                <td>${p.dealUrl ? `<a href="${escapeHtml(p.dealUrl)}" target="_blank" rel="noopener"${dealTitle ? ` title="${escapeHtml(dealTitle)}"` : ""}>сделка</a>` : "—"}</td>
             `;
             proposalsTbody.appendChild(tr);
         });
@@ -1270,6 +1277,15 @@ function renderReport() {
 function directionName(id) {
     const d = DIRECTIONS.find(dir => dir.id === id);
     return d ? d.name : id;
+}
+
+/** состав КП из реестра: старые записи хранят массив строк, новые — объекты {name, …} */
+function compositionNames(composition) {
+    if (!Array.isArray(composition)) return [];
+    return composition
+        .map(entry => typeof entry === "string" ? entry : (entry && typeof entry === "object" && entry.name) || "")
+        .map(name => String(name).trim())
+        .filter(Boolean);
 }
 
 /** «1 бонус», «2 бонуса», «5 бонусов»: счётчик должен читаться как текст */

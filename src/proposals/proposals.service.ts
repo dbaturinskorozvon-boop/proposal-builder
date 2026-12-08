@@ -3,9 +3,10 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { randomUUID } from "crypto";
 import { Repository } from "typeorm";
 import { Proposal } from "../entities/proposal.entity";
+import { User } from "../entities/user.entity";
 import { SessionUser } from "../common/access";
 import { toProposalJson } from "../common/serialize";
-import { dayLocal, dealKeyOf, nowIso } from "../common/utils";
+import { dayLocal, dealKeyOf, nowIso, parseJsonArray } from "../common/utils";
 import { dateTime } from "../common/format";
 import { numberOr, textOrNull } from "../shape/shape";
 import { applyScope } from "./scope";
@@ -15,6 +16,7 @@ import { CatalogService } from "../catalog/catalog.service";
 import { DEAL_LINK_ERROR, parseDealLink } from "./deal-link";
 import { AmocrmService } from "../amocrm/amocrm.service";
 import { DealSync } from "../entities/deal-sync.entity";
+import { normalizeItems } from "./items";
 
 /** тип КП -> направление. Совпадает с DIRECTIONS в admin.js; если придёт неизвестный — пишем как есть. */
 const TYPE_TO_DEPARTMENT: Record<string, string> = {
@@ -35,6 +37,7 @@ const authorOf = (row: Proposal): string =>
 export class ProposalsService {
   constructor(
     @InjectRepository(Proposal) private readonly proposals: Repository<Proposal>,
+    @InjectRepository(User) private readonly users: Repository<User>,
     private readonly audit: AuditService,
     private readonly catalog: CatalogService,
     private readonly amocrm: AmocrmService,
@@ -77,6 +80,16 @@ export class ProposalsService {
           ? JSON.stringify(dto.managerDepartments.map(String))
           : null;
 
+    // состав КП: строки, из которых оно сложилось (ТЗ 3.4, 3.6). Из них сервер выводит число
+    // допов и текст состава; если форма прислала своё — приоритет у формы.
+    const items = normalizeItems(dto.items);
+    const composition =
+      dto.composition === null || dto.composition === undefined
+        ? items
+          ? items.map((item) => item.name)
+          : null
+        : dto.composition;
+
     const row = new Proposal();
     row.id = textOrNull(dto.id, 80) || randomUUID();
     if (!Number.isFinite(Date.parse(createdAt))) throw new BadRequestException("Некорректная дата КП");
@@ -87,6 +100,10 @@ export class ProposalsService {
     row.managerName = managerName;
     row.departmentKey = textOrNull(dto.departmentKey, 40) || (type ? TYPE_TO_DEPARTMENT[type] || null : null);
     row.managerDepartments = managerDepartments;
+    row.ropSnapshot = await this.ropSnapshotFor(
+      row.departmentKey,
+      managerDepartments ? parseJsonArray(managerDepartments) : [],
+    );
     row.company = company;
     row.proposalType = type;
     row.dealUrl = dealUrl;
@@ -95,11 +112,11 @@ export class ProposalsService {
     row.productTotal = numberOr(dto.productTotal);
     row.extrasTotal = numberOr(dto.extrasTotal);
     row.total = numberOr(dto.total);
-    row.addonsCount = dto.addonsCount;
+    row.addonsCount = dto.addonsCount ?? (items ? items.filter((item) => item.category === "addon").length : null);
     row.discountAmount = numberOr(dto.discountAmount);
     row.priceVersion = textOrNull(dto.priceVersion, 64) || (await this.catalog.current()).sha.slice(0, 12);
-    row.composition = dto.composition === null ? null : JSON.stringify(dto.composition);
-    row.itemsJson = dto.items === null ? null : JSON.stringify(dto.items);
+    row.composition = composition === null ? null : JSON.stringify(composition);
+    row.itemsJson = items ? JSON.stringify(items) : null;
     row.source = textOrNull(dto.source, 40) || (user.role === "manager" ? "builder" : "admin");
     row.ip = ip;
     row.userId = user.id ?? null;
@@ -146,6 +163,21 @@ export class ProposalsService {
       ip,
     );
     return { id: row.id, version: row.versionNumber, dealKey: row.dealKey, isLatest: true, status: row.status };
+  }
+
+  /**
+   * Снимок РОПа на момент создания (ТЗ 3.4): кто вёл отдел, когда КП было выставлено. Команда
+   * меняется, а запись хранит ту, что действовала; у старых строк снимка нет.
+   */
+  private async ropSnapshotFor(departmentKey: string | null, managerDepartments: string[]): Promise<string | null> {
+    const keys = new Set(managerDepartments.filter(Boolean));
+    if (departmentKey) keys.add(departmentKey);
+    if (!keys.size) return null;
+    const rops = await this.users.find({ where: { role: "rop", isActive: 1 } });
+    const covering = rops
+      .filter((rop) => parseJsonArray(rop.departments).some((key) => keys.has(key)))
+      .map((rop) => ({ id: rop.id, fullName: rop.fullName }));
+    return covering.length ? JSON.stringify(covering) : null;
   }
 
   private builder(user: SessionUser, query: Record<string, unknown>) {
@@ -280,7 +312,7 @@ export class ProposalsService {
         paidDeals: paid.length,
         paidAmount: round(paidAmount),
         paidProposalAmount: round(sum(paid, (row) => row.total)),
-        conversionPercent: deals.size ? round(100 * paid.length / deals.size) : 0,
+        conversionPercent: deals.size ? round((100 * paid.length) / deals.size) : 0,
         generations: rows.length,
         sumTotal: round(sumTotal),
         sumProduct: round(sum(latestIssued, (row) => row.productTotal)),

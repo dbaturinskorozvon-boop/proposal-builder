@@ -1,4 +1,6 @@
 import { Proposal } from "../entities/proposal.entity";
+import { compositionNames } from "./items";
+import { snapshotNames } from "../common/utils";
 
 /**
  * Excel русской локали ждёт UTF-8 с BOM, разделитель «;» и запятую в дробях —
@@ -8,6 +10,7 @@ export const CSV_HEADER = [
   "Дата (Тюмень)",
   "Время (Тюмень)",
   "Менеджер",
+  "РОП",
   "Направление",
   "Компания",
   "Тип КП",
@@ -15,11 +18,13 @@ export const CSV_HEADER = [
   "ID сделки",
   "Версия",
   "Последняя",
+  "Статус",
   "Продукт",
   "Допы",
   "Итого",
   "Скидка",
   "Позиций допов",
+  "Состав",
   "Версия прайса",
   "Кем записано",
   "IP",
@@ -35,6 +40,20 @@ const cell = (value: unknown): string => {
 
 const yesNo = (value: number): string => (Number(value) === 1 ? "да" : "нет");
 
+const statusLabel = (status: string): string => (status === "draft" ? "черновик" : "выставлено");
+
+const namesCell = (value: unknown): string => {
+  let parsed = value;
+  if (typeof value === "string" && value) {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      parsed = null;
+    }
+  }
+  return compositionNames(parsed).join("; ");
+};
+
 /** время по Тюмени из ISO UTC */
 const timeLocal = (iso: string): string => {
   const date = new Date(new Date(iso).getTime() + 5 * 60 * 60 * 1000);
@@ -49,6 +68,7 @@ export function proposalsCsv(rows: Proposal[]): string {
         row.dayLocal,
         timeLocal(row.createdAt),
         row.managerName,
+        snapshotNames(row.ropSnapshot).join("; "),
         row.departmentKey,
         row.company,
         row.proposalType,
@@ -56,11 +76,13 @@ export function proposalsCsv(rows: Proposal[]): string {
         row.dealId,
         row.versionNumber,
         yesNo(row.isLatest),
+        statusLabel(row.status),
         csvMoney(row.productTotal),
         csvMoney(row.extrasTotal),
         csvMoney(row.total),
         csvMoney(row.discountAmount),
         row.addonsCount ?? "",
+        namesCell(row.composition),
         row.priceVersion,
         row.source,
         row.ip,

@@ -1,7 +1,7 @@
 import { AuditLog } from "../entities/audit-log.entity";
 import { Proposal } from "../entities/proposal.entity";
 import { User } from "../entities/user.entity";
-import { parseJsonArray } from "./utils";
+import { parseJsonArray, snapshotNames } from "./utils";
 
 /** SQLite хранит флаги целыми, фронт ждёт true/false — приводим в одном месте. */
 export const toBool = (value: number | null | undefined): boolean => Number(value) === 1;
@@ -39,6 +39,7 @@ export function toProposalJson(row: Proposal) {
     managerName: row.managerName,
     departmentKey: row.departmentKey,
     managerDepartments: parseJsonArray(row.managerDepartments),
+    ropSnapshot: snapshotNames(row.ropSnapshot),
     company: row.company,
     proposalType: row.proposalType,
     dealUrl: row.dealUrl,

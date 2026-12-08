@@ -36,6 +36,10 @@ export class Proposal {
   @Column({ name: "manager_departments", type: "text", nullable: true })
   managerDepartments: string | null;
 
+  /** РОПы, которые вели отдел на момент создания (ТЗ 3.4): [{id, fullName}] или null — снэпшот, не ссылка */
+  @Column({ name: "rop_snapshot", type: "text", nullable: true })
+  ropSnapshot: string | null;
+
   @Column({ type: "text", nullable: true })
   company: string | null;
 

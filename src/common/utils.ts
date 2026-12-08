@@ -44,3 +44,16 @@ export const parseJsonArray = (text: string | null | undefined): string[] => {
     return [];
   }
 };
+
+/** Имена из JSON-снимка вида [{id, fullName}]: «РОП КОР-2» и т.п.; мусор — пустой список. */
+export const snapshotNames = (text: string | null | undefined): string[] => {
+  try {
+    const value = JSON.parse(String(text || "null"));
+    if (!Array.isArray(value)) return [];
+    return value
+      .map((entry) => (entry && typeof entry === "object" ? String((entry as any).fullName ?? "").trim() : ""))
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+};
