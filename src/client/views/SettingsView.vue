@@ -81,7 +81,7 @@ const short = (sha: string): string => sha.slice(0, 10);
             </td>
             <td class="text-right">
               <KpButton v-if="row.sha !== currentSha" variant="secondary" size="small" @click="restore(row.sha)">
-                Вернуть
+                <i class="fa-solid fa-rotate-left mr-2" aria-hidden="true"></i>Вернуть
               </KpButton>
             </td>
           </tr>

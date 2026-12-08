@@ -74,6 +74,13 @@ export const recalcTotalsShape = shape({
   /** вспомогательные числа расчёта: минуты и входящая АТС — в итог не входят, но видны в карточке */
   minutesMonthly: number(0),
   incomingAtcMonthly: number(0),
+  /** разбивка итогов для превью КП: строки документа, сумма которых равна periodTotal */
+  licenseTotal: number(0),
+  telephonyTotal: number(0),
+  featuresTotal: number(0),
+  discoveryTotal: number(0),
+  autoInformerTotal: number(0),
+  robotsTotal: number(0),
 });
 export type RecalcTotals = Infer<typeof recalcTotalsShape>;
 
@@ -353,5 +360,14 @@ export function recalcTotals(catalog: CatalogView, calc: CalcInput): RecalcTotal
     monthlyTotal: round(monthlyTotal),
     minutesMonthly: round(minutesMonthly),
     incomingAtcMonthly: round(incomingAtcMonthly),
+    // строки превью КП: те же числа, что входят в periodTotal, но по блокам документа
+    licenseTotal: round(licensePeriod),
+    telephonyTotal: round(
+      moduleMonthly * periodMonths + incomingSetup + incomingAtcFixedPrice + atcTotal + internodCityNumberOneTime,
+    ),
+    featuresTotal: round(featuresMonthly * periodMonths + featuresOneTime),
+    discoveryTotal: round(discoveryMonthly * periodMonths + discoveryOneTime),
+    autoInformerTotal: round(kor2.aiTotal),
+    robotsTotal: round(kor2.trTotal),
   };
 }

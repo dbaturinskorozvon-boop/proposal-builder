@@ -127,10 +127,11 @@ const csvHref = computed(() => exportCsvHref(filters));
             <KpBadge :text="row.status" :tone="statusTone(row.status)" />
             <span
               v-if="row.totalsMismatch"
-              class="ml-2 text-warning"
+              class="ml-2 inline-flex items-center gap-1 text-warning"
               title="Клиентские суммы расходятся с серверным пересчётом"
-              >⚠</span
             >
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>сверка
+            </span>
           </td>
           <td class="num">v{{ formatNumber(row.version) }}{{ row.isLatest ? "" : " (не актуально)" }}</td>
           <td class="num">{{ formatMoney(row.productTotal) }}</td>

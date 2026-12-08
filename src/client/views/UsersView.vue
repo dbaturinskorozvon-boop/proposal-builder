@@ -162,7 +162,9 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
       <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
       <span v-else-if="loading" class="text-sm text-ink/60">Загружаем учётки…</span>
       <span v-else class="text-sm text-ink/60">Учёток: {{ rows.length }}</span>
-      <KpButton @click="openCreate">Создать учётку</KpButton>
+      <KpButton @click="openCreate"
+        ><i class="fa-solid fa-user-plus mr-2" aria-hidden="true"></i>Создать учётку</KpButton
+      >
     </div>
 
     <KpTable>
@@ -191,13 +193,17 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
             <p v-if="row.lastLoginAt" class="mt-1 text-xs text-ink/50">вход {{ formatDateTime(row.lastLoginAt) }}</p>
           </td>
           <td class="whitespace-nowrap">
-            <KpButton variant="secondary" size="small" @click="openEdit(row)">Правка</KpButton>
-            <KpButton variant="secondary" size="small" class="ml-2" @click="requestReset(row)">Пароль</KpButton>
+            <KpButton variant="secondary" size="small" @click="openEdit(row)"
+              ><i class="fa-solid fa-pen mr-2" aria-hidden="true"></i>Правка</KpButton
+            >
+            <KpButton variant="secondary" size="small" class="ml-2" @click="requestReset(row)"
+              ><i class="fa-solid fa-key mr-2" aria-hidden="true"></i>Пароль</KpButton
+            >
             <KpButton v-if="row.lockedUntil" variant="secondary" size="small" class="ml-2" @click="requestUnlock(row)">
-              Разблокировать
+              <i class="fa-solid fa-lock-open mr-2" aria-hidden="true"></i>Разблокировать
             </KpButton>
             <KpButton variant="secondary" size="small" class="ml-2" @click="toggleActive(row)">
-              {{ row.isActive ? "Выключить" : "Включить" }}
+              <i class="fa-solid fa-power-off mr-2" aria-hidden="true"></i>{{ row.isActive ? "Выключить" : "Включить" }}
             </KpButton>
           </td>
         </tr>
@@ -235,8 +241,12 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
         </fieldset>
         <p v-if="editorError" role="alert" class="text-sm text-error">{{ editorError }}</p>
         <div class="flex justify-end gap-2">
-          <KpButton variant="secondary" @click="editorOpen = false">Отмена</KpButton>
-          <KpButton type="submit" :disabled="editorBusy">Сохранить</KpButton>
+          <KpButton variant="secondary" @click="editorOpen = false"
+            ><i class="fa-solid fa-xmark mr-2" aria-hidden="true"></i>Отмена</KpButton
+          >
+          <KpButton type="submit" :disabled="editorBusy"
+            ><i class="fa-solid fa-floppy-disk mr-2" aria-hidden="true"></i>Сохранить</KpButton
+          >
         </div>
       </form>
     </KpModal>
@@ -246,7 +256,7 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
         <p class="text-sm text-ink/70">{{ issued.email }} — пароль показывается один раз, скопируйте его сейчас.</p>
         <p class="rounded-2xl bg-base-200 p-3 font-mono text-base">{{ issued.password }}</p>
         <div class="flex justify-end">
-          <KpButton @click="copyPassword">Скопировать</KpButton>
+          <KpButton @click="copyPassword"><i class="fa-solid fa-copy mr-2" aria-hidden="true"></i>Скопировать</KpButton>
         </div>
       </div>
     </KpModal>

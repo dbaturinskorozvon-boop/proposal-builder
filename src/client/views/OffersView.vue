@@ -114,7 +114,9 @@ const parseItems = (text: string): string[] =>
       <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
       <span v-else-if="loading" class="text-sm text-ink/60">Загружаем справочник…</span>
       <span v-else-if="content" class="text-sm text-ink/60">Спецпредложений: {{ content.specialOffers.length }}</span>
-      <KpButton @click="openCreate">Добавить спецпредложение</KpButton>
+      <KpButton @click="openCreate"
+        ><i class="fa-solid fa-tags mr-2" aria-hidden="true"></i>Добавить спецпредложение</KpButton
+      >
     </div>
 
     <KpTable>
@@ -134,8 +136,12 @@ const parseItems = (text: string): string[] =>
           <td>{{ row.directions.map((key) => directionNames()[key] ?? key).join(", ") || "—" }}</td>
           <td class="num">{{ row.bonuses.length }}</td>
           <td class="whitespace-nowrap text-right">
-            <KpButton variant="secondary" size="small" @click="openEdit(index)">Правка</KpButton>
-            <KpButton variant="danger" size="small" class="ml-2" @click="remove(index)">Удалить</KpButton>
+            <KpButton variant="secondary" size="small" @click="openEdit(index)"
+              ><i class="fa-solid fa-pen mr-2" aria-hidden="true"></i>Правка</KpButton
+            >
+            <KpButton variant="danger" size="small" class="ml-2" @click="remove(index)"
+              ><i class="fa-solid fa-trash-can mr-2" aria-hidden="true"></i>Удалить</KpButton
+            >
           </td>
         </tr>
       </tbody>
@@ -189,13 +195,21 @@ const parseItems = (text: string): string[] =>
               class="textarea textarea-bordered w-full rounded-2xl"
               @input="bonus.items = parseItems(($event.target as HTMLTextAreaElement).value)"
             ></textarea>
-            <KpButton variant="danger" size="small" @click="removeBonus(bonusIndex)">Убрать бонус</KpButton>
+            <KpButton variant="danger" size="small" @click="removeBonus(bonusIndex)"
+              ><i class="fa-solid fa-minus mr-2" aria-hidden="true"></i>Убрать бонус</KpButton
+            >
           </div>
-          <KpButton variant="secondary" size="small" @click="addBonus">Добавить бонус</KpButton>
+          <KpButton variant="secondary" size="small" @click="addBonus"
+            ><i class="fa-solid fa-plus mr-2" aria-hidden="true"></i>Добавить бонус</KpButton
+          >
         </div>
         <div class="flex justify-end gap-2">
-          <KpButton variant="secondary" @click="editorOpen = false">Отмена</KpButton>
-          <KpButton type="submit" :disabled="saving">Сохранить</KpButton>
+          <KpButton variant="secondary" @click="editorOpen = false"
+            ><i class="fa-solid fa-xmark mr-2" aria-hidden="true"></i>Отмена</KpButton
+          >
+          <KpButton type="submit" :disabled="saving"
+            ><i class="fa-solid fa-floppy-disk mr-2" aria-hidden="true"></i>Сохранить</KpButton
+          >
         </div>
       </form>
     </KpModal>

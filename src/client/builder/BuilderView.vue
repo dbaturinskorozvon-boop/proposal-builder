@@ -6,6 +6,7 @@ import { KpApiError } from "../api/core";
 import { session } from "../api/session";
 import { catalogContentShape, getCatalogDoc, type CatalogContent } from "../api/services/catalogdoc";
 import {
+  asNumberRecord,
   asStringList,
   builderState,
   catalog,
@@ -18,12 +19,13 @@ import {
 } from "./state";
 import type { ProposalCard } from "../api/services/proposals";
 import { KpButton, KpModal, KpToastHost, notify } from "../ui";
-import { formatMoney, formatNumber } from "../format";
+import { formatMoney, formatNumber, formatDate } from "../format";
+import logoWhite from "../assets/brand/logo-white.svg";
 
 /**
- * Конструктор КП: форма считает итоги общей lib/pricing, запись уходит на сервер с снимком
- * расчёта — сервер пересчитывает сам, и расхождение клиентских сумм с серверными видно баннером.
- * Дубль чужой сделки приходит как 409 с человеческим текстом; суперадмин может выставить вопреки.
+ * Конструктор КП в концепции исходной страницы: слева нумерованные разделы формы, справа —
+ * живое превью документа КП с разбивкой итогов. Итоги считает общая lib/pricing (recalcTotals),
+ * запись уходит на сервер с снимком расчёта; сервер пересчитывает сам и хранит клиентские суммы.
  */
 const TELEPHONY_OPTIONS: { id: string; label: string }[] = [
   { id: "md_basic", label: "Минуты (посекундно)" },
@@ -36,6 +38,34 @@ const TELEPHONY_OPTIONS: { id: string; label: string }[] = [
 
 const PERIODS = ["3", "6", "12", "daily"];
 
+const TEMPLATE_ROBOT_LABELS: Record<string, string> = {
+  informer: "Информатор",
+  question: "Вопрос-ответ",
+  warm: "Тёплый клиент",
+  leadgen: "Лидогенерация",
+  warmPro: "Тёплый клиент Pro",
+};
+
+/** Эмодзи бонусов из справочника заменяем глифом FontAwesome. */
+const BONUS_GLYPHS: { match: string; icon: string }[] = [
+  { match: "🎁", icon: "fa-gift" },
+  { match: "📞", icon: "fa-phone" },
+  { match: "🤝", icon: "fa-handshake" },
+  { match: "🎯", icon: "fa-bullseye" },
+  { match: "💡", icon: "fa-lightbulb" },
+  { match: "🛡", icon: "fa-shield-halved" },
+  { match: "🚀", icon: "fa-rocket" },
+  { match: "⚡", icon: "fa-bolt" },
+  { match: "📈", icon: "fa-chart-line" },
+  { match: "💎", icon: "fa-gem" },
+  { match: "🧩", icon: "fa-puzzle-piece" },
+  { match: "⚙", icon: "fa-gear" },
+  { match: "✅", icon: "fa-circle-check" },
+  { match: "🔥", icon: "fa-fire" },
+];
+const bonusGlyph = (icon: string | null): string =>
+  BONUS_GLYPHS.find((row) => row.match && Boolean(icon) && (icon ?? "").includes(row.match))?.icon ?? "fa-star";
+
 const loadError = ref("");
 const busy = ref(false);
 const saveError = ref("");
@@ -46,27 +76,59 @@ const cardOpen = ref(false);
 
 const content = ref<CatalogContent | null>(null);
 
-/** Флаги CalcInput — unknown; в шаблоне спрашиваем состояние через эти хелперы. */
-const telephonySelected = (type: string): boolean => asStringList(builderState.calc.telephonyTypes).includes(type);
-const featureSelected = (id: string): boolean => asStringList(builderState.calc.selectedFeatures).includes(id);
-const internodShown = (): boolean => telephonySelected("internod");
-
 onMounted(async () => {
   try {
     const doc = await getCatalogDoc();
-    setCatalog(
-      parseCatalogView(
-        JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(doc.content), (c) => c.charCodeAt(0)))),
-      ),
-      doc.sha,
-    );
-    content.value = catalogContentShape.create(
-      JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(doc.content), (c) => c.charCodeAt(0)))),
-    );
+    const decoded = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(doc.content), (c) => c.charCodeAt(0))));
+    setCatalog(parseCatalogView(decoded), doc.sha);
+    content.value = catalogContentShape.create(decoded);
   } catch (cause) {
     loadError.value = cause instanceof Error ? cause.message : "Не удалось загрузить справочник";
   }
 });
+
+/** Флаги и списки CalcInput приезжают как unknown; в шаблоне спрашиваем состояние хелперами. */
+const telephonySelected = (type: string): boolean => asStringList(builderState.calc.telephonyTypes).includes(type);
+const featureSelected = (id: string): boolean => asStringList(builderState.calc.selectedFeatures).includes(id);
+const robotSelected = (id: string): boolean => asStringList(builderState.calc.templateRobotsSelected).includes(id);
+const internodShown = (): boolean => telephonySelected("internod");
+const aiAmdShown = (): boolean => telephonySelected("md_extended") || telephonySelected("internod");
+const toggleInList = (list: unknown, id: string): string[] => {
+  const current = [...asStringList(list)];
+  const index = current.indexOf(id);
+  if (index === -1) current.push(id);
+  else current.splice(index, 1);
+  return current;
+};
+const toggleTelephony = (type: string): void => {
+  builderState.calc.telephonyTypes = toggleInList(builderState.calc.telephonyTypes, type);
+};
+const toggleFeature = (id: string): void => {
+  builderState.calc.selectedFeatures = toggleInList(builderState.calc.selectedFeatures, id);
+};
+const toggleRobot = (id: string): void => {
+  builderState.calc.templateRobotsSelected = toggleInList(builderState.calc.templateRobotsSelected, id);
+};
+const toggleBonus = (id: string): void => {
+  builderState.meta.bonuses = toggleInList(builderState.meta.bonuses, id);
+};
+const featureQuantity = (id: string): number => asNumberRecord(builderState.calc.featureQuantities)[id] ?? 1;
+const setFeatureQuantity = (id: string, value: string): void => {
+  builderState.calc.featureQuantities = {
+    ...asNumberRecord(builderState.calc.featureQuantities),
+    [id]: Number(value) || 1,
+  };
+};
+const discoveryOption = (productId: string): string => {
+  const value = asNumberRecord(builderState.calc.selectedDiscovery);
+  return String(value[productId] ?? "");
+};
+const setDiscoveryOption = (productId: string, optionId: string): void => {
+  builderState.calc.selectedDiscovery = {
+    ...asNumberRecord(builderState.calc.selectedDiscovery),
+    [productId]: optionId,
+  };
+};
 
 const pickManager = (name: string): void => {
   const manager = content.value?.managers.find((row) => row.name === name);
@@ -75,33 +137,9 @@ const pickManager = (name: string): void => {
   builderState.meta.departmentKey = manager?.directions[0] ?? "";
 };
 
-const toggleTelephony = (type: string): void => {
-  const list = builderState.calc.telephonyTypes;
-  const current = Array.isArray(list) ? [...list] : [];
-  const index = current.indexOf(type);
-  if (index === -1) current.push(type);
-  else current.splice(index, 1);
-  builderState.calc.telephonyTypes = current;
-};
-
-const toggleFeature = (id: string): void => {
-  const list = builderState.calc.selectedFeatures;
-  const current = Array.isArray(list) ? [...list] : [];
-  const index = current.indexOf(id);
-  if (index === -1) current.push(id);
-  else current.splice(index, 1);
-  builderState.calc.selectedFeatures = current;
-};
-
-const featureQuantity = (id: string): number | string =>
-  (builderState.calc.featureQuantities as Record<string, number> | undefined)?.[id] ?? 1;
-
-const setFeatureQuantity = (id: string, value: string): void => {
-  const current = { ...((builderState.calc.featureQuantities as Record<string, number> | undefined) ?? {}) };
-  current[id] = Number(value) || 1;
-  builderState.calc.featureQuantities = current;
-};
-
+const problems = computed(() => asStringList(content.value?.clientProblems));
+const offers = computed(() => content.value?.specialOffers ?? []);
+const selectedOffer = computed(() => offers.value.find((offer) => offer.id === builderState.calc.selectedSpecialOffer));
 const bonuses = computed(() =>
   (content.value?.bonuses ?? []).filter(
     (bonus) =>
@@ -110,8 +148,65 @@ const bonuses = computed(() =>
       bonus.directions.includes(builderState.meta.departmentKey),
   ),
 );
+/** Выбранные доп. услуги для блока документа: имя фичи и количество. */
+const selectedFeatures = computed(() =>
+  asStringList(builderState.calc.selectedFeatures).map((id) => ({
+    id,
+    quantity: featureQuantity(id),
+  })),
+);
+const atcOptions = computed(() => {
+  const tariffs = (catalog.value?.tariffs ?? {}) as Record<string, unknown>;
+  return Object.keys((tariffs.atc as Record<string, unknown> | undefined) ?? {});
+});
+const periodLabel = computed(() => {
+  const period = String(builderState.calc.period ?? "");
+  if (period === "daily") return "90 дней";
+  return period ? `${period} мес.` : "период не выбран";
+});
+const tariffLabel = computed(() => {
+  const tariff = String(builderState.calc.tariff ?? "");
+  if (tariff === "pro") return "Профессиональный";
+  if (tariff === "basic") return "Базовый";
+  return "—";
+});
 
-const offers = computed(() => content.value?.specialOffers ?? []);
+/** Карточки тарифов превью: цена за период из справочника, как в исходном документе КП. */
+const PERIOD_CARDS = ["daily", "3", "6", "12"];
+const periodCards = computed(() => {
+  const tariffs = (catalog.value?.tariffs ?? {}) as Record<string, unknown>;
+  const licenses = (tariffs.operatorLicense ?? {}) as Record<string, Record<string, number>>;
+  const tariff = String(builderState.calc.tariff ?? "");
+  const operators = Number(builderState.calc.operatorsCount) || 0;
+  const perUser = (period: string): number => Number(licenses[tariff]?.[period] ?? 0);
+  const dailyMonthly = perUser("daily") * 30 * operators;
+  return PERIOD_CARDS.map((period) => {
+    // daily хранит суточную цену за пользователя, в месячную превью умножает на 30
+    const factor = period === "daily" ? 30 : 1;
+    const perUserMonthly = perUser(period) * factor;
+    const monthly = perUserMonthly * operators;
+    const months = period === "daily" ? 1 : Number(period);
+    const total = monthly * months;
+    const base = dailyMonthly * months;
+    return {
+      period,
+      monthly,
+      months,
+      total,
+      saving: period === "daily" ? 0 : base - total,
+      perUser: perUserMonthly,
+    };
+  });
+});
+const periodCardLabel = (period: string): string =>
+  period === "daily" ? "Ежедневно" : period === "3" ? "3 месяца" : period === "6" ? "6 месяцев" : "12 месяцев";
+
+/** Табы продукта: КОР-2 / Дискавери / Сервисные, как сегменты в исходной шапке. */
+const PRODUCT_TABS: { id: string; label: string }[] = [
+  { id: "skorozvon", label: "КОР-2" },
+  { id: "discovery", label: "Дискавери" },
+  { id: "service", label: "Сервисные" },
+];
 
 const save = async (allowDuplicate = false): Promise<void> => {
   if (!catalog.value) return;
@@ -120,11 +215,24 @@ const save = async (allowDuplicate = false): Promise<void> => {
   conflict.value = "";
   mismatch.value = "";
   const client = clientTotals();
+  const bonusRows = builderState.meta.bonuses.map((id) => ({
+    category: "bonus",
+    id,
+    name: content.value?.bonuses.find((bonus) => bonus.id === id)?.title ?? id,
+  }));
+  const launchRows = [
+    builderState.meta.registrationStatus
+      ? { category: "launch", id: "registration", name: `Регистрация: ${builderState.meta.registrationStatus}` }
+      : null,
+    builderState.meta.partnersNeeded
+      ? { category: "launch", id: "partners", name: `Партнёры парсинга: ${builderState.meta.partnersNeeded}` }
+      : null,
+  ].filter((row): row is { category: string; id: string; name: string } => row !== null);
   try {
     const row = await createProposal({
       id: "",
       status: builderState.meta.status,
-      createdAt: new Date().toISOString(),
+      createdAt: builderState.meta.createdAt,
       managerId: builderState.meta.managerId || null,
       managerName: builderState.meta.managerName,
       departmentKey: builderState.meta.departmentKey || null,
@@ -140,7 +248,7 @@ const save = async (allowDuplicate = false): Promise<void> => {
       discountAmount: 0,
       priceVersion: catalogSha.value,
       composition: compositionOf(),
-      items: [],
+      items: [...bonusRows, ...launchRows],
       calc: builderState.calc,
       source: "builder",
     });
@@ -158,58 +266,63 @@ const save = async (allowDuplicate = false): Promise<void> => {
   }
 };
 
-const cardComposition = computed(() => {
+const cardRows = computed(() => {
   const composition: unknown = card.value?.row.composition;
-  const rows: unknown[] = Array.isArray(composition) ? composition : [];
+  const items: unknown = card.value?.items;
+  const rows: unknown[] = [...(Array.isArray(composition) ? composition : []), ...(Array.isArray(items) ? items : [])];
   return rows.map((item) => {
-    const row = (item ?? {}) as { id?: string; quantity?: number };
-    return { id: row.id ?? "позиция", quantity: row.quantity ?? 1 };
+    const row = (item ?? {}) as { id?: string; name?: string; quantity?: number };
+    return { id: row.name ?? row.id ?? "позиция", quantity: row.quantity ?? 1 };
   });
 });
+
+/** Печать КП в PDF: диалог печати браузера, стили @media print оставляют только документ. */
+const printKp = (): void => {
+  window.print();
+};
 </script>
 
 <template>
-  <div class="min-h-screen bg-base-200">
-    <header class="flex items-center justify-between border-b border-base-300 bg-base-100 px-8 py-4">
-      <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-40" />
-      <div class="flex items-center gap-4 text-sm">
-        <span class="text-ink/70">{{ session.user?.email }}</span>
-        <a href="/admin-vue/dashboard" class="link link-primary">В админку</a>
-      </div>
-    </header>
-
-    <main class="mx-auto grid max-w-6xl gap-6 p-6 lg:grid-cols-[1fr_22rem]">
-      <p v-if="loadError" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-4 text-sm text-error">
+  <div class="flex min-h-screen bg-base-200/60">
+    <!-- Сайдбар: все контрольные элементы конструктора, как в исходном концепте -->
+    <aside
+      class="print-hide sticky top-0 h-screen w-[420px] shrink-0 overflow-y-auto border-r border-base-300 bg-base-100 px-6 py-6"
+    >
+      <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-32" />
+      <h1 class="mt-4 text-xl font-bold text-ink">Конструктор КП</h1>
+      <p class="mt-1 text-sm text-ink/60">
+        Собери персональное коммерческое предложение для клиента всего за несколько кликов и перевыполняй план продаж
+      </p>
+      <p
+        v-if="loadError"
+        role="alert"
+        class="mt-4 rounded-2xl border border-error/40 bg-error/10 p-3 text-sm text-error"
+      >
         {{ loadError }}
       </p>
-      <div class="space-y-4">
-        <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
-          <h2 class="text-base font-semibold text-ink">КП и сделка</h2>
+      <div class="mt-5 flex gap-1 rounded-full bg-base-200 p-1">
+        <button
+          v-for="tab in PRODUCT_TABS"
+          :key="tab.id"
+          type="button"
+          class="flex-1 rounded-full px-4 py-1.5 text-sm font-semibold transition"
+          :class="
+            builderState.meta.proposalType === tab.id ? 'bg-base-100 text-ink shadow-sm' : 'text-ink/60 hover:text-ink'
+          "
+          @click="builderState.meta.proposalType = tab.id"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+      <div class="mt-5 space-y-5 pb-10">
+        <section class="kp-card">
+          <h2>1. Менеджер и клиент</h2>
           <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1 text-sm">
-              Компания
-              <input
-                v-model="builderState.meta.company"
-                type="text"
-                required
-                class="input input-bordered h-10 rounded-full"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Сделка (ссылка)
-              <input
-                v-model="builderState.meta.dealUrl"
-                type="text"
-                required
-                placeholder="https://skorozvon.amocrm.ru/leads/detail/…"
-                class="input input-bordered h-10 rounded-full"
-              />
-            </label>
             <label class="flex flex-col gap-1 text-sm">
               Менеджер
               <select
                 :value="builderState.meta.managerName"
-                class="select select-bordered h-10 rounded-full"
+                class="select"
                 @change="pickManager(($event.target as HTMLSelectElement).value)"
               >
                 <option value="">Не указан</option>
@@ -217,21 +330,63 @@ const cardComposition = computed(() => {
               </select>
             </label>
             <label class="flex flex-col gap-1 text-sm">
-              Направление
-              <select v-model="builderState.meta.departmentKey" class="select select-bordered h-10 rounded-full">
-                <option value="">Не указано</option>
-                <option v-for="row in content?.directions ?? []" :key="row.id" :value="row.id">{{ row.name }}</option>
-              </select>
+              Клиент
+              <input v-model="builderState.meta.company" type="text" placeholder="ИП Василек" class="input" />
+            </label>
+            <label class="flex flex-col gap-1 text-sm sm:col-span-2">
+              Сделка в amoCRM (ссылка)
+              <input
+                v-model="builderState.meta.dealUrl"
+                type="text"
+                placeholder="https://skorozvon.amocrm.ru/leads/detail/123456"
+                class="input"
+              />
+              <span class="text-xs text-ink/55"
+                >Адрес из карточки сделки: по нему реестр понимает, какая это сделка, и не даёт столкнуть две.</span
+              >
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Дата создания
+              <input v-model="builderState.meta.createdAt" type="date" class="input" />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Действует до
+              <input v-model="builderState.meta.validUntil" type="date" class="input" />
             </label>
           </div>
         </section>
 
-        <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
-          <h2 class="text-base font-semibold text-ink">Тариф и операторы</h2>
+        <section class="kp-card">
+          <h2>2. Задача клиента</h2>
+          <select v-model="builderState.meta.clientProblem" class="mt-4 select w-full">
+            <option value="">Не выбрано</option>
+            <option v-for="problem in problems" :key="problem" :value="problem">{{ problem }}</option>
+            <option value="custom">Свой вариант</option>
+          </select>
+          <textarea
+            v-if="builderState.meta.clientProblem === 'custom'"
+            v-model="builderState.meta.customProblem"
+            rows="3"
+            placeholder="Опишите задачу клиента"
+            class="mt-3 textarea w-full"
+          ></textarea>
+          <p class="mt-2 text-xs text-ink/55">Задачи настраиваются в админке</p>
+        </section>
+
+        <section class="kp-card">
+          <h2>3. Спецпредложение</h2>
+          <select v-model="builderState.calc.selectedSpecialOffer" class="mt-4 select w-full">
+            <option value="">Без спецпредложения</option>
+            <option v-for="offer in offers" :key="offer.id" :value="offer.id">{{ offer.title }}</option>
+          </select>
+        </section>
+
+        <section class="kp-card">
+          <h2>4. Тарификация</h2>
           <div class="mt-4 grid gap-3 sm:grid-cols-2">
             <label class="flex flex-col gap-1 text-sm">
               Тариф лицензии
-              <select v-model="builderState.calc.tariff" class="select select-bordered h-10 rounded-full">
+              <select v-model="builderState.calc.tariff" class="select">
                 <option value="">Не выбран</option>
                 <option value="basic">Базовый</option>
                 <option value="pro">Профессиональный</option>
@@ -239,10 +394,10 @@ const cardComposition = computed(() => {
             </label>
             <label class="flex flex-col gap-1 text-sm">
               Период
-              <select v-model="builderState.calc.period" class="select select-bordered h-10 rounded-full">
+              <select v-model="builderState.calc.period" class="select">
                 <option value="">Не выбран</option>
                 <option v-for="period in PERIODS" :key="period" :value="period">
-                  {{ period === "daily" ? "Ежедневно" : `${period} мес.` }}
+                  {{ period === "daily" ? "Ежедневно (90 дней)" : `${period} мес.` }}
                 </option>
               </select>
             </label>
@@ -252,7 +407,7 @@ const cardComposition = computed(() => {
                 :value="String(builderState.calc.operatorsCount ?? '')"
                 type="number"
                 min="1"
-                class="input input-bordered h-10 rounded-full"
+                class="input"
                 @input="builderState.calc.operatorsCount = ($event.target as HTMLInputElement).value"
               />
             </label>
@@ -262,69 +417,53 @@ const cardComposition = computed(() => {
                 :value="String(builderState.calc.minutesCount ?? '')"
                 type="number"
                 min="0"
-                class="input input-bordered h-10 rounded-full"
+                step="100"
+                class="input"
                 @input="builderState.calc.minutesCount = ($event.target as HTMLInputElement).value"
               />
             </label>
           </div>
         </section>
 
-        <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
-          <h2 class="text-base font-semibold text-ink">Входящие линии</h2>
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1 text-sm">
-              Входящих номеров
-              <input
-                :value="String(builderState.calc.incomingNumbers ?? '')"
-                type="number"
-                min="0"
-                class="input input-bordered h-10 rounded-full"
-                @input="builderState.calc.incomingNumbers = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Тип входящей АТС
-              <select v-model="builderState.calc.incomingAtcType" class="select select-bordered h-10 rounded-full">
-                <option value="">Обычная</option>
-                <option value="incoming_atc">Входящая АТС (+1500 ₽/мес.)</option>
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
-          <h2 class="text-base font-semibold text-ink">Телефония</h2>
-          <div class="mt-4 flex flex-wrap gap-3">
-            <label v-for="option in TELEPHONY_OPTIONS" :key="option.id" class="flex items-center gap-2 text-sm">
-              <input type="checkbox" :checked="telephonySelected(option.id)" @change="toggleTelephony(option.id)" />
-              {{ option.label }}
-            </label>
-          </div>
-          <div v-if="internodShown()" class="mt-4 grid gap-3 sm:grid-cols-2">
+        <section class="kp-card">
+          <h2>5. Телефония и возможности</h2>
+          <details class="mt-4" open>
+            <summary class="cursor-pointer text-sm font-semibold text-ink">
+              Телефония — {{ asStringList(builderState.calc.telephonyTypes).length || "ничего не" }} выбрано
+            </summary>
+            <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+              <label v-for="option in TELEPHONY_OPTIONS" :key="option.id" class="flex items-center gap-2 text-sm">
+                <input type="checkbox" :checked="telephonySelected(option.id)" @change="toggleTelephony(option.id)" />
+                {{ option.label }}
+              </label>
+            </div>
+          </details>
+          <div v-if="internodShown()" class="mt-4 grid gap-3 rounded-2xl bg-base-200/60 p-4 sm:grid-cols-2">
             <label class="flex flex-col gap-1 text-sm">
               Тариф интернод, ₽/мин
               <input
                 :value="String(builderState.calc.internodRate ?? '')"
                 type="number"
                 step="0.01"
-                class="input input-bordered h-10 rounded-full"
+                class="input"
                 @input="builderState.calc.internodRate = ($event.target as HTMLInputElement).value"
               />
             </label>
             <label class="flex flex-col gap-1 text-sm">
               Тарификация
-              <select v-model="builderState.calc.internodBilling" class="select select-bordered h-10 rounded-full">
+              <select v-model="builderState.calc.internodBilling" class="select">
                 <option value="per_minute">Посекундно с наценкой</option>
                 <option value="per_second">Посекундно</option>
               </select>
             </label>
             <label class="flex flex-col gap-1 text-sm">
-              МAV-попыток
+              MAV-попыток
               <input
                 :value="String(builderState.calc.internodMavAttempts ?? '')"
                 type="number"
                 min="0"
-                class="input input-bordered h-10 rounded-full"
+                step="100"
+                class="input"
                 @input="builderState.calc.internodMavAttempts = ($event.target as HTMLInputElement).value"
               />
             </label>
@@ -334,14 +473,106 @@ const cardComposition = computed(() => {
                 :checked="Boolean(builderState.calc.internodCarousel)"
                 @change="builderState.calc.internodCarousel = !builderState.calc.internodCarousel"
               />
-              Карусель номеров (+3000 ₽/мес.)
+              Карусель номеров (+3 000 ₽/мес.)
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                :checked="Boolean(builderState.calc.internodNumbers)"
+                @change="builderState.calc.internodNumbers = !builderState.calc.internodNumbers"
+              />
+              Номерной фонд интернод
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Номеров
+              <input
+                :value="String(builderState.calc.internodNumbersCount ?? '')"
+                type="number"
+                min="1"
+                class="input"
+                @input="builderState.calc.internodNumbersCount = ($event.target as HTMLInputElement).value"
+              />
             </label>
           </div>
-        </section>
-
-        <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
-          <h2 class="text-base font-semibold text-ink">Дополнительные услуги</h2>
+          <div v-if="aiAmdShown()" class="mt-4 grid gap-3 rounded-2xl bg-base-200/60 p-4 sm:grid-cols-2">
+            <label class="flex items-center gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                :checked="Boolean(builderState.calc.aiAmdEnabled)"
+                @change="builderState.calc.aiAmdEnabled = !builderState.calc.aiAmdEnabled"
+              />
+              AI-А_MD (анализ звонков)
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Номеров
+              <input
+                :value="String(builderState.calc.aiAmdNumbers ?? '')"
+                type="number"
+                min="0"
+                step="1000"
+                class="input"
+                @input="builderState.calc.aiAmdNumbers = ($event.target as HTMLInputElement).value"
+              />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Попыток
+              <input
+                :value="String(builderState.calc.aiAmdAttempts ?? '')"
+                type="number"
+                min="0"
+                class="input"
+                @input="builderState.calc.aiAmdAttempts = ($event.target as HTMLInputElement).value"
+              />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Цена попытки, ₽
+              <input
+                :value="String(builderState.calc.aiAmdPrice ?? '')"
+                type="number"
+                min="0"
+                class="input"
+                @input="builderState.calc.aiAmdPrice = ($event.target as HTMLInputElement).value"
+              />
+            </label>
+          </div>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <label class="flex flex-col gap-1 text-sm">
+              Входящих номеров
+              <input
+                :value="String(builderState.calc.incomingNumbers ?? '')"
+                type="number"
+                min="0"
+                class="input"
+                @input="builderState.calc.incomingNumbers = ($event.target as HTMLInputElement).value"
+              />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Тип входящей АТС
+              <select v-model="builderState.calc.incomingAtcType" class="select">
+                <option value="">Обычная</option>
+                <option value="incoming_atc">Входящая АТС (+1 500 ₽/мес.)</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              АТС
+              <select v-model="builderState.calc.atcType" class="select">
+                <option value="none">Не нужна</option>
+                <option v-for="type in atcOptions" :key="type" :value="type">{{ type }}</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Количество АТС
+              <input
+                :value="String(builderState.calc.atcCount ?? '')"
+                type="number"
+                min="1"
+                class="input"
+                @input="builderState.calc.atcCount = ($event.target as HTMLInputElement).value"
+              />
+            </label>
+          </div>
           <div class="mt-4 space-y-2">
+            <p class="text-sm font-semibold text-ink">Дополнительные услуги</p>
             <div v-for="feature in catalog?.features ?? []" :key="feature.id" class="flex items-center gap-3 text-sm">
               <input type="checkbox" :checked="featureSelected(feature.id)" @change="toggleFeature(feature.id)" />
               <span class="flex-1">{{ feature.id }}</span>
@@ -350,86 +581,346 @@ const cardComposition = computed(() => {
                 :value="String(featureQuantity(feature.id))"
                 type="number"
                 min="1"
-                class="input input-bordered h-9 w-24 rounded-full"
+                class="input w-24"
                 @input="setFeatureQuantity(feature.id, ($event.target as HTMLInputElement).value)"
               />
             </div>
           </div>
         </section>
 
-        <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
-          <h2 class="text-base font-semibold text-ink">Спецпредложения</h2>
-          <select
-            v-model="builderState.calc.selectedSpecialOffer"
-            class="mt-4 select select-bordered h-10 w-full rounded-full"
-          >
-            <option value="">Без спецпредложения</option>
-            <option v-for="offer in offers" :key="offer.id" :value="offer.id">{{ offer.title }}</option>
+        <section class="kp-card">
+          <div class="flex items-center justify-between">
+            <h2>6. Автоинформатор</h2>
+            <input
+              type="checkbox"
+              :checked="Boolean(builderState.calc.showAutoInformer)"
+              @change="builderState.calc.showAutoInformer = !builderState.calc.showAutoInformer"
+            />
+          </div>
+          <div v-if="builderState.calc.showAutoInformer" class="mt-4 grid gap-3 sm:grid-cols-2">
+            <label class="flex flex-col gap-1 text-sm">
+              Контактов
+              <input
+                :value="String(builderState.calc.autoInformerContacts ?? '')"
+                type="number"
+                min="0"
+                step="1000"
+                class="input"
+                @input="builderState.calc.autoInformerContacts = ($event.target as HTMLInputElement).value"
+              />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Дозвон, %
+              <input
+                :value="String(builderState.calc.autoInformerAnswerRate ?? '')"
+                type="number"
+                min="0"
+                max="100"
+                class="input"
+                @input="builderState.calc.autoInformerAnswerRate = ($event.target as HTMLInputElement).value"
+              />
+            </label>
+            <label class="flex flex-col gap-1 text-sm">
+              Длительность диалога, сек
+              <input
+                :value="String(builderState.calc.autoInformerDialogSeconds ?? '')"
+                type="number"
+                min="0"
+                step="5"
+                class="input"
+                @input="builderState.calc.autoInformerDialogSeconds = ($event.target as HTMLInputElement).value"
+              />
+            </label>
+            <div class="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  :checked="Boolean(builderState.calc.autoInformerAsr)"
+                  @change="builderState.calc.autoInformerAsr = !builderState.calc.autoInformerAsr"
+                />
+                ASR (распознавание речи)
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  :checked="Boolean(builderState.calc.autoInformerTransfer)"
+                  @change="builderState.calc.autoInformerTransfer = !builderState.calc.autoInformerTransfer"
+                />
+                Перевод на оператора
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  :checked="Boolean(builderState.calc.autoInformerRecording)"
+                  @change="builderState.calc.autoInformerRecording = !builderState.calc.autoInformerRecording"
+                />
+                Запись звонка
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="kp-card">
+          <div class="flex items-center justify-between">
+            <h2>7. Конструктор роботов</h2>
+            <input
+              type="checkbox"
+              :checked="Boolean(builderState.calc.showTemplateRobots)"
+              @change="builderState.calc.showTemplateRobots = !builderState.calc.showTemplateRobots"
+            />
+          </div>
+          <div v-if="builderState.calc.showTemplateRobots" class="mt-4 space-y-3">
+            <div class="flex flex-wrap gap-x-6 gap-y-2">
+              <label v-for="(label, id) in TEMPLATE_ROBOT_LABELS" :key="id" class="flex items-center gap-2 text-sm">
+                <input type="checkbox" :checked="robotSelected(String(id))" @change="toggleRobot(String(id))" />
+                {{ label }}
+              </label>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1 text-sm">
+                Контактов
+                <input
+                  :value="String(builderState.calc.templateRobotContacts ?? '')"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  class="input"
+                  @input="builderState.calc.templateRobotContacts = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Телефония роботов
+                <select v-model="builderState.calc.templateRobotTelephony" class="select">
+                  <option value="own">Своя телефония</option>
+                  <option value="internod">Интернод</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="kp-card">
+          <h2>8. Дискавери-продукты</h2>
+          <div class="mt-4 space-y-3">
+            <div
+              v-for="product in catalog?.discoveryProducts ?? []"
+              :key="product.id"
+              class="rounded-2xl bg-base-200/60 p-4"
+            >
+              <p class="text-sm font-semibold text-ink">{{ product.id }}</p>
+              <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                <label
+                  v-for="option in product.pricingOptions ?? []"
+                  :key="option.id"
+                  class="flex items-center gap-2 text-sm"
+                >
+                  <input
+                    type="radio"
+                    :name="'discovery-' + product.id"
+                    :checked="discoveryOption(String(product.id)) === String(option.id)"
+                    @change="setDiscoveryOption(String(product.id), String(option.id))"
+                  />
+                  {{ option.id }}
+                </label>
+              </div>
+            </div>
+            <p v-if="(catalog?.discoveryProducts ?? []).length === 0" class="text-sm text-ink/60">
+              В справочнике нет дискавери-продуктов
+            </p>
+          </div>
+        </section>
+
+        <section class="kp-card">
+          <h2>9. Бонусы</h2>
+          <div class="mt-4 space-y-2">
+            <label v-for="bonus in bonuses" :key="bonus.id" class="flex items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                :checked="builderState.meta.bonuses.includes(bonus.id)"
+                @change="toggleBonus(bonus.id)"
+              />
+              <i class="fa-solid text-brand" :class="bonusGlyph(bonus.icon)" aria-hidden="true"></i>
+              {{ bonus.title }}
+            </label>
+            <p v-if="bonuses.length === 0" class="text-sm text-ink/60">Для направления бонусов нет</p>
+          </div>
+        </section>
+
+        <section class="kp-card">
+          <h2>10. Для запуска</h2>
+          <select v-model="builderState.meta.registrationStatus" class="mt-4 select w-full">
+            <option value="">Выберите</option>
+            <option value="has_registration">Есть регистрация</option>
+            <option value="no_registration">Нет регистрации</option>
+          </select>
+          <p class="mt-2 text-xs text-ink/55">Если у клиента нет регистрации, в КП добавится инструкция по запуску</p>
+          <h2 class="mt-6">11. Партнеры</h2>
+          <select v-model="builderState.meta.partnersNeeded" class="mt-4 select w-full">
+            <option value="">Не нужны</option>
+            <option value="yes">Нужны</option>
           </select>
         </section>
       </div>
+    </aside>
 
-      <aside class="space-y-4 lg:sticky lg:top-6 lg:self-start">
-        <div class="rounded-2xl border border-base-300 bg-base-100 p-5">
-          <h2 class="text-base font-semibold text-ink">Итоги</h2>
-          <dl v-if="totals" class="mt-3 space-y-2 text-sm">
-            <div class="flex justify-between">
-              <dt class="text-ink/70">Продукт</dt>
-              <dd class="tabular-nums">{{ formatMoney(totals.productTotal) }}</dd>
+    <!-- Превью: только чтение, контрольные элементы живут в сайдбаре слева -->
+    <main class="flex-1">
+      <header
+        class="print-hide sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-base-300 bg-base-100 px-8 py-3"
+      >
+        <p class="text-sm font-semibold text-ink/70">Превью КП</p>
+        <div class="flex items-center gap-4 text-sm">
+          <KpButton size="small" variant="secondary" @click="printKp">
+            <i class="fa-solid fa-file-pdf mr-2" aria-hidden="true"></i>Сохранить в PDF
+          </KpButton>
+          <span class="text-ink/70">{{ session.user?.email }}</span>
+          <a href="/admin-vue/dashboard" class="link link-primary">В админку</a>
+        </div>
+      </header>
+      <div class="px-8 py-6">
+        <div class="kp-card mx-auto mt-0 max-w-4xl space-y-6">
+          <div class="rounded-2xl bg-ink-deep p-8 text-base-100">
+            <div class="flex items-start justify-between gap-6">
+              <div>
+                <p class="text-xs uppercase tracking-[0.18em] text-base-100/70">Коммерческое предложение</p>
+                <h1 class="mt-2 text-2xl font-bold">по сервису Скорозвон</h1>
+                <p class="mt-2 text-sm text-base-100/80">
+                  Дата отправки: {{ formatDate(builderState.meta.createdAt) || "—" }}
+                </p>
+              </div>
+              <img :src="logoWhite" alt="Скорозвон" class="h-10 w-auto" />
             </div>
-            <div class="flex justify-between">
-              <dt class="text-ink/70">Доп. услуги</dt>
-              <dd class="tabular-nums">{{ formatMoney(totals.extrasTotal) }}</dd>
+          </div>
+
+          <div v-if="totals">
+            <h2 class="text-lg font-bold text-ink">Тарификация в сервисе</h2>
+            <div class="mt-3 rounded-2xl bg-base-200/70 p-5">
+              <p class="text-sm font-semibold text-ink">
+                Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
+              </p>
+              <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div
+                  v-for="card in periodCards"
+                  :key="card.period"
+                  class="relative rounded-2xl border bg-base-100 p-4 text-left"
+                  :class="
+                    String(builderState.calc.period ?? '') === card.period
+                      ? 'border-brand ring-2 ring-brand/30'
+                      : 'border-base-300'
+                  "
+                >
+                  <span
+                    v-if="String(builderState.calc.period ?? '') === card.period"
+                    class="kp-chip absolute -top-3 left-1/2 -translate-x-1/2 bg-brand text-base-100"
+                  >
+                    Ваш тариф
+                  </span>
+                  <p class="text-sm font-semibold text-ink">{{ periodCardLabel(card.period) }}</p>
+                  <p class="mt-2 text-lg font-bold tabular-nums text-ink">
+                    {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink/60">/мес</span>
+                  </p>
+                  <p class="mt-1 text-xs text-ink/55">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
+                  <p class="mt-3 border-t border-base-300 pt-2 text-xs text-ink/60">Итого к оплате:</p>
+                  <p class="text-base font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
+                  <span v-if="card.saving > 0" class="kp-chip mt-2 bg-success/10 text-success">
+                    Выгода {{ formatMoney(card.saving) }}
+                  </span>
+                  <span v-else class="kp-chip mt-2 bg-base-200 text-ink/60">Базовая цена</span>
+                </div>
+              </div>
             </div>
-            <div class="flex justify-between border-t border-base-300 pt-2 text-base font-semibold">
-              <dt>Итого</dt>
-              <dd class="tabular-nums text-brand">{{ formatMoney(totals.total) }}</dd>
+          </div>
+
+          <div class="rounded-2xl bg-base-200/70 p-5">
+            <div class="flex items-center justify-between gap-4">
+              <h2 class="text-sm font-bold text-ink">Дополнительные услуги</h2>
+              <p class="text-xs text-ink/55">в месяц · за {{ periodLabel }}</p>
             </div>
-            <div class="flex justify-between text-xs text-ink/60">
-              <dt>В месяц</dt>
-              <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
-            </div>
-            <div class="flex justify-between text-xs text-ink/60">
-              <dt>За период</dt>
-              <dd class="tabular-nums">{{ formatMoney(totals.periodTotal) }}</dd>
-            </div>
-            <div class="flex justify-between text-xs text-ink/60">
-              <dt>Минут в месяц</dt>
-              <dd class="tabular-nums">{{ formatNumber(totals.minutesMonthly) }}</dd>
-            </div>
-          </dl>
-          <p v-else class="mt-3 text-sm text-ink/60">Справочник ещё грузится…</p>
+            <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
+              <li v-for="feature in selectedFeatures" :key="feature.id" class="flex justify-between gap-4">
+                <span class="text-ink/75">{{ feature.id }}</span>
+                <span class="tabular-nums text-ink/60">×{{ formatNumber(feature.quantity) }}</span>
+              </li>
+            </ul>
+            <p v-else class="mt-3 text-sm text-ink/70">Дополнительные услуги не выбраны</p>
+          </div>
+
+          <div v-if="builderState.meta.clientProblem">
+            <h2 class="text-sm font-bold text-ink">Задача клиента</h2>
+            <p class="mt-1 text-sm text-ink/75">
+              {{
+                builderState.meta.clientProblem === "custom"
+                  ? builderState.meta.customProblem || "…"
+                  : builderState.meta.clientProblem
+              }}
+            </p>
+          </div>
+          <div v-if="selectedOffer" class="rounded-2xl bg-brand-soft p-4">
+            <h2 class="text-sm font-bold text-brand-dark">{{ selectedOffer.title }}</h2>
+            <p v-if="selectedOffer.description" class="mt-1 text-sm text-ink/75">{{ selectedOffer.description }}</p>
+            <ul v-if="selectedOffer.bonuses.length" class="mt-2 space-y-1 text-sm">
+              <li v-for="(item, index) in selectedOffer.bonuses" :key="index">• {{ item.title }}</li>
+            </ul>
+          </div>
+          <div v-if="totals">
+            <dl class="space-y-2 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-ink/70">Тариф «{{ tariffLabel }}»</dt>
+                <dd class="tabular-nums">{{ formatMoney(totals.licenseTotal) }}</dd>
+              </div>
+              <div v-if="totals.telephonyTotal" class="flex justify-between gap-4">
+                <dt class="text-ink/70">Телефония и входящие</dt>
+                <dd class="tabular-nums">{{ formatMoney(totals.telephonyTotal) }}</dd>
+              </div>
+              <div v-if="totals.featuresTotal" class="flex justify-between gap-4">
+                <dt class="text-ink/70">Дополнительные услуги</dt>
+                <dd class="tabular-nums">{{ formatMoney(totals.featuresTotal) }}</dd>
+              </div>
+              <div v-if="totals.discoveryTotal" class="flex justify-between gap-4">
+                <dt class="text-ink/70">Дискавери</dt>
+                <dd class="tabular-nums">{{ formatMoney(totals.discoveryTotal) }}</dd>
+              </div>
+              <div v-if="totals.autoInformerTotal" class="flex justify-between gap-4">
+                <dt class="text-ink/70">Автоинформатор</dt>
+                <dd class="tabular-nums">{{ formatMoney(totals.autoInformerTotal) }}</dd>
+              </div>
+              <div v-if="totals.robotsTotal" class="flex justify-between gap-4">
+                <dt class="text-ink/70">Конструктор роботов</dt>
+                <dd class="tabular-nums">{{ formatMoney(totals.robotsTotal) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4 border-t border-base-300 pt-2 text-base font-bold">
+                <dt>Итого за {{ periodLabel }}</dt>
+                <dd class="tabular-nums text-brand">{{ formatMoney(totals.total) }}</dd>
+              </div>
+              <div class="flex justify-between gap-4 text-xs text-ink/55">
+                <dt>В месяц</dt>
+                <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
+              </div>
+            </dl>
+          </div>
           <p
             v-if="mismatch"
             role="alert"
-            class="mt-3 rounded-2xl border border-warning/40 bg-warning/10 p-3 text-xs text-ink"
+            class="rounded-2xl border border-warning/40 bg-warning/10 p-3 text-xs text-ink"
           >
-            {{ mismatch }}
+            <i class="fa-solid fa-triangle-exclamation mr-1 text-warning" aria-hidden="true"></i>{{ mismatch }}
           </p>
-          <p v-if="saveError" role="alert" class="mt-3 text-sm text-error">{{ saveError }}</p>
+          <p v-if="saveError" role="alert" class="text-sm text-error">{{ saveError }}</p>
           <div
             v-if="conflict"
             role="alert"
-            class="mt-3 space-y-2 rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
+            class="space-y-2 rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
           >
             <p>{{ conflict }}</p>
             <KpButton v-if="session.user?.role === 'superadmin'" variant="danger" size="small" @click="save(true)">
-              Выставить вопреки
+              <i class="fa-solid fa-gavel mr-2" aria-hidden="true"></i>Выставить вопреки
             </KpButton>
           </div>
-          <KpButton class="mt-4 w-full" :disabled="busy || !catalog" @click="save(false)">Записать КП</KpButton>
+          <KpButton class="print-hide w-full" :disabled="busy || !catalog" @click="save(false)">
+            <i class="fa-solid fa-floppy-disk mr-2" aria-hidden="true"></i>Записать КП
+          </KpButton>
         </div>
-
-        <div class="rounded-2xl border border-base-300 bg-brand-soft p-5">
-          <h2 class="text-base font-semibold text-ink">Бонусы направления</h2>
-          <ul class="mt-3 space-y-2 text-sm">
-            <li v-for="bonus in bonuses" :key="bonus.id">
-              <span class="mr-1">{{ bonus.icon ?? "" }}</span>{{ bonus.title }}
-            </li>
-            <li v-if="bonuses.length === 0" class="text-ink/60">Для направления бонусов нет</li>
-          </ul>
-        </div>
-      </aside>
+      </div>
     </main>
 
     <KpModal :open="cardOpen" title="КП записано" @close="cardOpen = false">
@@ -458,10 +949,10 @@ const cardComposition = computed(() => {
             </dd>
           </div>
         </dl>
-        <ul v-if="cardComposition.length" class="space-y-1 border-t border-base-300 pt-2">
-          <li v-for="(item, index) in cardComposition" :key="index" class="flex justify-between">
+        <ul v-if="cardRows.length" class="space-y-1 border-t border-base-300 pt-2">
+          <li v-for="(item, index) in cardRows" :key="index" class="flex justify-between">
             <span>{{ item.id }}</span>
-            <span class="tabular-nums text-ink/70">×{{ item.quantity }}</span>
+            <span class="tabular-nums text-ink/70">×{{ formatNumber(item.quantity) }}</span>
           </li>
         </ul>
       </div>
@@ -469,3 +960,36 @@ const cardComposition = computed(() => {
     <KpToastHost />
   </div>
 </template>
+
+<style>
+/* Печать КП в PDF: на печать уходит только документ превью — сайдбар, тулбар и модалки скрыты,
+   тёмный герой и чипы сохраняют цвет (print-color-adjust), блоки не рвутся между страницами. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #fff;
+  }
+  .print-hide,
+  dialog {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .kp-card {
+    max-width: 100%;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .kp-card > * {
+    break-inside: avoid;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+</style>

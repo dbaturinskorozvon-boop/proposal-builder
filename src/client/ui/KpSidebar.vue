@@ -8,6 +8,19 @@ export type NavItem = { id: string; label: string; href: string };
 export type NavGroup = { title: string; items: NavItem[] };
 
 const props = defineProps<{ groups: NavGroup[]; current: string }>();
+
+/** Иконки разделов из FontAwesome: у каждого пункта свой глиф, активный — brand-цветом. */
+const SECTION_ICONS: Record<string, string> = {
+  dashboard: "fa-chart-line",
+  report: "fa-file-invoice-dollar",
+  managers: "fa-user-tie",
+  offers: "fa-tags",
+  bonuses: "fa-gift",
+  directions: "fa-compass",
+  journal: "fa-clock-rotate-left",
+  users: "fa-users-gear",
+  settings: "fa-sliders",
+};
 </script>
 
 <template>
@@ -22,10 +35,11 @@ const props = defineProps<{ groups: NavGroup[]; current: string }>();
           v-for="item in group.items"
           :key="item.id"
           :href="item.href"
-          class="mx-3 rounded-full px-4 py-2 text-sm"
-          :class="item.id === props.current ? 'bg-brand text-base-100' : 'hover:bg-white/10'"
+          class="mx-3 flex items-center gap-3 rounded-full px-4 py-2 text-sm"
+          :class="item.id === props.current ? 'bg-brand text-base-100 shadow-sm' : 'hover:bg-white/10'"
           :aria-current="item.id === props.current ? 'page' : undefined"
         >
+          <i class="fa-solid w-4 text-center" :class="SECTION_ICONS[item.id] ?? 'fa-circle'" aria-hidden="true"></i>
           {{ item.label }}
         </a>
       </div>

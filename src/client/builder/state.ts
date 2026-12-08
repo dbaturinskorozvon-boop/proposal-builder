@@ -7,7 +7,9 @@ import { calcInputShape, catalogViewShape, recalcTotals, type CalcInput, type Ca
  * Итоги — recalcTotals из общей lib/pricing: тот же код, что на сервере, расхождение возможно
  * только если справочник на клиенте устарел — это и ловит серверный пересчёт при записи.
  */
-export const emptyCalc = (): CalcInput => calcInputShape.create({});
+// Дефолты конструктора: тариф «Профессиональный», 3 оператора, период 3 месяца —
+// как в исходном концепте, чтобы превью сразу показывало цены.
+export const emptyCalc = (): CalcInput => calcInputShape.create({ tariff: "pro", period: "3", operatorsCount: 3 });
 
 export const builderState = reactive({
   meta: {
@@ -18,6 +20,14 @@ export const builderState = reactive({
     dealUrl: "",
     status: "issued" as "draft" | "issued",
     proposalType: "skorozvon",
+    /** поля формы-концепта: задача клиента, даты, бонусы и запуск живут в meta и превью */
+    clientProblem: "",
+    customProblem: "",
+    createdAt: new Date().toISOString().slice(0, 10),
+    validUntil: "",
+    bonuses: [] as string[],
+    registrationStatus: "",
+    partnersNeeded: "",
   },
   calc: emptyCalc() as CalcInput,
 });

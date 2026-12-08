@@ -72,20 +72,49 @@ export class PagesController {
   @Get(ADMIN_ROOT.slice(1))
   async adminHome(
     @Req() request: Request,
-    @Query() query: Record<string, unknown>,
+    @Query() query: Record<string, string>,
     @Res() res: Response,
   ): Promise<void> {
-    this.adminPage(request, res, null, query);
+    // админка переехала на Vue: вошедшим даём новый раздел по умолчанию, анонимам — экран входа
+    await this.adminGate(request, query, res, null);
   }
 
   @Get(`${ADMIN_ROOT.slice(1)}/:section`)
   async adminSection(
-    @Param("section") section: string,
     @Req() request: Request,
-    @Query() query: Record<string, unknown>,
+    @Query() query: Record<string, string>,
+    @Param("section") section: string,
     @Res() res: Response,
   ): Promise<void> {
-    this.adminPage(request, res, section, query);
+    await this.adminGate(request, query, res, section);
+  }
+
+  /**
+   * Старый адрес /admin/* живёт пока как вход в Vue-админку: анонимный получает экран входа,
+   * с выданным паролем — страницу смены, чужой или несуществующий раздел — 404,
+   * вошедшего без ограничений redirects на /admin-vue/<section> (разметку рисует Vue).
+   */
+  private async adminGate(
+    request: Request,
+    query: Record<string, string>,
+    res: Response,
+    section: string | null,
+  ): Promise<void> {
+    const user = await this.currentUser(request);
+    if (section && !sectionByPath(section)) {
+      res.status(404).render("error", notFoundModel(this.assetsRoot, "Такого раздела админки нет."));
+      return;
+    }
+    if (!user) {
+      res.render("login", loginModel(this.assetsRoot, flatQuery(query)));
+      return;
+    }
+    if (user.mustChangePassword) {
+      res.render("change_password", changePasswordModel(this.assetsRoot, user));
+      return;
+    }
+    const active = section && sectionByPath(section) ? sectionByPath(section)! : ADMIN_SECTIONS[0];
+    res.redirect(302, `/admin-vue/${active.id}`);
   }
 
   /**

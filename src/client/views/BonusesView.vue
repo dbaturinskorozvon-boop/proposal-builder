@@ -83,7 +83,7 @@ const remove = async (index: number): Promise<void> => {
       <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
       <span v-else-if="loading" class="text-sm text-ink/60">Загружаем справочник…</span>
       <span v-else-if="content" class="text-sm text-ink/60">Бонусов: {{ content.bonuses.length }}</span>
-      <KpButton @click="openCreate">Добавить бонус</KpButton>
+      <KpButton @click="openCreate"><i class="fa-solid fa-gift mr-2" aria-hidden="true"></i>Добавить бонус</KpButton>
     </div>
 
     <KpTable>
@@ -103,8 +103,12 @@ const remove = async (index: number): Promise<void> => {
           <td class="max-w-md text-sm text-ink/70">{{ row.description ?? "—" }}</td>
           <td>{{ row.directions.map((key) => directionNames()[key] ?? key).join(", ") || "—" }}</td>
           <td class="whitespace-nowrap text-right">
-            <KpButton variant="secondary" size="small" @click="openEdit(index)">Правка</KpButton>
-            <KpButton variant="danger" size="small" class="ml-2" @click="remove(index)">Удалить</KpButton>
+            <KpButton variant="secondary" size="small" @click="openEdit(index)"
+              ><i class="fa-solid fa-pen mr-2" aria-hidden="true"></i>Правка</KpButton
+            >
+            <KpButton variant="danger" size="small" class="ml-2" @click="remove(index)"
+              ><i class="fa-solid fa-trash-can mr-2" aria-hidden="true"></i>Удалить</KpButton
+            >
           </td>
         </tr>
       </tbody>
@@ -137,8 +141,12 @@ const remove = async (index: number): Promise<void> => {
           </label>
         </fieldset>
         <div class="flex justify-end gap-2">
-          <KpButton variant="secondary" @click="editorOpen = false">Отмена</KpButton>
-          <KpButton type="submit" :disabled="saving">Сохранить</KpButton>
+          <KpButton variant="secondary" @click="editorOpen = false"
+            ><i class="fa-solid fa-xmark mr-2" aria-hidden="true"></i>Отмена</KpButton
+          >
+          <KpButton type="submit" :disabled="saving"
+            ><i class="fa-solid fa-floppy-disk mr-2" aria-hidden="true"></i>Сохранить</KpButton
+          >
         </div>
       </form>
     </KpModal>
