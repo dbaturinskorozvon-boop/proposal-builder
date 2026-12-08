@@ -160,8 +160,8 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
   <section class="space-y-4">
     <div class="flex items-center justify-between">
       <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
-      <span v-else-if="loading" class="text-sm text-ink/60">Загружаем учётки…</span>
-      <span v-else class="text-sm text-ink/60">Учёток: {{ rows.length }}</span>
+      <span v-else-if="loading" class="text-sm text-ink/75">Загружаем учётки…</span>
+      <span v-else class="text-sm text-ink/75">Учёток: {{ rows.length }}</span>
       <KpButton @click="openCreate"
         ><i class="fa-solid fa-user-plus mr-2" aria-hidden="true"></i>Создать учётку</KpButton
       >
@@ -189,8 +189,8 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
           <td class="text-sm">
             <KpBadge v-if="row.mustChangePassword" text="смена пароля" tone="warning" />
             <KpBadge v-else-if="row.lockedUntil" text="заблокирована" tone="error" />
-            <span v-else class="text-ink/50">—</span>
-            <p v-if="row.lastLoginAt" class="mt-1 text-xs text-ink/50">вход {{ formatDateTime(row.lastLoginAt) }}</p>
+            <span v-else class="text-ink/75">—</span>
+            <p v-if="row.lastLoginAt" class="mt-1 text-xs text-ink/75">вход {{ formatDateTime(row.lastLoginAt) }}</p>
           </td>
           <td class="whitespace-nowrap">
             <KpButton variant="secondary" size="small" @click="openEdit(row)"

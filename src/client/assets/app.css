@@ -29,7 +29,7 @@
   --color-base-300: #e3e6ee;
   --color-base-content: #1a1a1a;
   --color-info: #3498db;
-  --color-success: #1a7f4e;
+  --color-success: #1f7a44;
   --color-warning: #b45309;
   --color-error: #f93a19;
 
@@ -43,6 +43,9 @@
 @theme {
   --color-brand: #ff5f42;
   --color-brand-dark: #f93a19;
+  /* тот жеhue темнее: для мелкого текста на светлом фоне WCAG требует 4.5:1 */
+  --color-brand-text: #c9341a;
+  --color-ink-mute: #5a6e7e;
   --color-brand-soft: #fbf8f7;
   --color-ink: #0f344f;
   --color-ink-deep: #202d48;
@@ -62,7 +65,7 @@
   --color-neutral-content: #ffffff;
   --color-info: #1c4b6a;
   --color-info-content: #ffffff;
-  --color-success: #2e9e5b;
+  --color-success: #1f7a44;
   --color-success-content: #ffffff;
   --color-warning: #e8a13c;
   --color-warning-content: #202d48;
@@ -205,13 +208,16 @@ input[type="checkbox"]:focus-visible {
 }
 .btn-outline {
   border: 1px solid rgb(255 95 66 / 0.55);
-  color: var(--color-brand-dark);
+  color: var(--color-brand-text);
   background-color: transparent;
 }
 .btn-outline:hover:not(:disabled) {
   background-color: var(--color-brand-soft);
   border-color: var(--color-brand);
-  color: var(--color-brand-dark);
+  color: var(--color-brand-text);
+}
+.link-primary {
+  color: var(--color-brand-text);
 }
 .btn-ghost:hover:not(:disabled) {
   background-color: rgb(15 52 79 / 0.06);
@@ -257,11 +263,11 @@ a:focus-visible {
   top: 0;
   z-index: 1;
   background: var(--color-base-100);
+  color: var(--color-ink-mute);
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: rgb(15 52 79 / 0.55);
   padding-block: 0.75rem;
 }
 .kp-table tbody td:first-child,

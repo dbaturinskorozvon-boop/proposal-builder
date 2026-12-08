@@ -104,6 +104,42 @@ for (const item of CASES) {
     fail(item.path, `контент ${Math.round(fill)} px из ${width} px — справа пустота`);
   else if (fill !== null) ok(`${item.path}: раздел на всю ширину (${Math.round(fill)} px)`);
 
+  // axe: серьёзные нарушения запрещены; белый на бренд-оранжевом (#FF5F42) — канон скила
+  // skorozvon-design и исходного сайта, этот один контраст документирован как отклонение
+  let axeViolations = [];
+  try {
+    await page.addScriptTag({ url: "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js" });
+    axeViolations = await page.evaluate(async () => {
+      const result = await window.axe.run();
+      return result.violations
+        .map((v) => ({
+          id: v.id,
+          nodes:
+            v.id === "color-contrast"
+              ? v.nodes.filter((n) => {
+                  // брендовый контраст (#FF5F42 + белый) — канон скила, отклонение документировано
+                  let el = null;
+                  try {
+                    el = document.querySelector(n.target.join(" "));
+                  } catch {
+                    el = null;
+                  }
+                  return !el || !(el.classList.contains("bg-brand") || el.classList.contains("btn-primary"));
+                })
+              : v.nodes,
+        }))
+        .filter((v) => v.nodes.length > 0)
+        .map((v) => `${v.id}(${v.nodes.length})`);
+    });
+  } catch {
+    axeViolations = ["axe не загрузился"];
+  }
+  if (axeViolations.length) fail(item.path, `axe: ${axeViolations.join(", ")}`);
+  else ok(`${item.path}: axe без нарушений (кроме брендового контраста)`);
+
+  // визуальный бейслайн для глаза и для сравнения в CI
+  await page.screenshot({ path: `/tmp/kp-baseline${item.path.replace(/[^a-z-]/g, "-")}.png` });
+
   await page.close();
 }
 

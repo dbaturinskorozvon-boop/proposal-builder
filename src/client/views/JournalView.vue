@@ -129,12 +129,12 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
                 </button>
               </template>
             </template>
-            <span v-else class="text-ink/50">—</span>
+            <span v-else class="text-ink/75">—</span>
           </td>
-          <td class="whitespace-nowrap text-ink/60">{{ row.ip ?? "—" }}</td>
+          <td class="whitespace-nowrap text-ink/75">{{ row.ip ?? "—" }}</td>
         </tr>
         <tr v-if="rows.length === 0 && !loading">
-          <td colspan="5" class="text-ink/60">В выбранных фильтрах нет записей</td>
+          <td colspan="5" class="text-ink/75">В выбранных фильтрах нет записей</td>
         </tr>
       </tbody>
     </KpTable>

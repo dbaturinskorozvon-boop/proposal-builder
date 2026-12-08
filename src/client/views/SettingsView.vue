@@ -54,7 +54,7 @@ const short = (sha: string): string => sha.slice(0, 10);
     <p v-if="error" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-4 text-sm text-error">
       {{ error }}
     </p>
-    <p v-else-if="loading" class="text-sm text-ink/60">Загружаем историю…</p>
+    <p v-else-if="loading" class="text-sm text-ink/75">Загружаем историю…</p>
     <template v-else>
       <p class="text-sm text-ink/70">
         Текущая версия справочника: <span class="font-mono">{{ short(currentSha) }}</span>
@@ -67,7 +67,7 @@ const short = (sha: string): string => sha.slice(0, 10);
             <th>Кем</th>
             <th>Размер</th>
             <th>Возврат</th>
-            <th></th>
+            <th><span class="sr-only">Управление</span></th>
           </tr>
         </thead>
         <tbody>
@@ -76,7 +76,7 @@ const short = (sha: string): string => sha.slice(0, 10);
             <td class="whitespace-nowrap">{{ formatDateTime(row.updatedAt) }}</td>
             <td>{{ row.updatedBy }}</td>
             <td class="num">{{ row.size }} Б</td>
-            <td class="text-sm text-ink/60">
+            <td class="text-sm text-ink/75">
               {{ row.replacedAt ? `возвращена ${formatDateTime(row.replacedAt)}` : "—" }}
             </td>
             <td class="text-right">

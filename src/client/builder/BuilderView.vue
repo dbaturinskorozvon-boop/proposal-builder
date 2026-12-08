@@ -290,7 +290,7 @@ const printKp = (): void => {
     >
       <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-32" />
       <h1 class="mt-4 text-xl font-bold text-ink">Конструктор КП</h1>
-      <p class="mt-1 text-sm text-ink/60">
+      <p class="mt-1 text-sm text-ink/75">
         Собери персональное коммерческое предложение для клиента всего за несколько кликов и перевыполняй план продаж
       </p>
       <p
@@ -307,7 +307,7 @@ const printKp = (): void => {
           type="button"
           class="flex-1 rounded-full px-4 py-1.5 text-sm font-semibold transition"
           :class="
-            builderState.meta.proposalType === tab.id ? 'bg-base-100 text-ink shadow-sm' : 'text-ink/60 hover:text-ink'
+            builderState.meta.proposalType === tab.id ? 'bg-base-100 text-ink shadow-sm' : 'text-ink/75 hover:text-ink'
           "
           @click="builderState.meta.proposalType = tab.id"
         >
@@ -341,7 +341,7 @@ const printKp = (): void => {
                 placeholder="https://skorozvon.amocrm.ru/leads/detail/123456"
                 class="input"
               />
-              <span class="text-xs text-ink/55"
+              <span class="text-xs text-ink/75"
                 >Адрес из карточки сделки: по нему реестр понимает, какая это сделка, и не даёт столкнуть две.</span
               >
             </label>
@@ -358,7 +358,7 @@ const printKp = (): void => {
 
         <section class="kp-card">
           <h2>2. Задача клиента</h2>
-          <select v-model="builderState.meta.clientProblem" class="mt-4 select w-full">
+          <select v-model="builderState.meta.clientProblem" aria-label="Задача клиента" class="mt-4 select w-full">
             <option value="">Не выбрано</option>
             <option v-for="problem in problems" :key="problem" :value="problem">{{ problem }}</option>
             <option value="custom">Свой вариант</option>
@@ -370,12 +370,12 @@ const printKp = (): void => {
             placeholder="Опишите задачу клиента"
             class="mt-3 textarea w-full"
           ></textarea>
-          <p class="mt-2 text-xs text-ink/55">Задачи настраиваются в админке</p>
+          <p class="mt-2 text-xs text-ink/75">Задачи настраиваются в админке</p>
         </section>
 
         <section class="kp-card">
           <h2>3. Спецпредложение</h2>
-          <select v-model="builderState.calc.selectedSpecialOffer" class="mt-4 select w-full">
+          <select v-model="builderState.calc.selectedSpecialOffer" aria-label="Спецпредложение" class="mt-4 select w-full">
             <option value="">Без спецпредложения</option>
             <option v-for="offer in offers" :key="offer.id" :value="offer.id">{{ offer.title }}</option>
           </select>
@@ -574,14 +574,17 @@ const printKp = (): void => {
           <div class="mt-4 space-y-2">
             <p class="text-sm font-semibold text-ink">Дополнительные услуги</p>
             <div v-for="feature in catalog?.features ?? []" :key="feature.id" class="flex items-center gap-3 text-sm">
-              <input type="checkbox" :checked="featureSelected(feature.id)" @change="toggleFeature(feature.id)" />
-              <span class="flex-1">{{ feature.id }}</span>
+              <label class="flex flex-1 items-center gap-3">
+                <input type="checkbox" :checked="featureSelected(feature.id)" @change="toggleFeature(feature.id)" />
+                <span class="flex-1">{{ feature.id }}</span>
+              </label>
               <input
                 v-if="featureSelected(feature.id)"
                 :value="String(featureQuantity(feature.id))"
                 type="number"
                 min="1"
                 class="input w-24"
+                :aria-label="`Количество: ${feature.id}`"
                 @input="setFeatureQuantity(feature.id, ($event.target as HTMLInputElement).value)"
               />
             </div>
@@ -593,6 +596,7 @@ const printKp = (): void => {
             <h2>6. Автоинформатор</h2>
             <input
               type="checkbox"
+              aria-label="Показать автоинформатор"
               :checked="Boolean(builderState.calc.showAutoInformer)"
               @change="builderState.calc.showAutoInformer = !builderState.calc.showAutoInformer"
             />
@@ -665,6 +669,7 @@ const printKp = (): void => {
             <h2>7. Конструктор роботов</h2>
             <input
               type="checkbox"
+              aria-label="Показать конструктор роботов"
               :checked="Boolean(builderState.calc.showTemplateRobots)"
               @change="builderState.calc.showTemplateRobots = !builderState.calc.showTemplateRobots"
             />
@@ -724,7 +729,7 @@ const printKp = (): void => {
                 </label>
               </div>
             </div>
-            <p v-if="(catalog?.discoveryProducts ?? []).length === 0" class="text-sm text-ink/60">
+            <p v-if="(catalog?.discoveryProducts ?? []).length === 0" class="text-sm text-ink/75">
               В справочнике нет дискавери-продуктов
             </p>
           </div>
@@ -739,23 +744,23 @@ const printKp = (): void => {
                 :checked="builderState.meta.bonuses.includes(bonus.id)"
                 @change="toggleBonus(bonus.id)"
               />
-              <i class="fa-solid text-brand" :class="bonusGlyph(bonus.icon)" aria-hidden="true"></i>
+              <i class="fa-solid text-brand-text" :class="bonusGlyph(bonus.icon)" aria-hidden="true"></i>
               {{ bonus.title }}
             </label>
-            <p v-if="bonuses.length === 0" class="text-sm text-ink/60">Для направления бонусов нет</p>
+            <p v-if="bonuses.length === 0" class="text-sm text-ink/75">Для направления бонусов нет</p>
           </div>
         </section>
 
         <section class="kp-card">
           <h2>10. Для запуска</h2>
-          <select v-model="builderState.meta.registrationStatus" class="mt-4 select w-full">
+          <select v-model="builderState.meta.registrationStatus" aria-label="Статус регистрации" class="mt-4 select w-full">
             <option value="">Выберите</option>
             <option value="has_registration">Есть регистрация</option>
             <option value="no_registration">Нет регистрации</option>
           </select>
-          <p class="mt-2 text-xs text-ink/55">Если у клиента нет регистрации, в КП добавится инструкция по запуску</p>
+          <p class="mt-2 text-xs text-ink/75">Если у клиента нет регистрации, в КП добавится инструкция по запуску</p>
           <h2 class="mt-6">11. Партнеры</h2>
-          <select v-model="builderState.meta.partnersNeeded" class="mt-4 select w-full">
+          <select v-model="builderState.meta.partnersNeeded" aria-label="Партнёры парсинга" class="mt-4 select w-full">
             <option value="">Не нужны</option>
             <option value="yes">Нужны</option>
           </select>
@@ -817,15 +822,15 @@ const printKp = (): void => {
                   </span>
                   <p class="text-sm font-semibold text-ink">{{ periodCardLabel(card.period) }}</p>
                   <p class="mt-2 text-lg font-bold tabular-nums text-ink">
-                    {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink/60">/мес</span>
+                    {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink/75">/мес</span>
                   </p>
-                  <p class="mt-1 text-xs text-ink/55">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
-                  <p class="mt-3 border-t border-base-300 pt-2 text-xs text-ink/60">Итого к оплате:</p>
+                  <p class="mt-1 text-xs text-ink/75">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
+                  <p class="mt-3 border-t border-base-300 pt-2 text-xs text-ink/75">Итого к оплате:</p>
                   <p class="text-base font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
                   <span v-if="card.saving > 0" class="kp-chip mt-2 bg-success/10 text-success">
                     Выгода {{ formatMoney(card.saving) }}
                   </span>
-                  <span v-else class="kp-chip mt-2 bg-base-200 text-ink/60">Базовая цена</span>
+                  <span v-else class="kp-chip mt-2 bg-base-200 text-ink/75">Базовая цена</span>
                 </div>
               </div>
             </div>
@@ -834,12 +839,12 @@ const printKp = (): void => {
           <div class="rounded-2xl bg-base-200/70 p-5">
             <div class="flex items-center justify-between gap-4">
               <h2 class="text-sm font-bold text-ink">Дополнительные услуги</h2>
-              <p class="text-xs text-ink/55">в месяц · за {{ periodLabel }}</p>
+              <p class="text-xs text-ink/75">в месяц · за {{ periodLabel }}</p>
             </div>
             <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
               <li v-for="feature in selectedFeatures" :key="feature.id" class="flex justify-between gap-4">
                 <span class="text-ink/75">{{ feature.id }}</span>
-                <span class="tabular-nums text-ink/60">×{{ formatNumber(feature.quantity) }}</span>
+                <span class="tabular-nums text-ink/75">×{{ formatNumber(feature.quantity) }}</span>
               </li>
             </ul>
             <p v-else class="mt-3 text-sm text-ink/70">Дополнительные услуги не выбраны</p>
@@ -890,9 +895,9 @@ const printKp = (): void => {
               </div>
               <div class="flex justify-between gap-4 border-t border-base-300 pt-2 text-base font-bold">
                 <dt>Итого за {{ periodLabel }}</dt>
-                <dd class="tabular-nums text-brand">{{ formatMoney(totals.total) }}</dd>
+                <dd class="tabular-nums text-brand-text">{{ formatMoney(totals.total) }}</dd>
               </div>
-              <div class="flex justify-between gap-4 text-xs text-ink/55">
+              <div class="flex justify-between gap-4 text-xs text-ink/75">
                 <dt>В месяц</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
               </div>

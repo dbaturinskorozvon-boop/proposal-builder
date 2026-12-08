@@ -145,7 +145,7 @@ const csvHref = computed(() => exportCsvHref(filters));
           </td>
         </tr>
         <tr v-if="rows.length === 0 && !loading">
-          <td colspan="10" class="text-ink/60">В выбрнном окне нет записей</td>
+          <td colspan="10" class="text-ink/75">В выбрнном окне нет записей</td>
         </tr>
       </tbody>
     </KpTable>

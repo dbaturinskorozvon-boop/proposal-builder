@@ -86,7 +86,7 @@ const points = computed(() => stats.value?.daily.map((row) => row.count) ?? []);
       <div class="rounded-2xl border border-base-300 bg-base-100 p-5">
         <div class="flex items-baseline justify-between">
           <h2 class="text-base font-semibold text-ink">Генерации КП по дням</h2>
-          <span class="text-xs text-ink/60">
+          <span class="text-xs text-ink/75">
             {{ stats.window.from ?? "начало" }} — {{ stats.window.to ?? "сегодня" }}
           </span>
         </div>
@@ -112,11 +112,11 @@ const points = computed(() => stats.value?.daily.map((row) => row.count) ?? []);
             <td class="num">{{ formatMoney(row.sumTotal) }}</td>
           </tr>
           <tr v-if="stats.byManager.length === 0">
-            <td colspan="4" class="text-ink/60">В окне нет выданных КП</td>
+            <td colspan="4" class="text-ink/75">В окне нет выданных КП</td>
           </tr>
         </tbody>
       </KpTable>
     </template>
-    <p v-else-if="loading" class="text-sm text-ink/60">Загружаем обзор…</p>
+    <p v-else-if="loading" class="text-sm text-ink/75">Загружаем обзор…</p>
   </section>
 </template>

@@ -93,8 +93,8 @@ const remove = async (index: number): Promise<void> => {
   <section class="space-y-4">
     <div class="flex items-center justify-between">
       <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
-      <span v-else-if="loading" class="text-sm text-ink/60">Загружаем справочник…</span>
-      <span v-else-if="content" class="text-sm text-ink/60">Менеджеров: {{ content.managers.length }}</span>
+      <span v-else-if="loading" class="text-sm text-ink/75">Загружаем справочник…</span>
+      <span v-else-if="content" class="text-sm text-ink/75">Менеджеров: {{ content.managers.length }}</span>
       <KpButton @click="openCreate"
         ><i class="fa-solid fa-user-plus mr-2" aria-hidden="true"></i>Добавить менеджера</KpButton
       >
@@ -108,7 +108,7 @@ const remove = async (index: number): Promise<void> => {
           <th>Телефон</th>
           <th>Telegram</th>
           <th>Направления</th>
-          <th></th>
+          <th><span class="sr-only">Управление</span></th>
         </tr>
       </thead>
       <tbody>

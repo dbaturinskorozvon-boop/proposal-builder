@@ -15,9 +15,9 @@ const props = withDefaults(defineProps<{ label: string; value: string; hint?: st
     :class="props.own ? 'border-brand/30 bg-brand-soft' : 'border-base-300 bg-base-100'"
   >
     <p class="text-sm text-ink/70">{{ props.label }}</p>
-    <p class="mt-2 text-3xl font-semibold tabular-nums" :class="props.own ? 'text-brand' : 'text-ink'">
+    <p class="mt-2 text-3xl font-semibold tabular-nums" :class="props.own ? 'text-brand-text' : 'text-ink'">
       {{ props.value }}
     </p>
-    <p v-if="props.hint" class="mt-1 text-xs text-ink/60">{{ props.hint }}</p>
+    <p v-if="props.hint" class="mt-1 text-xs text-ink/75">{{ props.hint }}</p>
   </div>
 </template>

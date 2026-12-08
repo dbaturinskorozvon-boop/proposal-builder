@@ -6,7 +6,7 @@
 </script>
 
 <template>
-  <div class="max-h-[70vh] overflow-auto rounded-2xl border border-base-300 bg-base-100">
+  <div class="max-h-[70vh] overflow-auto rounded-2xl border border-base-300 bg-base-100" tabindex="0">
     <table class="table kp-table">
       <slot />
     </table>

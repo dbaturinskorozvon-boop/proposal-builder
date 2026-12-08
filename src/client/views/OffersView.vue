@@ -112,8 +112,8 @@ const parseItems = (text: string): string[] =>
   <section class="space-y-4">
     <div class="flex items-center justify-between">
       <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
-      <span v-else-if="loading" class="text-sm text-ink/60">Загружаем справочник…</span>
-      <span v-else-if="content" class="text-sm text-ink/60">Спецпредложений: {{ content.specialOffers.length }}</span>
+      <span v-else-if="loading" class="text-sm text-ink/75">Загружаем справочник…</span>
+      <span v-else-if="content" class="text-sm text-ink/75">Спецпредложений: {{ content.specialOffers.length }}</span>
       <KpButton @click="openCreate"
         ><i class="fa-solid fa-tags mr-2" aria-hidden="true"></i>Добавить спецпредложение</KpButton
       >
@@ -126,7 +126,7 @@ const parseItems = (text: string): string[] =>
           <th>Описание</th>
           <th>Направления</th>
           <th class="num">Бонусов</th>
-          <th></th>
+          <th><span class="sr-only">Управление</span></th>
         </tr>
       </thead>
       <tbody>

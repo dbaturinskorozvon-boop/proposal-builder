@@ -11,12 +11,14 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
   hour: "2-digit",
   minute: "2-digit",
 });
+// проценты держат один знак: денежный формат округляет до целого и съедал бы дробь
+const percentFormatter = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
 
 export const formatMoney = (value: number): string => `${moneyFormatter.format(Math.round(value))} ₽`;
 
 export const formatNumber = (value: number): string => moneyFormatter.format(Math.round(value));
 
-export const formatPercent = (value: number): string => `${moneyFormatter.format(Math.round(value * 10) / 10)}%`;
+export const formatPercent = (value: number): string => `${percentFormatter.format(Math.round(value * 10) / 10)}%`;
 
 export const formatDate = (iso: string): string => {
   const date = new Date(iso);
