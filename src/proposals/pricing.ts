@@ -3,66 +3,114 @@
  *
  * Зеркало, а не общий модуль: конструктор живёт в браузере и считает по снимку формы, сервер —
  * по снимку расчёта, который форма присылает вместе с КП (`calc`). Держать две реализации в ладу
- * помогается приёмочным тестом: он гоняет одинаковый расчёт через обе стороны и сверяет итоги.
+ * помогаетается приёмочным тестом: он гоняет одинаковый расчёт через обе стороны и сверяет итоги.
  * Константы прайса (акции КОР-2, тарифы телефонии, роботы) продублированы из app.js сознательно:
  * справочник data.json хранит только тарифы лицензий, минуты и допы, а акции и роботы — код.
+ *
+ * Типы — из схем Superstruct (Infer), а не из ручных интерфейсов: снимок формы хранит «что бы
+ * форма ни прислала» (приведение делает asInt/asFlag/asList), справочник — ровно те пути, которых
+ * касается расчёт; неизвестные ключи схема отбрасывает, отсутствующие — undefined.
  */
+import {
+  any as anyT,
+  coerce,
+  nullable,
+  number as numberT,
+  record as recordT,
+  string as stringT,
+  unknown as unknownT,
+  type Infer,
+  type Struct,
+} from "superstruct";
+import { list, maybe, number, numberOr, shape, text } from "../shape/shape";
 
-export interface CalcInput {
-  tariff?: unknown;
-  period?: unknown;
-  operatorsCount?: unknown;
-  minutesCount?: unknown;
-  incomingNumbers?: unknown;
-  incomingAtcType?: unknown;
-  atcType?: unknown;
-  atcCount?: unknown;
-  telephonyTypes?: unknown;
-  internodRate?: unknown;
-  internodBilling?: unknown;
-  internodMavAttempts?: unknown;
-  internodCarousel?: unknown;
-  internodNumbers?: unknown;
-  internodNumbersCount?: unknown;
-  internodCityNumber?: unknown;
-  selectedSpecialOffer?: unknown;
-  aiAmdEnabled?: unknown;
-  aiAmdNumbers?: unknown;
-  aiAmdAttempts?: unknown;
-  aiAmdPrice?: unknown;
-  selectedFeatures?: unknown;
-  featureQuantities?: unknown;
-  selectedDiscovery?: unknown;
-  showAutoInformer?: unknown;
-  autoInformerContacts?: unknown;
-  autoInformerAnswerRate?: unknown;
-  autoInformerDialogSeconds?: unknown;
-  autoInformerAsr?: unknown;
-  autoInformerTransfer?: unknown;
-  autoInformerRecording?: unknown;
-  showTemplateRobots?: unknown;
-  templateRobotContacts?: unknown;
-  templateRobotsSelected?: unknown;
-  templateRobotTelephony?: unknown;
-}
+/** Снимок формы конструктора: поле `calc` КП. Значения приводит расчёт, схема фиксирует состав. */
+export const calcInputShape = shape({
+  tariff: unknownT(),
+  period: unknownT(),
+  operatorsCount: unknownT(),
+  minutesCount: unknownT(),
+  incomingNumbers: unknownT(),
+  incomingAtcType: unknownT(),
+  atcType: unknownT(),
+  atcCount: unknownT(),
+  telephonyTypes: unknownT(),
+  internodRate: unknownT(),
+  internodBilling: unknownT(),
+  internodMavAttempts: unknownT(),
+  internodCarousel: unknownT(),
+  internodNumbers: unknownT(),
+  internodNumbersCount: unknownT(),
+  internodCityNumber: unknownT(),
+  selectedSpecialOffer: unknownT(),
+  aiAmdEnabled: unknownT(),
+  aiAmdNumbers: unknownT(),
+  aiAmdAttempts: unknownT(),
+  aiAmdPrice: unknownT(),
+  selectedFeatures: unknownT(),
+  featureQuantities: unknownT(),
+  selectedDiscovery: unknownT(),
+  showAutoInformer: unknownT(),
+  autoInformerContacts: unknownT(),
+  autoInformerAnswerRate: unknownT(),
+  autoInformerDialogSeconds: unknownT(),
+  autoInformerAsr: unknownT(),
+  autoInformerTransfer: unknownT(),
+  autoInformerRecording: unknownT(),
+  showTemplateRobots: unknownT(),
+  templateRobotContacts: unknownT(),
+  templateRobotsSelected: unknownT(),
+  templateRobotTelephony: unknownT(),
+});
+export type CalcInput = Infer<typeof calcInputShape>;
 
-export interface RecalcTotals {
-  productTotal: number;
-  extrasTotal: number;
-  total: number;
-  periodTotal: number;
-  monthlyTotal: number;
+export const recalcTotalsShape = shape({
+  productTotal: number(0),
+  extrasTotal: number(0),
+  total: number(0),
+  periodTotal: number(0),
+  monthlyTotal: number(0),
   /** вспомогательные числа расчёта: минуты и входящая АТС — в итог не входят, но видны в карточке */
-  minutesMonthly: number;
-  incomingAtcMonthly: number;
-}
+  minutesMonthly: number(0),
+  incomingAtcMonthly: number(0),
+});
+export type RecalcTotals = Infer<typeof recalcTotalsShape>;
 
-/** снимок справочника data.json, который читает расчёт */
-export interface CatalogView {
-  tariffs?: Record<string, any>;
-  features?: Array<Record<string, any>>;
-  discoveryProducts?: Array<Record<string, any>>;
-}
+/** полоса тарифа минут: цена за минуту в полосе [min, max] */
+const tierShape = shape({ min: number(0), max: number(0), pricePerMin: number(0) });
+
+/** цена фичи: может отсутствовать или быть null — расчёт различает «нет цены» и «ноль» */
+const priceOrNull = (): Struct<number | null> =>
+  coerce(nullable(numberT()), anyT(), (value: unknown) =>
+    value === undefined || value === null ? null : numberOr(value),
+  );
+
+/**
+ * Снимок справочника data.json, который читает расчёт: типизированы только пути, которых касается
+ * расчёт (лицензии, минуты, входящие номера и АТС, телефония). Битый справочник не роняет пересчёт.
+ */
+export const catalogViewShape = shape({
+  tariffs: maybe(
+    shape({
+      minutes: maybe(shape({ tiers: list(tierShape) })),
+      operatorLicense: maybe(recordT(stringT(), recordT(stringT(), number(0)))),
+      incomingNumber: maybe(shape({ setup: number(0), monthly: number(0) })),
+      incomingAtcFixed: maybe(recordT(stringT(), number(0))),
+      atc: maybe(recordT(stringT(), shape({ price: number(0) }))),
+    }),
+  ),
+  features: maybe(list(shape({ id: text(""), price: priceOrNull(), period: text("") }))),
+  discoveryProducts: maybe(
+    list(
+      shape({
+        id: text(""),
+        period: text(""),
+        pricingOptions: maybe(list(shape({ id: text(""), price: number(0) }))),
+      }),
+    ),
+  ),
+});
+export type CatalogView = Infer<typeof catalogViewShape>;
 
 const EASY_START_OFFER_ID = "so-easy-start";
 const EASY_START_DAILY_MONTHLY_PRICE = 3600;

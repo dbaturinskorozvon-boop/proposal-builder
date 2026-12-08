@@ -1,4 +1,4 @@
-import { MigrationInterface } from "typeorm";
+import { MigrationInterface, QueryRunner } from "typeorm";
 
 /**
  * Снимок РОПа на момент создания КП (ТЗ 3.4): в записи хранится не нынешний состав команды,

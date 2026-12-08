@@ -3,7 +3,15 @@ import type { Request } from "express";
 import { Roles, RolesGuard, SessionUser, currentUser } from "../common/access";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { UsersService } from "./users.service";
-import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from "./dto/user.dto";
+import { ShapePipe } from "../shape/shape.pipe";
+import {
+  createUserShape,
+  updateUserShape,
+  resetPasswordShape,
+  CreateUserInput,
+  UpdateUserInput,
+  ResetPasswordInput,
+} from "./dto/user.dto";
 
 /**
  * Доступ к учёткам — только у суперадмина (ТЗ 3.2). РОПу свои отделы отдадим отдельно:
@@ -26,14 +34,18 @@ export class UsersController {
   }
 
   @Post()
-  create(@Body() dto: CreateUserDto, @currentUser() actor: SessionUser, @Req() request: Request) {
+  create(
+    @Body(new ShapePipe(createUserShape)) dto: CreateUserInput,
+    @currentUser() actor: SessionUser,
+    @Req() request: Request,
+  ) {
     return this.users.create(dto, actor, request.ip ?? null);
   }
 
   @Patch(":id")
   update(
     @Param("id", ParseIntPipe) id: number,
-    @Body() dto: UpdateUserDto,
+    @Body(new ShapePipe(updateUserShape)) dto: UpdateUserInput,
     @currentUser() actor: SessionUser,
     @Req() request: Request,
   ) {
@@ -44,7 +56,7 @@ export class UsersController {
   @Put(":id")
   updatePut(
     @Param("id", ParseIntPipe) id: number,
-    @Body() dto: UpdateUserDto,
+    @Body(new ShapePipe(updateUserShape)) dto: UpdateUserInput,
     @currentUser() actor: SessionUser,
     @Req() request: Request,
   ) {
@@ -56,7 +68,7 @@ export class UsersController {
   @Post(":id/password")
   password(
     @Param("id", ParseIntPipe) id: number,
-    @Body() dto: ResetPasswordDto | undefined,
+    @Body(new ShapePipe(resetPasswordShape)) dto: ResetPasswordInput | undefined,
     @currentUser() actor: SessionUser,
     @Req() request: Request,
   ) {

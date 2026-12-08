@@ -1,66 +1,41 @@
-import { IsArray, IsBoolean, IsEmail, IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import type { Infer } from "superstruct";
+import { flag, list, maybe, maybeNumber, nullableText, oneOf, shape, text } from "../../shape/shape";
 
-export class CreateUserDto {
-  @IsEmail({}, { message: "Нужен email" })
-  @MaxLength(200)
-  email: string;
+export const roles = ["superadmin", "rop", "manager"];
 
-  /** обязателен, но проверка в сервисе: допускается написание full_name (см. ниже) */
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  fullName?: string;
-
+/**
+ * Тело создания учётки. Схема приводит любое тело к виду (email вместо числа — строка,
+ * null — объект с дефолтами); уникальность email, длина пароля и допустимость роли
+ * проверяет сервис — там один человеческий 400 на отказ.
+ */
+export const createUserShape = shape({
+  email: text(""),
+  fullName: nullableText(),
   /** админка и старые скрипты шлют full_name — принимаем оба написания */
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  full_name?: string;
-
-  @IsIn(["superadmin", "rop", "manager"], { message: "Роль: superadmin, rop или manager" })
-  role: string;
-
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  departments?: string[];
-
-  @IsOptional()
-  managerId?: number | string | null;
-
+  full_name: nullableText(),
+  role: oneOf(roles, ""),
+  departments: list(text("")),
+  managerId: maybeNumber(),
   /** без пароля выдадим сгенерированный, его покажут один раз */
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  password?: string;
-}
+  password: text(""),
+});
+export type CreateUserInput = Infer<typeof createUserShape>;
 
-export class UpdateUserDto {
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  fullName?: string;
+/**
+ * Обновление: отсутствие поля остаётся undefined — сервис применяет только переданное.
+ * Поэтому поля обёрнуты в optional(): без него дефолт схемы («false», «») затирал бы учётку.
+ */
+export const updateUserShape = shape({
+  fullName: maybe(nullableText()),
+  role: maybe(oneOf(roles, "")),
+  departments: maybe(list(text(""))),
+  managerId: maybe(maybeNumber()),
+  isActive: maybe(flag()),
+});
+export type UpdateUserInput = Infer<typeof updateUserShape>;
 
-  @IsOptional()
-  @IsIn(["superadmin", "rop", "manager"])
-  role?: string;
-
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  departments?: string[];
-
-  @IsOptional()
-  managerId?: number | string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  isActive?: boolean;
-}
-
-export class ResetPasswordDto {
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  password?: string;
-}
+export const resetPasswordShape = shape({
+  /** без пароля выдадим сгенерированный, его покажут один раз */
+  password: text(""),
+});
+export type ResetPasswordInput = Infer<typeof resetPasswordShape>;

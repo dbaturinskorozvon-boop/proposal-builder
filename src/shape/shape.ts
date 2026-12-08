@@ -167,6 +167,14 @@ export const maybeNumber = (): Struct<number | null> =>
     return numeric(value);
   });
 
+/**
+ * Необязательное поле обновления: нет значения — остаётся undefined (сервис применяет только
+ * переданное); null — значение (например очистка managerId). superstruct-овский optional здесь не
+ * подходит: он отдаёт дефолт листовой схемы вместо «поля не было».
+ */
+export const maybe = <T extends Struct<any>>(item: T): Struct<Infer<T> | undefined> =>
+  coerce(any(), any(), (value: unknown) => (value === undefined ? undefined : item.create(value)));
+
 /** одно из разрешённых значений; всё прочее -> def (без исключения) */
 export const oneOf = (values: string[], def: string): Struct<string> =>
   coerce(stringT(), any(), (value: unknown) => {

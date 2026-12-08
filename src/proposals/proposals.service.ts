@@ -283,9 +283,17 @@ export class ProposalsService {
     } catch {
       calc = null;
     }
+    // состав — объекты из itemsJson; parseJsonArray тут не годится: он приводит всё к строкам
+    let items: unknown[] = [];
+    try {
+      const parsed: unknown = JSON.parse(row.itemsJson || "[]");
+      items = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      items = [];
+    }
     return {
       row: { ...toProposalJson(row), deal: dealSnapshotJson(row, snapshots) },
-      items: parseJsonArray(row.itemsJson),
+      items,
       calc,
     };
   }

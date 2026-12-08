@@ -12,6 +12,8 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { ShapePipe } from "../shape/shape.pipe";
+import { catalogRestoreShape, catalogSaveShape, CatalogRestoreInput, CatalogSaveInput } from "./dto/catalog.shape";
 import { Roles, RolesGuard, SessionUser, currentUser } from "../common/access";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { CatalogService } from "./catalog.service";
@@ -37,12 +39,12 @@ export class CatalogController {
   @Put(":name")
   save(
     @Param("name") name: string,
-    @Body() body: { sha?: string; content?: string; message?: string },
+    @Body(new ShapePipe(catalogSaveShape)) body: CatalogSaveInput,
     @currentUser() user: SessionUser,
     @Req() request: Request,
   ) {
     this.checkName(name);
-    return this.catalog.save(body?.content, body?.sha, body?.message, user, request.ip ?? null);
+    return this.catalog.save(body.content, body.sha, body.message, user, request.ip ?? null);
   }
 
   @Roles("superadmin")
@@ -58,12 +60,12 @@ export class CatalogController {
   @Post(":name/restore")
   restore(
     @Param("name") name: string,
-    @Body() body: { sha?: string },
+    @Body(new ShapePipe(catalogRestoreShape)) body: CatalogRestoreInput,
     @currentUser() user: SessionUser,
     @Req() request: Request,
   ) {
     this.checkName(name);
-    return this.catalog.restore(body?.sha, user, request.ip ?? null);
+    return this.catalog.restore(body.sha, user, request.ip ?? null);
   }
 }
 

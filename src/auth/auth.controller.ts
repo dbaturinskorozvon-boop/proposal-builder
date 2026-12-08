@@ -2,7 +2,8 @@ import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from "@nes
 import { AuthGuard } from "@nestjs/passport";
 import type { Request, Response } from "express";
 import { AuthService } from "./auth.service";
-import { ChangePasswordDto, LoginDto } from "./dto/auth.dto";
+import { ShapePipe } from "../shape/shape.pipe";
+import { changePasswordShape, loginShape, ChangePasswordInput, LoginInput } from "./dto/auth.dto";
 import { SessionAuthGuard, clearSessionCookie, readSessionCookie, setSessionCookie } from "./session-auth.guard";
 import { SessionUser, currentUser } from "../common/access";
 import { AuditService } from "../audit/audit.service";
@@ -18,7 +19,7 @@ export class AuthController {
   @HttpCode(200)
   @UseGuards(AuthGuard("local"))
   async login(
-    @Body() _dto: LoginDto,
+    @Body(new ShapePipe(loginShape)) _dto: LoginInput,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
     @currentUser() user: SessionUser,
@@ -57,7 +58,7 @@ export class AuthController {
   @HttpCode(200)
   @UseGuards(SessionAuthGuard)
   async password(
-    @Body() dto: ChangePasswordDto,
+    @Body(new ShapePipe(changePasswordShape)) dto: ChangePasswordInput,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
     @currentUser() user: SessionUser,

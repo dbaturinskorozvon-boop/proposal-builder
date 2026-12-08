@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { randomBytes, createHash } from "crypto";
 import { Repository } from "typeorm";
@@ -131,6 +131,7 @@ export class AuthService {
   }
 
   async changeOwnPassword(userId: number, current: string, next: string): Promise<void> {
+    if (next.length < 8) throw new BadRequestException("Новый пароль короче 8 символов");
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user || !verifyPassword(current, user.passwordHash)) {
       throw new UnauthorizedException("Текущий пароль неверный");

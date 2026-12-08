@@ -110,8 +110,9 @@ export type AmoAccount = Infer<typeof amoAccount>;
 export const amoLeads = (body: unknown): AmoLead[] =>
   rawList(body, "leads").map((entry) => {
     const lead = amoLead.create(entry);
-    const tags = entry && typeof entry === "object" ? (entry as Record<string, any>)._embedded?.tags : null;
-    lead.tags = Array.isArray(tags) ? tags.map((tag: unknown) => amoTag.create(tag)) : [];
+    const embedded = entry && typeof entry === "object" ? (entry as Record<string, unknown>)["_embedded"] : null;
+    const tags = embedded && typeof embedded === "object" ? (embedded as Record<string, unknown>)["tags"] : null;
+    lead.tags = Array.isArray(tags) ? tags.map((tag) => amoTag.create(tag)) : [];
     return lead;
   });
 

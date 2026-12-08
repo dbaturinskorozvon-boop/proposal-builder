@@ -80,14 +80,7 @@ export class SeedService implements OnApplicationBootstrap {
         password: this.auth.generatePassword(),
         must: 1,
       },
-      {
-        email: "dbaturin@skorozvon.ru",
-        name: "Дмитрий Батурин",
-        role: "superadmin" as const,
-        departments: ["kor2", "discovery", "active", "service"],
-        password: this.auth.generatePassword(),
-        must: 1,
-      },
+      // второго суперадмина не сеем: решено 2026-12 — единственная суперадмин-учётка admin@skorozvon.ru
       {
         email: "rop.kor2@skorozvon.ru",
         name: "РОП КОР-2",

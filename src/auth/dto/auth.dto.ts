@@ -1,22 +1,19 @@
-import { IsEmail, IsString, MaxLength, MinLength } from "class-validator";
+import type { Infer } from "superstruct";
+import { shape, text } from "../../shape/shape";
 
-export class LoginDto {
-  @IsEmail({}, { message: "Нужен email" })
-  @MaxLength(200)
-  email: string;
+/**
+ * Тело входа. Схемы приводят что угодно к строгому виду (null вместо объекта — объект с
+ * дефолтами), а бизнес-правила («такой учётки нет», «пароль короче 8») остаются в сервисах:
+ * ответ об отказе один и человеческий. Типы Infer помечают, что метод получает на входе.
+ */
+export const loginShape = shape({
+  email: text(""),
+  password: text(""),
+});
+export type LoginInput = Infer<typeof loginShape>;
 
-  @IsString({ message: "Нужен пароль" })
-  @MaxLength(200)
-  password: string;
-}
-
-export class ChangePasswordDto {
-  @IsString()
-  @MaxLength(200)
-  current: string;
-
-  @IsString()
-  @MinLength(8, { message: "Новый пароль короче 8 символов" })
-  @MaxLength(200)
-  next: string;
-}
+export const changePasswordShape = shape({
+  current: text(""),
+  next: text(""),
+});
+export type ChangePasswordInput = Infer<typeof changePasswordShape>;

@@ -8,7 +8,7 @@ import { AuditService } from "../audit/audit.service";
 import { SessionUser } from "../common/access";
 import { toUserJson } from "../common/serialize";
 import { nowIso } from "../common/utils";
-import { CreateUserDto, UpdateUserDto } from "./dto/user.dto";
+import { roles, CreateUserInput, UpdateUserInput } from "./dto/user.dto";
 
 const normEmail = (email: string) =>
   String(email || "")
@@ -44,15 +44,17 @@ export class UsersService {
   }
 
   /** пароль выдаём один раз, в ответе; в базе остаётся только scrypt-хэш */
-  async create(dto: CreateUserDto, actor: SessionUser, ip: string | null) {
+  async create(dto: CreateUserInput, actor: SessionUser, ip: string | null) {
     const email = normEmail(dto.email);
     if (!email) throw new BadRequestException("Нужен email");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException("Непохожий email");
     const fullName = String(dto.fullName ?? dto.full_name ?? "").trim();
     if (!fullName) throw new BadRequestException("Укажите ФИО");
     if (await this.users.findOne({ where: { email } })) throw new BadRequestException("Такой email уже используется");
     const password = String(dto.password || "");
     const generated = !password;
     if (!generated && password.length < 8) throw new BadRequestException("Пароль короче 8 символов");
+    if (!roles.includes(dto.role)) throw new BadRequestException("Роль: superadmin, rop или manager");
     const departments = await this.assertDepartments(Array.isArray(dto.departments) ? dto.departments : []);
     const issued = generated ? await this.auth.generatePassword() : password;
 
@@ -62,8 +64,7 @@ export class UsersService {
     user.fullName = fullName.slice(0, 200);
     user.role = dto.role as User["role"];
     user.departments = JSON.stringify(departments);
-    user.managerId =
-      dto.managerId === undefined || dto.managerId === null || dto.managerId === "" ? null : Number(dto.managerId);
+    user.managerId = dto.managerId === undefined || dto.managerId === null ? null : Number(dto.managerId);
     user.isActive = 1;
     user.mustChangePassword = generated ? 1 : 0;
     user.failedAttempts = 0;
@@ -80,7 +81,7 @@ export class UsersService {
   }
 
   /** PATCH /api/users/:id — меняем только то, что пришло; деактивация закрывает открытые входы */
-  async update(id: number, dto: UpdateUserDto, actor: SessionUser, ip: string | null) {
+  async update(id: number, dto: UpdateUserInput, actor: SessionUser, ip: string | null) {
     const target = await this.get(id);
     const patch: Partial<User> = { updatedAt: nowIso(), updatedBy: actor.email };
     const changed: Record<string, unknown> = {};
@@ -94,6 +95,7 @@ export class UsersService {
       changed.fullName = fullName;
     }
     if (dto.role !== undefined && dto.role !== target.role) {
+      if (!roles.includes(dto.role)) throw new BadRequestException("Роль: superadmin, rop или manager");
       await this.assertNotLastSuperadmin(target, dto.role);
       patch.role = dto.role as User["role"];
       changed.role = dto.role;
@@ -104,7 +106,7 @@ export class UsersService {
       changed.departments = departments;
     }
     if (dto.managerId !== undefined) {
-      patch.managerId = dto.managerId === null || dto.managerId === "" ? null : Number(dto.managerId);
+      patch.managerId = dto.managerId === null ? null : Number(dto.managerId);
       changed.managerId = patch.managerId;
     }
     if (dto.isActive !== undefined) {
