@@ -147,7 +147,7 @@ function getMinutesPrice(catalog: CatalogView, minutes: number): number {
   return tier ? num(tier.pricePerMin) : num(tiers[tiers.length - 1].pricePerMin);
 }
 
-function getTelephonyPrice(catalog: CatalogView, calc: CalcInput, type: string, minutes: number): number {
+function getTelephonyPrice(calc: CalcInput, type: string, minutes: number): number {
   if (type === "md_extended" && minutes === 10000000) return 126000 * 0.5;
   if (type === "internod") {
     const rate = num(calc.internodRate) || 2.15;
@@ -194,13 +194,7 @@ function getTelephonyPrice(catalog: CatalogView, calc: CalcInput, type: string, 
   return Math.max(tier.price * minutes, tariff.minPrice);
 }
 
-function getLicensePricePerPeriod(
-  catalog: CatalogView,
-  calc: CalcInput,
-  tariff: string,
-  period: string,
-  operators: number,
-): number {
+function getLicensePricePerPeriod(catalog: CatalogView, tariff: string, period: string, operators: number): number {
   const base = num(catalog.tariffs?.operatorLicense?.[tariff]?.[period]) || 0;
   // КОР-2: профессиональный тариф от 99 операторов — годовой пакет по 1 600 ₽/мес за оператора
   if (period === "12" && tariff === "pro" && operators >= 99) return KOR2_PRO_YEAR_PRICE_FROM_99_OPS;
@@ -261,7 +255,7 @@ export function recalcTotals(catalog: CatalogView, calc: CalcInput): RecalcTotal
   const isDaily = period === "daily";
   const periodMonths = isDaily ? 1 : asInt(period) || 1;
 
-  const licensePricePerPeriod = getLicensePricePerPeriod(catalog, calc, tariff, period, operators);
+  const licensePricePerPeriod = getLicensePricePerPeriod(catalog, tariff, period, operators);
   const dailyMultiplier = isDaily ? 30 : 1;
   const baseLicenseMonthly = operators * licensePricePerPeriod * dailyMultiplier;
   const easyStartActive =
@@ -273,10 +267,7 @@ export function recalcTotals(catalog: CatalogView, calc: CalcInput): RecalcTotal
   const licensePeriod = licenseMonthly * periodMonths;
 
   const minutesMonthly = minutes * getMinutesPrice(catalog, minutes);
-  const telephonyMonthly = telephonyTypes.reduce(
-    (sum, type) => sum + getTelephonyPrice(catalog, calc, type, minutes),
-    0,
-  );
+  const telephonyMonthly = telephonyTypes.reduce((sum, type) => sum + getTelephonyPrice(calc, type, minutes), 0);
   const hasInternod = telephonyTypes.includes("internod");
   const internodMavAttempts = hasInternod ? asInt(calc.internodMavAttempts) : 0;
   const internodMavMonthly = internodMavAttempts * INTERNOD_MAV_ATTEMPT_PRICE;
