@@ -22,15 +22,30 @@ export interface AdminSection {
 
 export const ADMIN_SECTIONS: AdminSection[] = [
   { id: "dashboard", path: "dashboard", title: "Обзор", nav: "Обзор", group: "Обзор и отчёт" },
-  { id: "managers", path: "managers", title: "Менеджеры", nav: "Менеджеры", group: "Справочники" },
+  {
+    id: "managers",
+    path: "managers",
+    title: "Менеджеры",
+    nav: "Менеджеры",
+    roles: ["superadmin", "rop"],
+    group: "Справочники",
+  },
   {
     id: "special-offers",
     path: "special-offers",
     title: "Спецпредложения",
     nav: "Спецпредложения",
+    roles: ["superadmin", "rop"],
     group: "Справочники",
   },
-  { id: "bonuses", path: "bonuses", title: "Бонусы", nav: "Бонусы", group: "Справочники" },
+  {
+    id: "bonuses",
+    path: "bonuses",
+    title: "Бонусы",
+    nav: "Бонусы",
+    roles: ["superadmin", "rop"],
+    group: "Справочники",
+  },
   { id: "report", path: "report", title: "Отчёт по выставленным КП", nav: "Отчёт", group: "Обзор и отчёт" },
   {
     id: "journal",
@@ -56,7 +71,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     roles: ["superadmin"],
     group: "Справочники",
   },
-  { id: "settings", path: "settings", title: "Настройки", nav: "Настройки", group: "Учёт и доступы" },
+  {
+    id: "settings",
+    path: "settings",
+    title: "Настройки",
+    nav: "Настройки",
+    roles: ["superadmin", "rop"],
+    group: "Учёт и доступы",
+  },
 ];
 
 export function sectionByPath(path: string): AdminSection | null {
