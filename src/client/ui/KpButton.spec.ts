@@ -14,7 +14,7 @@ describe("KpButton", () => {
     const secondary = mount(KpButton, { props: { variant: "secondary" } });
     expect(secondary.classes()).toContain("btn-outline");
     const danger = mount(KpButton, { props: { variant: "danger" } });
-    expect(danger.classes()).toContain("btn-error");
+    expect(danger.classes()).toContain("btn-danger-ghost");
     const small = mount(KpButton, { props: { size: "small" } });
     expect(small.classes()).toContain("btn-sm");
   });

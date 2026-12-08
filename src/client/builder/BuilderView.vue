@@ -18,7 +18,7 @@ import {
   totals,
 } from "./state";
 import type { ProposalCard } from "../api/services/proposals";
-import { KpButton, KpModal, KpToastHost, notify } from "../ui";
+import { KpButton, KpDateField, KpModal, KpToastHost, notify } from "../ui";
 import { formatMoney, formatNumber, formatDate } from "../format";
 import logoWhite from "../assets/brand/logo-white.svg";
 
@@ -47,24 +47,7 @@ const TEMPLATE_ROBOT_LABELS: Record<string, string> = {
 };
 
 /** Эмодзи бонусов из справочника заменяем глифом FontAwesome. */
-const BONUS_GLYPHS: { match: string; icon: string }[] = [
-  { match: "🎁", icon: "fa-gift" },
-  { match: "📞", icon: "fa-phone" },
-  { match: "🤝", icon: "fa-handshake" },
-  { match: "🎯", icon: "fa-bullseye" },
-  { match: "💡", icon: "fa-lightbulb" },
-  { match: "🛡", icon: "fa-shield-halved" },
-  { match: "🚀", icon: "fa-rocket" },
-  { match: "⚡", icon: "fa-bolt" },
-  { match: "📈", icon: "fa-chart-line" },
-  { match: "💎", icon: "fa-gem" },
-  { match: "🧩", icon: "fa-puzzle-piece" },
-  { match: "⚙", icon: "fa-gear" },
-  { match: "✅", icon: "fa-circle-check" },
-  { match: "🔥", icon: "fa-fire" },
-];
-const bonusGlyph = (icon: string | null): string =>
-  BONUS_GLYPHS.find((row) => row.match && Boolean(icon) && (icon ?? "").includes(row.match))?.icon ?? "fa-star";
+import { bonusGlyph } from "../ui/bonus-icons";
 
 const loadError = ref("");
 const busy = ref(false);
@@ -286,485 +269,502 @@ const printKp = (): void => {
   <div class="flex min-h-screen bg-base-200/60">
     <!-- Сайдбар: все контрольные элементы конструктора, как в исходном концепте -->
     <aside
-      class="print-hide sticky top-0 h-screen w-[420px] shrink-0 overflow-y-auto border-r border-base-300 bg-base-100 px-6 py-6"
+      class="print-hide sticky top-0 flex h-screen w-[380px] shrink-0 flex-col border-r border-base-300 bg-base-100"
     >
-      <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-32" />
-      <h1 class="mt-4 text-xl font-bold text-ink">Конструктор КП</h1>
-      <p class="mt-1 text-sm text-ink/75">
-        Собери персональное коммерческое предложение для клиента всего за несколько кликов и перевыполняй план продаж
-      </p>
-      <p
-        v-if="loadError"
-        role="alert"
-        class="mt-4 rounded-2xl border border-error/40 bg-error/10 p-3 text-sm text-error"
-      >
-        {{ loadError }}
-      </p>
-      <div class="mt-5 flex gap-1 rounded-full bg-base-200 p-1">
-        <button
-          v-for="tab in PRODUCT_TABS"
-          :key="tab.id"
-          type="button"
-          class="flex-1 rounded-full px-4 py-1.5 text-sm font-semibold transition"
-          :class="
-            builderState.meta.proposalType === tab.id ? 'bg-base-100 text-ink shadow-sm' : 'text-ink/75 hover:text-ink'
-          "
-          @click="builderState.meta.proposalType = tab.id"
+      <div class="flex-1 overflow-y-auto px-5 py-5">
+        <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-32" />
+        <h1 class="mt-4 text-xl font-bold text-ink">Конструктор КП</h1>
+        <p class="mt-1 text-sm text-ink/75">
+          Собери персональное коммерческое предложение для клиента всего за несколько кликов и перевыполняй план продаж
+        </p>
+        <p
+          v-if="loadError"
+          role="alert"
+          class="mt-4 rounded-2xl border border-error/40 bg-error/10 p-3 text-sm text-error"
         >
-          {{ tab.label }}
-        </button>
-      </div>
-      <div class="mt-5 space-y-5 pb-10">
-        <section class="kp-card">
-          <h2>1. Менеджер и клиент</h2>
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1 text-sm">
-              Менеджер
-              <select
-                :value="builderState.meta.managerName"
-                class="select"
-                @change="pickManager(($event.target as HTMLSelectElement).value)"
-              >
-                <option value="">Не указан</option>
-                <option v-for="row in content?.managers ?? []" :key="row.id" :value="row.name">{{ row.name }}</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Клиент
-              <input v-model="builderState.meta.company" type="text" placeholder="ИП Василек" class="input" />
-            </label>
-            <label class="flex flex-col gap-1 text-sm sm:col-span-2">
-              Сделка в amoCRM (ссылка)
-              <input
-                v-model="builderState.meta.dealUrl"
-                type="text"
-                placeholder="https://skorozvon.amocrm.ru/leads/detail/123456"
-                class="input"
-              />
-              <span class="text-xs text-ink/75"
-                >Адрес из карточки сделки: по нему реестр понимает, какая это сделка, и не даёт столкнуть две.</span
-              >
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Дата создания
-              <input v-model="builderState.meta.createdAt" type="date" class="input" />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Действует до
-              <input v-model="builderState.meta.validUntil" type="date" class="input" />
-            </label>
-          </div>
-        </section>
-
-        <section class="kp-card">
-          <h2>2. Задача клиента</h2>
-          <select v-model="builderState.meta.clientProblem" aria-label="Задача клиента" class="mt-4 select w-full">
-            <option value="">Не выбрано</option>
-            <option v-for="problem in problems" :key="problem" :value="problem">{{ problem }}</option>
-            <option value="custom">Свой вариант</option>
-          </select>
-          <textarea
-            v-if="builderState.meta.clientProblem === 'custom'"
-            v-model="builderState.meta.customProblem"
-            rows="3"
-            placeholder="Опишите задачу клиента"
-            class="mt-3 textarea w-full"
-          ></textarea>
-          <p class="mt-2 text-xs text-ink/75">Задачи настраиваются в админке</p>
-        </section>
-
-        <section class="kp-card">
-          <h2>3. Спецпредложение</h2>
-          <select v-model="builderState.calc.selectedSpecialOffer" aria-label="Спецпредложение" class="mt-4 select w-full">
-            <option value="">Без спецпредложения</option>
-            <option v-for="offer in offers" :key="offer.id" :value="offer.id">{{ offer.title }}</option>
-          </select>
-        </section>
-
-        <section class="kp-card">
-          <h2>4. Тарификация</h2>
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1 text-sm">
-              Тариф лицензии
-              <select v-model="builderState.calc.tariff" class="select">
-                <option value="">Не выбран</option>
-                <option value="basic">Базовый</option>
-                <option value="pro">Профессиональный</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Период
-              <select v-model="builderState.calc.period" class="select">
-                <option value="">Не выбран</option>
-                <option v-for="period in PERIODS" :key="period" :value="period">
-                  {{ period === "daily" ? "Ежедневно (90 дней)" : `${period} мес.` }}
-                </option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Операторов
-              <input
-                :value="String(builderState.calc.operatorsCount ?? '')"
-                type="number"
-                min="1"
-                class="input"
-                @input="builderState.calc.operatorsCount = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Минут в месяц
-              <input
-                :value="String(builderState.calc.minutesCount ?? '')"
-                type="number"
-                min="0"
-                step="100"
-                class="input"
-                @input="builderState.calc.minutesCount = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-          </div>
-        </section>
-
-        <section class="kp-card">
-          <h2>5. Телефония и возможности</h2>
-          <details class="mt-4" open>
-            <summary class="cursor-pointer text-sm font-semibold text-ink">
-              Телефония — {{ asStringList(builderState.calc.telephonyTypes).length || "ничего не" }} выбрано
-            </summary>
-            <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-              <label v-for="option in TELEPHONY_OPTIONS" :key="option.id" class="flex items-center gap-2 text-sm">
-                <input type="checkbox" :checked="telephonySelected(option.id)" @change="toggleTelephony(option.id)" />
-                {{ option.label }}
-              </label>
-            </div>
-          </details>
-          <div v-if="internodShown()" class="mt-4 grid gap-3 rounded-2xl bg-base-200/60 p-4 sm:grid-cols-2">
-            <label class="flex flex-col gap-1 text-sm">
-              Тариф интернод, ₽/мин
-              <input
-                :value="String(builderState.calc.internodRate ?? '')"
-                type="number"
-                step="0.01"
-                class="input"
-                @input="builderState.calc.internodRate = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Тарификация
-              <select v-model="builderState.calc.internodBilling" class="select">
-                <option value="per_minute">Посекундно с наценкой</option>
-                <option value="per_second">Посекундно</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              MAV-попыток
-              <input
-                :value="String(builderState.calc.internodMavAttempts ?? '')"
-                type="number"
-                min="0"
-                step="100"
-                class="input"
-                @input="builderState.calc.internodMavAttempts = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                :checked="Boolean(builderState.calc.internodCarousel)"
-                @change="builderState.calc.internodCarousel = !builderState.calc.internodCarousel"
-              />
-              Карусель номеров (+3 000 ₽/мес.)
-            </label>
-            <label class="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                :checked="Boolean(builderState.calc.internodNumbers)"
-                @change="builderState.calc.internodNumbers = !builderState.calc.internodNumbers"
-              />
-              Номерной фонд интернод
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Номеров
-              <input
-                :value="String(builderState.calc.internodNumbersCount ?? '')"
-                type="number"
-                min="1"
-                class="input"
-                @input="builderState.calc.internodNumbersCount = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-          </div>
-          <div v-if="aiAmdShown()" class="mt-4 grid gap-3 rounded-2xl bg-base-200/60 p-4 sm:grid-cols-2">
-            <label class="flex items-center gap-2 text-sm sm:col-span-2">
-              <input
-                type="checkbox"
-                :checked="Boolean(builderState.calc.aiAmdEnabled)"
-                @change="builderState.calc.aiAmdEnabled = !builderState.calc.aiAmdEnabled"
-              />
-              AI-А_MD (анализ звонков)
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Номеров
-              <input
-                :value="String(builderState.calc.aiAmdNumbers ?? '')"
-                type="number"
-                min="0"
-                step="1000"
-                class="input"
-                @input="builderState.calc.aiAmdNumbers = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Попыток
-              <input
-                :value="String(builderState.calc.aiAmdAttempts ?? '')"
-                type="number"
-                min="0"
-                class="input"
-                @input="builderState.calc.aiAmdAttempts = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Цена попытки, ₽
-              <input
-                :value="String(builderState.calc.aiAmdPrice ?? '')"
-                type="number"
-                min="0"
-                class="input"
-                @input="builderState.calc.aiAmdPrice = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-          </div>
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1 text-sm">
-              Входящих номеров
-              <input
-                :value="String(builderState.calc.incomingNumbers ?? '')"
-                type="number"
-                min="0"
-                class="input"
-                @input="builderState.calc.incomingNumbers = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Тип входящей АТС
-              <select v-model="builderState.calc.incomingAtcType" class="select">
-                <option value="">Обычная</option>
-                <option value="incoming_atc">Входящая АТС (+1 500 ₽/мес.)</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              АТС
-              <select v-model="builderState.calc.atcType" class="select">
-                <option value="none">Не нужна</option>
-                <option v-for="type in atcOptions" :key="type" :value="type">{{ type }}</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Количество АТС
-              <input
-                :value="String(builderState.calc.atcCount ?? '')"
-                type="number"
-                min="1"
-                class="input"
-                @input="builderState.calc.atcCount = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-          </div>
-          <div class="mt-4 space-y-2">
-            <p class="text-sm font-semibold text-ink">Дополнительные услуги</p>
-            <div v-for="feature in catalog?.features ?? []" :key="feature.id" class="flex items-center gap-3 text-sm">
-              <label class="flex flex-1 items-center gap-3">
-                <input type="checkbox" :checked="featureSelected(feature.id)" @change="toggleFeature(feature.id)" />
-                <span class="flex-1">{{ feature.id }}</span>
-              </label>
-              <input
-                v-if="featureSelected(feature.id)"
-                :value="String(featureQuantity(feature.id))"
-                type="number"
-                min="1"
-                class="input w-24"
-                :aria-label="`Количество: ${feature.id}`"
-                @input="setFeatureQuantity(feature.id, ($event.target as HTMLInputElement).value)"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section class="kp-card">
-          <div class="flex items-center justify-between">
-            <h2>6. Автоинформатор</h2>
-            <input
-              type="checkbox"
-              aria-label="Показать автоинформатор"
-              :checked="Boolean(builderState.calc.showAutoInformer)"
-              @change="builderState.calc.showAutoInformer = !builderState.calc.showAutoInformer"
-            />
-          </div>
-          <div v-if="builderState.calc.showAutoInformer" class="mt-4 grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1 text-sm">
-              Контактов
-              <input
-                :value="String(builderState.calc.autoInformerContacts ?? '')"
-                type="number"
-                min="0"
-                step="1000"
-                class="input"
-                @input="builderState.calc.autoInformerContacts = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Дозвон, %
-              <input
-                :value="String(builderState.calc.autoInformerAnswerRate ?? '')"
-                type="number"
-                min="0"
-                max="100"
-                class="input"
-                @input="builderState.calc.autoInformerAnswerRate = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label class="flex flex-col gap-1 text-sm">
-              Длительность диалога, сек
-              <input
-                :value="String(builderState.calc.autoInformerDialogSeconds ?? '')"
-                type="number"
-                min="0"
-                step="5"
-                class="input"
-                @input="builderState.calc.autoInformerDialogSeconds = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <div class="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
-              <label class="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  :checked="Boolean(builderState.calc.autoInformerAsr)"
-                  @change="builderState.calc.autoInformerAsr = !builderState.calc.autoInformerAsr"
-                />
-                ASR (распознавание речи)
-              </label>
-              <label class="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  :checked="Boolean(builderState.calc.autoInformerTransfer)"
-                  @change="builderState.calc.autoInformerTransfer = !builderState.calc.autoInformerTransfer"
-                />
-                Перевод на оператора
-              </label>
-              <label class="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  :checked="Boolean(builderState.calc.autoInformerRecording)"
-                  @change="builderState.calc.autoInformerRecording = !builderState.calc.autoInformerRecording"
-                />
-                Запись звонка
-              </label>
-            </div>
-          </div>
-        </section>
-
-        <section class="kp-card">
-          <div class="flex items-center justify-between">
-            <h2>7. Конструктор роботов</h2>
-            <input
-              type="checkbox"
-              aria-label="Показать конструктор роботов"
-              :checked="Boolean(builderState.calc.showTemplateRobots)"
-              @change="builderState.calc.showTemplateRobots = !builderState.calc.showTemplateRobots"
-            />
-          </div>
-          <div v-if="builderState.calc.showTemplateRobots" class="mt-4 space-y-3">
-            <div class="flex flex-wrap gap-x-6 gap-y-2">
-              <label v-for="(label, id) in TEMPLATE_ROBOT_LABELS" :key="id" class="flex items-center gap-2 text-sm">
-                <input type="checkbox" :checked="robotSelected(String(id))" @change="toggleRobot(String(id))" />
-                {{ label }}
-              </label>
-            </div>
-            <div class="grid gap-3 sm:grid-cols-2">
+          {{ loadError }}
+        </p>
+        <div class="mt-5 flex gap-1 rounded-full bg-base-200 p-1">
+          <button
+            v-for="tab in PRODUCT_TABS"
+            :key="tab.id"
+            type="button"
+            class="flex-1 rounded-full px-4 py-1.5 text-sm font-semibold transition"
+            :class="
+              builderState.meta.proposalType === tab.id
+                ? 'bg-base-100 text-ink shadow-sm'
+                : 'text-ink/75 hover:text-ink'
+            "
+            @click="builderState.meta.proposalType = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+        <div class="mt-5 space-y-5 pb-10">
+          <section class="kp-card">
+            <h2>1. Менеджер и клиент</h2>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
               <label class="flex flex-col gap-1 text-sm">
-                Контактов
+                Менеджер
+                <select
+                  :value="builderState.meta.managerName"
+                  class="select"
+                  @change="pickManager(($event.target as HTMLSelectElement).value)"
+                >
+                  <option value="">Не указан</option>
+                  <option v-for="row in content?.managers ?? []" :key="row.id" :value="row.name">{{ row.name }}</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Клиент
+                <input v-model="builderState.meta.company" type="text" placeholder="ИП Василек" class="input" />
+              </label>
+              <label class="flex flex-col gap-1 text-sm sm:col-span-2">
+                Сделка в amoCRM (ссылка)
                 <input
-                  :value="String(builderState.calc.templateRobotContacts ?? '')"
+                  v-model="builderState.meta.dealUrl"
+                  type="text"
+                  placeholder="https://skorozvon.amocrm.ru/leads/detail/123456"
+                  class="input"
+                />
+                <span class="text-xs text-ink/75"
+                  >Адрес из карточки сделки: по нему реестр понимает, какая это сделка, и не даёт столкнуть две.</span
+                >
+              </label>
+              <KpDateField v-model="builderState.meta.createdAt" label="Дата создания" />
+              <KpDateField v-model="builderState.meta.validUntil" label="Действует до" />
+            </div>
+          </section>
+
+          <section class="kp-card">
+            <h2>2. Задача клиента</h2>
+            <select v-model="builderState.meta.clientProblem" aria-label="Задача клиента" class="mt-4 select w-full">
+              <option value="">Не выбрано</option>
+              <option v-for="problem in problems" :key="problem" :value="problem">{{ problem }}</option>
+              <option value="custom">Свой вариант</option>
+            </select>
+            <textarea
+              v-if="builderState.meta.clientProblem === 'custom'"
+              v-model="builderState.meta.customProblem"
+              rows="3"
+              placeholder="Опишите задачу клиента"
+              class="mt-3 textarea w-full"
+            ></textarea>
+            <p class="mt-2 text-xs text-ink/75">Задачи настраиваются в админке</p>
+          </section>
+
+          <section class="kp-card">
+            <h2>3. Спецпредложение</h2>
+            <select
+              v-model="builderState.calc.selectedSpecialOffer"
+              aria-label="Спецпредложение"
+              class="mt-4 select w-full"
+            >
+              <option value="">Без спецпредложения</option>
+              <option v-for="offer in offers" :key="offer.id" :value="offer.id">{{ offer.title }}</option>
+            </select>
+          </section>
+
+          <section class="kp-card">
+            <h2>4. Тарификация</h2>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1 text-sm">
+                Тариф лицензии
+                <select v-model="builderState.calc.tariff" class="select">
+                  <option value="">Не выбран</option>
+                  <option value="basic">Базовый</option>
+                  <option value="pro">Профессиональный</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Период
+                <select v-model="builderState.calc.period" class="select">
+                  <option value="">Не выбран</option>
+                  <option v-for="period in PERIODS" :key="period" :value="period">
+                    {{ period === "daily" ? "Ежедневно (90 дней)" : `${period} мес.` }}
+                  </option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Операторов
+                <input
+                  :value="String(builderState.calc.operatorsCount ?? '')"
+                  type="number"
+                  min="1"
+                  class="input"
+                  @input="builderState.calc.operatorsCount = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Минут в месяц
+                <input
+                  :value="String(builderState.calc.minutesCount ?? '')"
+                  type="number"
+                  min="0"
+                  step="100"
+                  class="input"
+                  @input="builderState.calc.minutesCount = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section class="kp-card">
+            <h2>5. Телефония и возможности</h2>
+            <details class="mt-4" open>
+              <summary class="cursor-pointer text-sm font-semibold text-ink">
+                Телефония — {{ asStringList(builderState.calc.telephonyTypes).length || "ничего не" }} выбрано
+              </summary>
+              <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                <label v-for="option in TELEPHONY_OPTIONS" :key="option.id" class="flex items-center gap-2 text-sm">
+                  <input type="checkbox" :checked="telephonySelected(option.id)" @change="toggleTelephony(option.id)" />
+                  {{ option.label }}
+                </label>
+              </div>
+            </details>
+            <div v-if="internodShown()" class="mt-4 grid gap-3 rounded-2xl bg-base-200/60 p-4 sm:grid-cols-2">
+              <label class="flex flex-col gap-1 text-sm">
+                Тариф интернод, ₽/мин
+                <input
+                  :value="String(builderState.calc.internodRate ?? '')"
+                  type="number"
+                  step="0.01"
+                  class="input"
+                  @input="builderState.calc.internodRate = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Тарификация
+                <select v-model="builderState.calc.internodBilling" class="select">
+                  <option value="per_minute">Посекундно с наценкой</option>
+                  <option value="per_second">Посекундно</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                MAV-попыток
+                <input
+                  :value="String(builderState.calc.internodMavAttempts ?? '')"
+                  type="number"
+                  min="0"
+                  step="100"
+                  class="input"
+                  @input="builderState.calc.internodMavAttempts = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  :checked="Boolean(builderState.calc.internodCarousel)"
+                  @change="builderState.calc.internodCarousel = !builderState.calc.internodCarousel"
+                />
+                Карусель номеров (+3 000 ₽/мес.)
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  :checked="Boolean(builderState.calc.internodNumbers)"
+                  @change="builderState.calc.internodNumbers = !builderState.calc.internodNumbers"
+                />
+                Номерной фонд интернод
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Номеров
+                <input
+                  :value="String(builderState.calc.internodNumbersCount ?? '')"
+                  type="number"
+                  min="1"
+                  class="input"
+                  @input="builderState.calc.internodNumbersCount = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+            </div>
+            <div v-if="aiAmdShown()" class="mt-4 grid gap-3 rounded-2xl bg-base-200/60 p-4 sm:grid-cols-2">
+              <label class="flex items-center gap-2 text-sm sm:col-span-2">
+                <input
+                  type="checkbox"
+                  :checked="Boolean(builderState.calc.aiAmdEnabled)"
+                  @change="builderState.calc.aiAmdEnabled = !builderState.calc.aiAmdEnabled"
+                />
+                AI-А_MD (анализ звонков)
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Номеров
+                <input
+                  :value="String(builderState.calc.aiAmdNumbers ?? '')"
                   type="number"
                   min="0"
                   step="1000"
                   class="input"
-                  @input="builderState.calc.templateRobotContacts = ($event.target as HTMLInputElement).value"
+                  @input="builderState.calc.aiAmdNumbers = ($event.target as HTMLInputElement).value"
                 />
               </label>
               <label class="flex flex-col gap-1 text-sm">
-                Телефония роботов
-                <select v-model="builderState.calc.templateRobotTelephony" class="select">
-                  <option value="own">Своя телефония</option>
-                  <option value="internod">Интернод</option>
-                </select>
+                Попыток
+                <input
+                  :value="String(builderState.calc.aiAmdAttempts ?? '')"
+                  type="number"
+                  min="0"
+                  class="input"
+                  @input="builderState.calc.aiAmdAttempts = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Цена попытки, ₽
+                <input
+                  :value="String(builderState.calc.aiAmdPrice ?? '')"
+                  type="number"
+                  min="0"
+                  class="input"
+                  @input="builderState.calc.aiAmdPrice = ($event.target as HTMLInputElement).value"
+                />
               </label>
             </div>
-          </div>
-        </section>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1 text-sm">
+                Входящих номеров
+                <input
+                  :value="String(builderState.calc.incomingNumbers ?? '')"
+                  type="number"
+                  min="0"
+                  class="input"
+                  @input="builderState.calc.incomingNumbers = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Тип входящей АТС
+                <select v-model="builderState.calc.incomingAtcType" class="select">
+                  <option value="">Обычная</option>
+                  <option value="incoming_atc">Входящая АТС (+1 500 ₽/мес.)</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                АТС
+                <select v-model="builderState.calc.atcType" class="select">
+                  <option value="none">Не нужна</option>
+                  <option v-for="type in atcOptions" :key="type" :value="type">{{ type }}</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Количество АТС
+                <input
+                  :value="String(builderState.calc.atcCount ?? '')"
+                  type="number"
+                  min="1"
+                  class="input"
+                  @input="builderState.calc.atcCount = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+            </div>
+            <div class="mt-4 space-y-2">
+              <p class="text-sm font-semibold text-ink">Дополнительные услуги</p>
+              <div v-for="feature in catalog?.features ?? []" :key="feature.id" class="flex items-center gap-3 text-sm">
+                <label class="flex flex-1 items-center gap-3">
+                  <input type="checkbox" :checked="featureSelected(feature.id)" @change="toggleFeature(feature.id)" />
+                  <span class="flex-1">{{ feature.id }}</span>
+                </label>
+                <input
+                  v-if="featureSelected(feature.id)"
+                  :value="String(featureQuantity(feature.id))"
+                  type="number"
+                  min="1"
+                  class="input w-24"
+                  :aria-label="`Количество: ${feature.id}`"
+                  @input="setFeatureQuantity(feature.id, ($event.target as HTMLInputElement).value)"
+                />
+              </div>
+            </div>
+          </section>
 
-        <section class="kp-card">
-          <h2>8. Дискавери-продукты</h2>
-          <div class="mt-4 space-y-3">
-            <div
-              v-for="product in catalog?.discoveryProducts ?? []"
-              :key="product.id"
-              class="rounded-2xl bg-base-200/60 p-4"
-            >
-              <p class="text-sm font-semibold text-ink">{{ product.id }}</p>
-              <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-                <label
-                  v-for="option in product.pricingOptions ?? []"
-                  :key="option.id"
-                  class="flex items-center gap-2 text-sm"
-                >
+          <section class="kp-card">
+            <div class="flex items-center justify-between">
+              <h2>6. Автоинформатор</h2>
+              <input
+                type="checkbox"
+                aria-label="Показать автоинформатор"
+                :checked="Boolean(builderState.calc.showAutoInformer)"
+                @change="builderState.calc.showAutoInformer = !builderState.calc.showAutoInformer"
+              />
+            </div>
+            <div v-if="builderState.calc.showAutoInformer" class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1 text-sm">
+                Контактов
+                <input
+                  :value="String(builderState.calc.autoInformerContacts ?? '')"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  class="input"
+                  @input="builderState.calc.autoInformerContacts = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Дозвон, %
+                <input
+                  :value="String(builderState.calc.autoInformerAnswerRate ?? '')"
+                  type="number"
+                  min="0"
+                  max="100"
+                  class="input"
+                  @input="builderState.calc.autoInformerAnswerRate = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                Длительность диалога, сек
+                <input
+                  :value="String(builderState.calc.autoInformerDialogSeconds ?? '')"
+                  type="number"
+                  min="0"
+                  step="5"
+                  class="input"
+                  @input="builderState.calc.autoInformerDialogSeconds = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <div class="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
+                <label class="flex items-center gap-2 text-sm">
                   <input
-                    type="radio"
-                    :name="'discovery-' + product.id"
-                    :checked="discoveryOption(String(product.id)) === String(option.id)"
-                    @change="setDiscoveryOption(String(product.id), String(option.id))"
+                    type="checkbox"
+                    :checked="Boolean(builderState.calc.autoInformerAsr)"
+                    @change="builderState.calc.autoInformerAsr = !builderState.calc.autoInformerAsr"
                   />
-                  {{ option.id }}
+                  ASR (распознавание речи)
+                </label>
+                <label class="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    :checked="Boolean(builderState.calc.autoInformerTransfer)"
+                    @change="builderState.calc.autoInformerTransfer = !builderState.calc.autoInformerTransfer"
+                  />
+                  Перевод на оператора
+                </label>
+                <label class="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    :checked="Boolean(builderState.calc.autoInformerRecording)"
+                    @change="builderState.calc.autoInformerRecording = !builderState.calc.autoInformerRecording"
+                  />
+                  Запись звонка
                 </label>
               </div>
             </div>
-            <p v-if="(catalog?.discoveryProducts ?? []).length === 0" class="text-sm text-ink/75">
-              В справочнике нет дискавери-продуктов
-            </p>
-          </div>
-        </section>
+          </section>
 
-        <section class="kp-card">
-          <h2>9. Бонусы</h2>
-          <div class="mt-4 space-y-2">
-            <label v-for="bonus in bonuses" :key="bonus.id" class="flex items-center gap-3 text-sm">
+          <section class="kp-card">
+            <div class="flex items-center justify-between">
+              <h2>7. Конструктор роботов</h2>
               <input
                 type="checkbox"
-                :checked="builderState.meta.bonuses.includes(bonus.id)"
-                @change="toggleBonus(bonus.id)"
+                aria-label="Показать конструктор роботов"
+                :checked="Boolean(builderState.calc.showTemplateRobots)"
+                @change="builderState.calc.showTemplateRobots = !builderState.calc.showTemplateRobots"
               />
-              <i class="fa-solid text-brand-text" :class="bonusGlyph(bonus.icon)" aria-hidden="true"></i>
-              {{ bonus.title }}
-            </label>
-            <p v-if="bonuses.length === 0" class="text-sm text-ink/75">Для направления бонусов нет</p>
-          </div>
-        </section>
+            </div>
+            <div v-if="builderState.calc.showTemplateRobots" class="mt-4 space-y-3">
+              <div class="flex flex-wrap gap-x-6 gap-y-2">
+                <label v-for="(label, id) in TEMPLATE_ROBOT_LABELS" :key="id" class="flex items-center gap-2 text-sm">
+                  <input type="checkbox" :checked="robotSelected(String(id))" @change="toggleRobot(String(id))" />
+                  {{ label }}
+                </label>
+              </div>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="flex flex-col gap-1 text-sm">
+                  Контактов
+                  <input
+                    :value="String(builderState.calc.templateRobotContacts ?? '')"
+                    type="number"
+                    min="0"
+                    step="1000"
+                    class="input"
+                    @input="builderState.calc.templateRobotContacts = ($event.target as HTMLInputElement).value"
+                  />
+                </label>
+                <label class="flex flex-col gap-1 text-sm">
+                  Телефония роботов
+                  <select v-model="builderState.calc.templateRobotTelephony" class="select">
+                    <option value="own">Своя телефония</option>
+                    <option value="internod">Интернод</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </section>
 
-        <section class="kp-card">
-          <h2>10. Для запуска</h2>
-          <select v-model="builderState.meta.registrationStatus" aria-label="Статус регистрации" class="mt-4 select w-full">
-            <option value="">Выберите</option>
-            <option value="has_registration">Есть регистрация</option>
-            <option value="no_registration">Нет регистрации</option>
-          </select>
-          <p class="mt-2 text-xs text-ink/75">Если у клиента нет регистрации, в КП добавится инструкция по запуску</p>
-          <h2 class="mt-6">11. Партнеры</h2>
-          <select v-model="builderState.meta.partnersNeeded" aria-label="Партнёры парсинга" class="mt-4 select w-full">
-            <option value="">Не нужны</option>
-            <option value="yes">Нужны</option>
-          </select>
-        </section>
+          <section class="kp-card">
+            <h2>8. Дискавери-продукты</h2>
+            <div class="mt-4 space-y-3">
+              <div
+                v-for="product in catalog?.discoveryProducts ?? []"
+                :key="product.id"
+                class="rounded-2xl bg-base-200/60 p-4"
+              >
+                <p class="text-sm font-semibold text-ink">{{ product.id }}</p>
+                <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                  <label
+                    v-for="option in product.pricingOptions ?? []"
+                    :key="option.id"
+                    class="flex items-center gap-2 text-sm"
+                  >
+                    <input
+                      type="radio"
+                      :name="'discovery-' + product.id"
+                      :checked="discoveryOption(String(product.id)) === String(option.id)"
+                      @change="setDiscoveryOption(String(product.id), String(option.id))"
+                    />
+                    {{ option.id }}
+                  </label>
+                </div>
+              </div>
+              <p v-if="(catalog?.discoveryProducts ?? []).length === 0" class="text-sm text-ink/75">
+                В справочнике нет дискавери-продуктов
+              </p>
+            </div>
+          </section>
+
+          <section class="kp-card">
+            <h2>9. Бонусы</h2>
+            <div class="mt-4 space-y-2">
+              <label v-for="bonus in bonuses" :key="bonus.id" class="flex items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  :checked="builderState.meta.bonuses.includes(bonus.id)"
+                  @change="toggleBonus(bonus.id)"
+                />
+                <i class="fa-solid text-brand-text" :class="bonusGlyph(bonus.icon)" aria-hidden="true"></i>
+                {{ bonus.title }}
+              </label>
+              <p v-if="bonuses.length === 0" class="text-sm text-ink/75">Для направления бонусов нет</p>
+            </div>
+          </section>
+
+          <section class="kp-card">
+            <h2>10. Для запуска</h2>
+            <select
+              v-model="builderState.meta.registrationStatus"
+              aria-label="Статус регистрации"
+              class="mt-4 select w-full"
+            >
+              <option value="">Выберите</option>
+              <option value="has_registration">Есть регистрация</option>
+              <option value="no_registration">Нет регистрации</option>
+            </select>
+            <p class="mt-2 text-xs text-ink/75">Если у клиента нет регистрации, в КП добавится инструкция по запуску</p>
+            <h2 class="mt-6">11. Партнеры</h2>
+            <select
+              v-model="builderState.meta.partnersNeeded"
+              aria-label="Партнёры парсинга"
+              class="mt-4 select w-full"
+            >
+              <option value="">Не нужны</option>
+              <option value="yes">Нужны</option>
+            </select>
+          </section>
+        </div>
+      </div>
+      <!-- Подвал сайдбара, как в исходном концепте: главная кнопка экспорта и вход в админку -->
+      <div class="border-t border-base-300 px-5 py-4">
+        <KpButton class="w-full" @click="printKp">
+          <i class="fa-solid fa-file-pdf mr-2" aria-hidden="true"></i>Скачать PDF
+        </KpButton>
+        <a href="/admin-vue/dashboard" class="link link-primary mt-3 block text-center text-sm">В админку</a>
       </div>
     </aside>
 
@@ -774,16 +774,12 @@ const printKp = (): void => {
         class="print-hide sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-base-300 bg-base-100 px-8 py-3"
       >
         <p class="text-sm font-semibold text-ink/70">Превью КП</p>
-        <div class="flex items-center gap-4 text-sm">
-          <KpButton size="small" variant="secondary" @click="printKp">
-            <i class="fa-solid fa-file-pdf mr-2" aria-hidden="true"></i>Сохранить в PDF
-          </KpButton>
-          <span class="text-ink/70">{{ session.user?.email }}</span>
-          <a href="/admin-vue/dashboard" class="link link-primary">В админку</a>
-        </div>
+        <KpButton size="small" variant="secondary" @click="printKp">
+          <i class="fa-solid fa-print mr-2" aria-hidden="true"></i>Печать / PDF
+        </KpButton>
       </header>
       <div class="px-8 py-6">
-        <div class="kp-card mx-auto mt-0 max-w-4xl space-y-6">
+        <div class="kp-card mx-auto mt-0 max-w-5xl space-y-6">
           <div class="rounded-2xl bg-ink-deep p-8 text-base-100">
             <div class="flex items-start justify-between gap-6">
               <div>
@@ -903,12 +899,8 @@ const printKp = (): void => {
               </div>
             </dl>
           </div>
-          <p
-            v-if="mismatch"
-            role="alert"
-            class="rounded-2xl border border-warning/40 bg-warning/10 p-3 text-xs text-ink"
-          >
-            <i class="fa-solid fa-triangle-exclamation mr-1 text-warning" aria-hidden="true"></i>{{ mismatch }}
+          <p v-if="mismatch" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink">
+            <i class="fa-solid fa-triangle-exclamation mr-1 text-error" aria-hidden="true"></i>{{ mismatch }}
           </p>
           <p v-if="saveError" role="alert" class="text-sm text-error">{{ saveError }}</p>
           <div

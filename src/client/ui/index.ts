@@ -12,6 +12,7 @@ export { default as KpEmptyState } from "./KpEmptyState.vue";
 export { default as KpSparkline } from "./KpSparkline.vue";
 export { default as KpMetricCard } from "./KpMetricCard.vue";
 export { default as KpBadge } from "./KpBadge.vue";
+export { default as KpDateField } from "./KpDateField.vue";
 export { default as KpSidebar } from "./KpSidebar.vue";
 export { default as KpTable } from "./KpTable.vue";
 export { confirmDialog, settleConfirm, confirmState } from "./confirm";

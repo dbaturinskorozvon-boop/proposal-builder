@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { listAudit } from "../api/services/audit";
 import type { AuditRow } from "@shared/contracts/audit.shape";
 import { journalActionOptions, journalLabel } from "@shared/audit-labels";
-import { KpButton, KpPagination, KpTable } from "../ui";
+import { KpButton, KpDateField, KpPagination, KpTable } from "../ui";
 import { formatDateTime } from "../format";
 
 /**
@@ -84,14 +84,8 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
         Автор
         <input v-model="filters.actor" type="text" placeholder="почта" class="input input-bordered h-10 rounded-full" />
       </label>
-      <label class="flex flex-col gap-1 text-sm">
-        С даты
-        <input v-model="filters.from" type="date" class="input input-bordered h-10 rounded-full" />
-      </label>
-      <label class="flex flex-col gap-1 text-sm">
-        По дату
-        <input v-model="filters.to" type="date" class="input input-bordered h-10 rounded-full" />
-      </label>
+      <KpDateField v-model="filters.from" label="С даты" />
+      <KpDateField v-model="filters.to" label="По дату" />
       <KpButton type="submit" :disabled="loading">Применить</KpButton>
     </form>
 

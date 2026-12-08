@@ -11,10 +11,12 @@ const props = defineProps<{ groups: NavGroup[]; current: string }>();
 
 /** Иконки разделов из FontAwesome: у каждого пункта свой глиф, активный — brand-цветом. */
 const SECTION_ICONS: Record<string, string> = {
+  builder: "fa-wand-magic-sparkles",
   dashboard: "fa-chart-line",
   report: "fa-file-invoice-dollar",
   managers: "fa-user-tie",
   offers: "fa-tags",
+  "special-offers": "fa-tags",
   bonuses: "fa-gift",
   directions: "fa-compass",
   journal: "fa-clock-rotate-left",

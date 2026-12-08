@@ -22,7 +22,7 @@ const CASES = [
   { path: "/admin-vue/dashboard", content: "main h1, main h2, main .kp-card" },
   { path: "/admin-vue/report", content: "main h1, main h2, main .kp-table, main form" },
   { path: "/admin-vue/managers", content: "main .kp-table, main h2" },
-  { path: "/admin-vue/offers", content: "main h2, main .kp-card" },
+  { path: "/admin-vue/special-offers", content: "main .kp-table, main section" },
   { path: "/admin-vue/bonuses", content: "main section" },
   { path: "/admin-vue/directions", content: "main section" },
   { path: "/admin-vue/journal", content: "main h2, main .kp-table, main form" },

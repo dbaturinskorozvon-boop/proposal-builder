@@ -99,7 +99,7 @@ export function navGroups(role: Role): { title: string; items: { id: string; lab
       group = { title: section.group, items: [] };
       groups.push(group);
     }
-    group.items.push({ id: section.id, label: section.nav, href: `/${section.path}` });
+    group.items.push({ id: section.id, label: section.nav, href: `/admin-vue/${section.path}` });
   }
   return groups;
 }

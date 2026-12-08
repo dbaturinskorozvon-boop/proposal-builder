@@ -31,6 +31,7 @@
   --color-info: #3498db;
   --color-success: #1f7a44;
   --color-warning: #b45309;
+  --color-warning-content: #ffffff;
   --color-error: #f93a19;
 
   /* канон скила: кнопки и поля — «таблетка», карточки — rounded-2xl */
@@ -41,6 +42,10 @@
 
 /* сырые токены для utility-классов вне daisyUI: bg-brand, text-ink … */
 @theme {
+  /* Шрифт без «хвоста» из emoji-семейств: в минимальных Linux-контейнерах Blink
+     иначе роняет цифры в Noto Color Emoji и числа расползаются по ширине.
+     Иконки и так FontAwesome, эмодзи в интерфейсе нет. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --color-brand: #ff5f42;
   --color-brand-dark: #f93a19;
   /* тот жеhue темнее: для мелкого текста на светлом фоне WCAG требует 4.5:1 */
@@ -130,6 +135,13 @@ main select:focus,
 main textarea:focus {
   outline: none;
   border-color: var(--color-brand);
+}
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible,
+main input:focus-visible,
+main select:focus-visible,
+main textarea:focus-visible {
   box-shadow: 0 0 0 3px rgb(255 95 66 / 0.18);
 }
 .input-error,
@@ -197,7 +209,20 @@ input[type="checkbox"]:focus-visible {
 .btn:active:not(:disabled) {
   transform: translateY(1px);
 }
+/* выключенная кнопка — серая «таблетка» без ореола: состояние загрузки читается
+   намеренным, а не «выцветшей активной» */
+.btn:disabled {
+  background-color: var(--color-base-200);
+  border-color: var(--color-base-300);
+  color: var(--color-ink-mute);
+  box-shadow: none;
+}
 .btn-primary:not(:disabled) {
+  /* явный бренд-фон вне зависимости от цепочки переменных daisyUI:
+     иначе в части контекстов кнопка выходит бледной */
+  background-color: var(--color-brand);
+  border-color: var(--color-brand);
+  color: #ffffff;
   box-shadow:
     0 1px 2px rgb(249 58 25 / 0.25),
     0 6px 16px rgb(255 95 66 / 0.22);
@@ -207,14 +232,25 @@ input[type="checkbox"]:focus-visible {
   border-color: var(--color-brand-dark);
 }
 .btn-outline {
-  border: 1px solid rgb(255 95 66 / 0.55);
-  color: var(--color-brand-text);
+  border: 1px solid rgb(15 52 79 / 0.28);
+  color: var(--color-ink);
   background-color: transparent;
 }
 .btn-outline:hover:not(:disabled) {
-  background-color: var(--color-brand-soft);
-  border-color: var(--color-brand);
-  color: var(--color-brand-text);
+  background-color: rgb(15 52 79 / 0.06);
+  border-color: rgb(15 52 79 / 0.45);
+  color: var(--color-ink);
+}
+/* деструктивные действия: тонкий красный контур вместо второй «залитой» команды —
+   primary и danger не должны сливаться в одно пятно */
+.btn-danger-ghost {
+  border: 1px solid rgb(249 58 25 / 0.45);
+  color: var(--color-error);
+  background-color: transparent;
+}
+.btn-danger-ghost:hover:not(:disabled) {
+  background-color: rgb(249 58 25 / 0.08);
+  border-color: var(--color-error);
 }
 .link-primary {
   color: var(--color-brand-text);
@@ -309,4 +345,32 @@ a:focus-visible {
   h3 {
     letter-spacing: -0.015em;
   }
+}
+
+/* Чипы статуса: у daisyUI .badge нет внутренних отступов в нашей теме —возвращаем «воздух»
+   по горизонтали, иначе текст липнет к краям таблетки. Правило вне слоя: daisyUI пишет
+   без слоя и перебивает утилиты Tailwind. */
+.badge {
+  padding: 0.25rem 0.75rem;
+  white-space: nowrap;
+}
+/* «внимание, не ошибка» — из бренд-палитры: sky-200 с чернильным текстом,
+   без чужого янтарного тона */
+.badge-notice {
+  background-color: var(--color-ink-soft);
+  color: var(--color-ink);
+  border: 1px solid rgb(15 52 79 / 0.25);
+}
+
+/* Нативный date-инпут: тёмная схема Chrome даёт голубой placeholder и белый календарик —
+   возвращаем светлую схему и приглушённую иконку, чтобы поле читалось как остальные. */
+input[type="date"] {
+  color-scheme: light;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+input[type="date"]:not(:focus)::-webkit-datetime-edit {
+  color: var(--color-ink);
 }

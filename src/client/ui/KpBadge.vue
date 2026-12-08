@@ -9,7 +9,7 @@ const props = withDefaults(defineProps<{ text: string; tone?: "neutral" | "succe
 const toneClass = (): string => {
   if (props.tone === "success") return "badge-success";
   if (props.tone === "error") return "badge-error";
-  if (props.tone === "warning") return "badge-warning";
+  if (props.tone === "warning") return "badge-notice";
   return "badge-ghost";
 };
 </script>

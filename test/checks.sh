@@ -27,6 +27,32 @@ run_web() {
     npm run build:web >/dev/null 2>&1 || failed=1
 }
 
+run_webe2e() {
+    echo "== Playwright: браузерная приёмка Vue против тестового экземпляра =="
+    ./run-instance.sh >/dev/null || return 1
+    docker ps --format '{{.Names}}' | grep -qx browser-playwright || {
+        echo "нет контейнера browser-playwright — браузерной приёмки не было"
+        return 1
+    }
+    local dir=${KP_DIR:-/tmp/kp-accept}
+    local base="http://176.53.245.238:18082"
+    local line email pass
+    line=$(grep '^admin@' "$dir/INITIAL_ACCESS.txt" | head -1)
+    email=${line%% *}
+    pass=$(printf '%s' "$line" | awk -F'— ' '{print $2}')
+    # раннер живёт в контейнере с Chromium: на хосте браузера нет, а из реестра он не нужен
+    docker exec browser-playwright sh -c 'test -d /tmp/e2e/node_modules/@playwright/test || { mkdir -p /tmp/e2e && cd /tmp/e2e && npm init -y >/dev/null 2>&1 && npm i @playwright/test --no-fund --no-audit >/dev/null 2>&1; }' || return 1
+    docker cp ../playwright.config.ts browser-playwright:/tmp/e2e/playwright.config.ts >/dev/null || return 1
+    docker exec -u root browser-playwright sh -c 'rm -rf /tmp/e2e/test/web-e2e && mkdir -p /tmp/e2e/test' || return 1
+    docker cp ../test/web-e2e browser-playwright:/tmp/e2e/test/web-e2e >/dev/null || return 1
+    # РОП-учётка тестового экземпляра: пароль rop12345 из старого кода (см. INITIAL_ACCESS.txt),
+    # смена обязательна - сценарий сам её проходит
+    docker exec -e KP_BASE_URL="$base" -e PW_CHROMIUM=/usr/bin/chromium \
+        -e KP_ADMIN_EMAIL="$email" -e KP_ADMIN_PASS="$pass" -e KP_ADMIN_NEW="Web-E2e-Admin-2026" \
+        -e KP_ROP_EMAIL="rop.kor2@skorozvon.ru" -e KP_ROP_PASS="rop12345" -e KP_ROP_NEW="Web-E2e-Rop-2026" \
+        browser-playwright sh -c 'cd /tmp/e2e && npx playwright test' || return 1
+}
+
 run_pages() {
     echo "== Страницы: адреса разделов, меню по роли, закрытые файлы =="
     ./run-instance.sh >/dev/null
@@ -64,13 +90,14 @@ case "$which" in
     pages)      run_pages || failed=1 ;;
     web)        run_web || failed=1 ;;
     layout)     run_layout || failed=1 ;;
+    webe2e)     run_webe2e || failed=1 ;;
     amocrm)     run_amocrm || failed=1 ;;
     shape)      run_shape || failed=1 ;;
     robust)     run_robust || failed=1 ;;
     jest)       run_jest || failed=1 ;;
     all)        node structure_check.mjs || failed=1; run_web || failed=1; run_acceptance || failed=1; run_amocrm || failed=1; run_shape || failed=1
               run_jest || failed=1
-              run_robust || failed=1; run_pages || failed=1
+              run_robust || failed=1; run_pages || failed=1; run_webe2e || failed=1
               # выход 3 — браузера нет: это не отказ, а отсутствие проверки
               run_layout || [ $? -eq 3 ] || failed=1 ;;
     *) echo "не понимаю: $which (acceptance | amocrm | shape | robust | pages | web | layout | jest | all)"; exit 2 ;;

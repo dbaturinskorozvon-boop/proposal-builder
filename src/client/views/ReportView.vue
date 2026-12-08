@@ -4,7 +4,7 @@ import { useRoute } from "vue-router";
 import { exportCsvHref, listProposals } from "../api/services/proposals";
 import { decodeCatalog, getCatalogDoc } from "../api/services/catalogdoc";
 import type { ProposalRow } from "@shared/contracts/proposals.shape";
-import { KpBadge, KpButton, KpPagination, KpTable } from "../ui";
+import { KpBadge, KpButton, KpDateField, KpPagination, KpTable } from "../ui";
 import { formatDate, formatMoney, formatNumber } from "../format";
 
 /**
@@ -79,14 +79,8 @@ const csvHref = computed(() => exportCsvHref(filters));
       class="flex flex-wrap items-end gap-3 rounded-2xl border border-base-300 bg-base-100 p-4"
       @submit.prevent="reload"
     >
-      <label class="flex flex-col gap-1 text-sm">
-        С даты
-        <input v-model="filters.from" type="date" class="input input-bordered h-10 rounded-full" />
-      </label>
-      <label class="flex flex-col gap-1 text-sm">
-        По дату
-        <input v-model="filters.to" type="date" class="input input-bordered h-10 rounded-full" />
-      </label>
+      <KpDateField v-model="filters.from" label="С даты" />
+      <KpDateField v-model="filters.to" label="По дату" />
       <label class="flex flex-col gap-1 text-sm">
         Менеджер
         <select v-model="filters.manager" class="select select-bordered h-10 rounded-full">
@@ -127,7 +121,7 @@ const csvHref = computed(() => exportCsvHref(filters));
             <KpBadge :text="row.status" :tone="statusTone(row.status)" />
             <span
               v-if="row.totalsMismatch"
-              class="ml-2 inline-flex items-center gap-1 text-warning"
+              class="ml-2 inline-flex items-center gap-1 text-error"
               title="Клиентские суммы расходятся с серверным пересчётом"
             >
               <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>сверка

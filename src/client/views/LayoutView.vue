@@ -13,7 +13,18 @@ import { clearSession, session } from "../api/session";
 const route = useRoute();
 const router = useRouter();
 
-const groups = computed(() => (session.user ? navGroups(session.user.role as Role) : []));
+const groups = computed(() =>
+  session.user
+    ? [
+        // возврат из админки в конструктор: главная команда менеджера живёт там
+        {
+          title: "Коммерческое предложение",
+          items: [{ id: "builder", label: "Конструктор КП", href: "/admin-vue/builder" }],
+        },
+        ...navGroups(session.user.role as Role),
+      ]
+    : [],
+);
 const current = computed(() => String(route.meta.sectionId ?? ""));
 const title = computed(() => {
   const section = sectionById(current.value);

@@ -2,6 +2,7 @@
 import { reactive, ref } from "vue";
 import { useCatalog } from "../composables/use-catalog";
 import { KpButton, KpModal, KpTable, confirmDialog } from "../ui";
+import { bonusGlyph } from "../ui/bonus-icons";
 
 /**
  * Бонусы справочника: иконка, заголовок, описание и направления. Правка — модалка поверх
@@ -98,7 +99,9 @@ const remove = async (index: number): Promise<void> => {
       </thead>
       <tbody>
         <tr v-for="(row, index) in content?.bonuses ?? []" :key="row.id">
-          <td class="text-xl">{{ row.icon ?? "" }}</td>
+          <td class="text-xl">
+            <i class="fa-solid text-brand-text" :class="bonusGlyph(row.icon)" aria-hidden="true"></i>
+          </td>
           <td>{{ row.title }}</td>
           <td class="max-w-md text-sm text-ink/70">{{ row.description ?? "—" }}</td>
           <td>{{ row.directions.map((key) => directionNames()[key] ?? key).join(", ") || "—" }}</td>
