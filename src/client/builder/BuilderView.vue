@@ -808,13 +808,19 @@ const printKp = (): void => {
           <i class="fa-solid fa-print mr-2" aria-hidden="true"></i>Печать / PDF
         </KpButton>
       </header>
-      <div class="bg-base-200 px-8 py-8">
-        <div class="mx-auto max-w-5xl space-y-8 bg-base-100 p-10 shadow-[0_4px_24px_rgb(15_52_79/0.10)]">
-          <div class="rounded-2xl bg-gradient-to-br from-ink-deep to-ink p-8 text-base-100">
-            <div class="flex items-start justify-between gap-6">
+      <div class="bg-gradient-to-br from-brand-50 via-base-200 to-base-200 px-6 py-6">
+        <div
+          class="mx-auto max-w-5xl space-y-6 rounded-2xl border border-base-300/60 bg-base-100 p-8 shadow-[0_4px_24px_rgb(15_52_79/0.10)]"
+        >
+          <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-ink-deep to-ink p-6 text-base-100">
+            <div class="pointer-events-none absolute -right-12 -top-20 size-56 rounded-full bg-brand/20 blur-3xl"></div>
+            <div
+              class="pointer-events-none absolute -bottom-24 left-1/3 size-48 rounded-full bg-base-100/10 blur-3xl"
+            ></div>
+            <div class="relative flex items-start justify-between gap-6">
               <div>
                 <p class="text-xs uppercase tracking-[0.18em] text-base-100/70">Коммерческое предложение</p>
-                <h1 class="mt-2 text-2xl font-bold">по сервису Скорозвон</h1>
+                <h1 class="mt-2 text-3xl font-bold tracking-tight">по сервису Скорозвон</h1>
                 <p class="mt-2 text-sm text-base-100/80">
                   Дата отправки: {{ formatDate(builderState.meta.createdAt) || "—" }}
                 </p>
@@ -824,12 +830,14 @@ const printKp = (): void => {
           </div>
 
           <div v-if="totals">
-            <h2 class="text-base font-bold text-ink">Тарификация в сервисе</h2>
-            <div class="mt-3 rounded-2xl bg-base-200/70 p-5">
+            <h2 class="flex items-center gap-2 text-base font-bold text-ink">
+              <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Тарификация в сервисе
+            </h2>
+            <div class="mt-3 rounded-2xl bg-base-200/70 p-4">
               <p class="text-sm font-semibold text-ink">
                 Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
               </p>
-              <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div
                   v-for="card in periodCards"
                   :key="card.period"
@@ -862,9 +870,11 @@ const printKp = (): void => {
             </div>
           </div>
 
-          <div class="rounded-2xl bg-base-200/70 p-5">
+          <div class="rounded-2xl bg-base-200/70 p-4">
             <div class="flex items-center justify-between gap-4">
-              <h2 class="text-base font-bold text-ink">Дополнительные услуги</h2>
+              <h2 class="flex items-center gap-2 text-base font-bold text-ink">
+                <span class="h-4 w-1 rounded-full bg-brand" aria-hidden="true"></span>Дополнительные услуги
+              </h2>
               <p class="text-xs text-ink-mute">в месяц · за {{ periodLabel }}</p>
             </div>
             <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
