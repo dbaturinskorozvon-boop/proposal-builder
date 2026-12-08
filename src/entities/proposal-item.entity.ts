@@ -11,6 +11,7 @@ import { Column, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
 @Index(["ref"])
 @Index(["category"])
 @Index(["proposalId"])
+@Index(["createdAt", "ref"])
 export class ProposalItem {
   @PrimaryGeneratedColumn()
   id: number;
@@ -46,7 +47,10 @@ export class ProposalItem {
   @Column({ name: "period_months", type: "integer", default: 1 })
   periodMonths: number;
 
-  /** время создания КП — продублировано, чтобы выборки состава за период не джойнили реестр */
+  /**
+   * время создания КП — продублировано, чтобы выборки состава за период не джойнили реестр;
+   * парный индекс (created_at, ref) закрывает рейтинг позиций за период без сортировки.
+   */
   @Column({ name: "created_at", type: "text" })
   createdAt: string;
 }

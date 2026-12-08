@@ -8,6 +8,7 @@ import { Column, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
  */
 @Entity("password_resets")
 @Index(["userId"])
+@Index(["expiresAt"])
 export class PasswordReset {
   @PrimaryGeneratedColumn()
   id: number;
@@ -19,7 +20,7 @@ export class PasswordReset {
   @Column({ name: "token_hash", type: "text", unique: true })
   tokenHash: string;
 
-  /** до какого момента токен действителен (ISO UTC) */
+  /** до какого момента токен действителен (ISO UTC); индекс — под зачистку просроченных */
   @Column({ name: "expires_at", type: "text" })
   expiresAt: string;
 

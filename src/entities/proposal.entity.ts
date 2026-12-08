@@ -9,6 +9,8 @@ import { BeforeInsert, Column, Entity, Index, PrimaryColumn } from "typeorm";
 @Index(["dealId"])
 @Index(["departmentKey"])
 @Index(["companyNorm"])
+@Index(["userId"])
+@Index(["createdAt"])
 export class Proposal {
   /** id присылает конструктор; если его нет — заводим свой */
   @PrimaryColumn({ type: "text" })
@@ -135,7 +137,10 @@ export class Proposal {
         .slice(0, 4000) || null;
   }
 
-  /** кто записал из вошедших (менеджер/РОП); null — запись из конструктора без входа */
+  /**
+   * кто записал из вошедших (менеджер/РОП); null — запись из конструктора без входа.
+   * Менеджер и РОП видят свои строки по этой колонке (scope.ts), поэтому индекс обязательный.
+   */
   @Column({ name: "user_id", type: "integer", nullable: true })
   userId: number | null;
 }
