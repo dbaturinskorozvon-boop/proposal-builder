@@ -27,7 +27,12 @@ async function bootstrap(): Promise<void> {
   configureViewEngine(app, PROJECT_ROOT);
 
   // Vue-приложение (public/vue): ассеты на /admin-vue/assets, index — контроллером;
-  // index: false, чтобы статика не подменяла index.html до того, как контроллер его отдаст
+  // index: false, чтобы статика не подменяла index.html до того, как контроллер его отдаст;
+  // хэшированные ассеты живут год (immutable), а index.html всегда свежий (no-store в контроллере)
+  expressApp.use(
+    "/admin-vue/assets",
+    express.static(join(PROJECT_ROOT, "public", "vue", "assets"), { immutable: true, maxAge: "365d" }),
+  );
   expressApp.use("/admin-vue", express.static(join(PROJECT_ROOT, "public", "vue"), { index: false }));
 
   const port = Number(process.env.PORT || 8080);
