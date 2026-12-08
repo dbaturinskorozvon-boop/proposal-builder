@@ -4,6 +4,7 @@
  */
 export { default as KpButton } from "./KpButton.vue";
 export { default as KpIconButton } from "./KpIconButton.vue";
+export { default as KpLogo } from "./KpLogo.vue";
 export { default as KpInput } from "./KpInput.vue";
 export { default as KpModal } from "./KpModal.vue";
 export { default as KpConfirmHost } from "./KpConfirmHost.vue";

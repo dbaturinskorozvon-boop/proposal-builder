@@ -13,6 +13,8 @@
 - `KpToastHost` + `toast.ts` — обещание-очередь тостов вне форм, ~4.5 с.
 - `KpConfirmHost` + `confirm.ts` — promise-диалог подтверждения вместо `confirm()`.
 - `KpBadge` — тон из палитры (`badge-success|error|warning|ghost`).
+- `KpLogo` — логотип бренда в одном размере для шапок панелей; `on-dark` — белый вариант
+  для тёмных подложек (сайдбар админки), светлый — для белых (сайдбар конструктора).
 - `KpTable` — обёртка со скроллом, липкие шапка и первая колонка (`.kp-table`), `tabindex="0"`
   для клавиатурной прокрутки.
 - `KpPagination`, `KpEmptyState`, `KpSparkline`, `KpMetricCard`, `KpSidebar` — списки, пустые

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import logoWhite from "../assets/brand/logo-white.svg";
+import KpLogo from "./KpLogo.vue";
 /**
  * Сайдбар с группами разделов: тёмная подложка бренда, белый логотип из ассетов проекта,
  * активный пункт — залитый brand. Группы приходят из модели разделов, наружу компонент ничего не отдаёт.
@@ -28,7 +28,7 @@ const SECTION_ICONS: Record<string, string> = {
 <template>
   <aside class="flex w-64 shrink-0 flex-col bg-ink py-6 text-base-100">
     <a href="/admin-vue/" class="px-6">
-      <img :src="logoWhite" alt="Скорозвон" width="164" height="54" class="h-auto w-40" />
+      <KpLogo on-dark />
     </a>
     <nav aria-label="Разделы" class="mt-6 flex flex-col">
       <div v-for="group in props.groups" :key="group.title" class="mt-4 flex flex-col">

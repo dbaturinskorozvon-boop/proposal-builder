@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import logo from "../assets/brand/logo.svg";
 import { createProposal, getCard } from "../api/services/proposals";
 import { KpApiError } from "../api/core";
 import { session } from "../api/session";
@@ -18,7 +17,7 @@ import {
   totals,
 } from "./state";
 import type { ProposalCard } from "../api/services/proposals";
-import { KpButton, KpDateField, KpModal, KpToastHost, notify } from "../ui";
+import { KpButton, KpDateField, KpLogo, KpModal, KpToastHost, notify } from "../ui";
 import { formatMoney, formatNumber, formatDate } from "../format";
 import logoWhite from "../assets/brand/logo-white.svg";
 
@@ -273,7 +272,7 @@ const printKp = (): void => {
       class="print-hide sticky top-0 flex h-screen w-[380px] shrink-0 flex-col border-r border-base-300 bg-base-100"
     >
       <div class="flex-1 overflow-y-auto px-5 py-5">
-        <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-32" />
+        <KpLogo />
         <h1 class="mt-4 text-xl font-bold text-ink">Конструктор КП</h1>
         <p class="mt-1 text-sm text-ink/75">
           Собери персональное коммерческое предложение для клиента всего за несколько кликов и перевыполняй план продаж
@@ -811,7 +810,7 @@ const printKp = (): void => {
       </header>
       <div class="px-8 py-6">
         <div class="kp-card mx-auto mt-0 max-w-5xl space-y-6">
-          <div class="rounded-2xl bg-ink-deep p-8 text-base-100">
+          <div class="rounded-2xl bg-gradient-to-br from-ink-deep to-ink p-8 text-base-100">
             <div class="flex items-start justify-between gap-6">
               <div>
                 <p class="text-xs uppercase tracking-[0.18em] text-base-100/70">Коммерческое предложение</p>
@@ -825,7 +824,7 @@ const printKp = (): void => {
           </div>
 
           <div v-if="totals">
-            <h2 class="text-lg font-bold text-ink">Тарификация в сервисе</h2>
+            <h2 class="text-xl font-bold text-ink">Тарификация в сервисе</h2>
             <div class="mt-3 rounded-2xl bg-base-200/70 p-5">
               <p class="text-sm font-semibold text-ink">
                 Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
@@ -834,7 +833,7 @@ const printKp = (): void => {
                 <div
                   v-for="card in periodCards"
                   :key="card.period"
-                  class="relative flex flex-col items-start rounded-2xl border bg-base-100 p-5 text-left"
+                  class="relative flex flex-col items-start rounded-2xl border bg-base-100 p-5 text-left shadow-sm"
                   :class="
                     String(builderState.calc.period ?? '') === card.period
                       ? 'border-brand ring-2 ring-brand/30'
@@ -848,13 +847,13 @@ const printKp = (): void => {
                     Ваш тариф
                   </span>
                   <p class="text-sm font-semibold text-ink">{{ periodCardLabel(card.period) }}</p>
-                  <p class="mt-2 text-lg font-bold tabular-nums text-ink">
+                  <p class="mt-2 text-2xl font-bold tabular-nums text-ink">
                     {{ formatMoney(card.monthly) }} <span class="text-xs font-normal text-ink-mute">/мес</span>
                   </p>
                   <p class="mt-1 text-xs text-ink-mute">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
                   <p class="mt-4 border-t border-base-300 pt-2 text-xs text-ink-mute">Итого к оплате:</p>
                   <p class="mb-3 mt-1 text-lg font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
-                  <span v-if="card.saving > 0" class="kp-chip mt-auto border border-brand-300 bg-brand-50 text-ink">
+                  <span v-if="card.saving > 0" class="kp-chip mt-auto bg-brand text-white">
                     Выгода {{ formatMoney(card.saving) }}
                   </span>
                   <span v-else class="kp-chip mt-auto bg-base-200 text-ink-mute">Базовая цена</span>
@@ -865,7 +864,7 @@ const printKp = (): void => {
 
           <div class="rounded-2xl bg-base-200/70 p-5">
             <div class="flex items-center justify-between gap-4">
-              <h2 class="text-sm font-bold text-ink">Дополнительные услуги</h2>
+              <h2 class="text-base font-bold text-ink">Дополнительные услуги</h2>
               <p class="text-xs text-ink-mute">в месяц · за {{ periodLabel }}</p>
             </div>
             <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
@@ -894,7 +893,7 @@ const printKp = (): void => {
               <li v-for="(item, index) in selectedOffer.bonuses" :key="index">• {{ item.title }}</li>
             </ul>
           </div>
-          <div v-if="totals">
+          <div v-if="totals" class="rounded-2xl bg-base-200/70 p-5">
             <dl class="space-y-2 text-sm">
               <div class="flex justify-between gap-4">
                 <dt class="text-ink-mute">Тариф «{{ tariffLabel }}»</dt>
@@ -920,9 +919,9 @@ const printKp = (): void => {
                 <dt class="text-ink-mute">Конструктор роботов</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.robotsTotal) }}</dd>
               </div>
-              <div class="flex justify-between gap-4 border-t border-base-300 pt-3 text-base font-bold">
+              <div class="flex justify-between gap-4 border-t border-base-300 pt-3 text-lg font-bold">
                 <dt>Итого за {{ periodLabel }}</dt>
-                <dd class="text-lg tabular-nums text-ink">{{ formatMoney(totals.total) }}</dd>
+                <dd class="text-2xl tabular-nums text-ink">{{ formatMoney(totals.total) }}</dd>
               </div>
               <div class="flex justify-between gap-4 text-xs text-ink-mute">
                 <dt>В месяц</dt>
