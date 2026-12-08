@@ -2,7 +2,7 @@
 import { onMounted, ref } from "vue";
 import { getCatalogDoc, listCatalogHistory, restoreCatalog } from "../api/services/catalogdoc";
 import type { CatalogHistory } from "@shared/contracts/catalog.shape";
-import { KpButton, KpTable, confirmDialog, notify } from "../ui";
+import { KpIconButton, KpTable, confirmDialog, notify } from "../ui";
 import { formatDateTime } from "../format";
 
 /**
@@ -59,7 +59,7 @@ const short = (sha: string): string => sha.slice(0, 10);
       <p class="text-sm text-ink/70">
         Текущая версия справочника: <span class="font-mono">{{ short(currentSha) }}</span>
       </p>
-      <KpTable>
+      <KpTable :loading="loading">
         <thead>
           <tr>
             <th>Версия</th>
@@ -80,9 +80,12 @@ const short = (sha: string): string => sha.slice(0, 10);
               {{ row.replacedAt ? `возвращена ${formatDateTime(row.replacedAt)}` : "—" }}
             </td>
             <td class="text-right">
-              <KpButton v-if="row.sha !== currentSha" variant="secondary" size="small" @click="restore(row.sha)">
-                <i class="fa-solid fa-rotate-left mr-2" aria-hidden="true"></i>Вернуть
-              </KpButton>
+              <KpIconButton
+                v-if="row.sha !== currentSha"
+                label="Вернуть эту версию"
+                icon="fa-rotate-left"
+                @click="restore(row.sha)"
+              />
             </td>
           </tr>
         </tbody>

@@ -1,15 +1,18 @@
 <script setup lang="ts">
 /**
- * Бейдж статуса: тон из палитры бренда (success/error/warning/neutral), rounded-full из темы.
+ * Бейдж статуса: только тональные варианты daisyUI поверх бренд-токенов темы.
+ * success — badge-neutral (чернильный залитый: в токенах скила зелёного нет),
+ * error — badge-error (brand-700), warning — badge-warning (приглушённый slate),
+ * neutral — badge-ghost (мягкий контур). Rounded-full приходит из темы daisyUI.
  */
 const props = withDefaults(defineProps<{ text: string; tone?: "neutral" | "success" | "error" | "warning" }>(), {
   tone: "neutral",
 });
 
 const toneClass = (): string => {
-  if (props.tone === "success") return "badge-success";
+  if (props.tone === "success") return "badge-neutral";
   if (props.tone === "error") return "badge-error";
-  if (props.tone === "warning") return "badge-notice";
+  if (props.tone === "warning") return "badge-warning";
   return "badge-ghost";
 };
 </script>

@@ -3,6 +3,7 @@
  * на всё приложение — страницы собираются из этих блоков, не из новых классов на каждый экран.
  */
 export { default as KpButton } from "./KpButton.vue";
+export { default as KpIconButton } from "./KpIconButton.vue";
 export { default as KpInput } from "./KpInput.vue";
 export { default as KpModal } from "./KpModal.vue";
 export { default as KpConfirmHost } from "./KpConfirmHost.vue";

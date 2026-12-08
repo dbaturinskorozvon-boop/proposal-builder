@@ -13,7 +13,7 @@ describe("KpMetricCard", () => {
   it("вариант own — брендовые рамка и цифра", () => {
     const wrapper = mount(KpMetricCard, { props: { label: "Наши", value: "14", own: true, hint: "состав" } });
     expect(wrapper.classes()).toContain("bg-brand-soft");
-    expect(wrapper.find("p.text-3xl").classes()).toContain("text-brand-text");
+    expect(wrapper.find("p.text-3xl").classes()).toContain("text-brand-dark");
     expect(wrapper.text()).toContain("состав");
   });
 });

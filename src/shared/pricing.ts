@@ -94,8 +94,9 @@ const priceOrNull = (): Struct<number | null> =>
   );
 
 /**
- * Снимок справочника data.json, который читает расчёт: типизированы только пути, которых касается
- * расчёт (лицензии, минуты, входящие номера и АТС, телефония). Битый справочник не роняет пересчёт.
+ * Снимок справочника data.json, который читает расчёт: типизированы пути, которых касается
+ * расчёт (лицензии, минуты, входящие номера и АТС, телефония), плюс текстовые name/description —
+ * они нужны лишь подписям в конструкторе и на расчёт не влияют. Битый справочник не роняет пересчёт.
  */
 export const catalogViewShape = shape({
   tariffs: maybe(
@@ -107,13 +108,15 @@ export const catalogViewShape = shape({
       atc: maybe(recordT(stringT(), shape({ price: number(0) }))),
     }),
   ),
-  features: maybe(list(shape({ id: text(""), price: priceOrNull(), period: text("") }))),
+  features: maybe(list(shape({ id: text(""), name: text(""), price: priceOrNull(), period: text("") }))),
   discoveryProducts: maybe(
     list(
       shape({
         id: text(""),
+        name: text(""),
+        description: text(""),
         period: text(""),
-        pricingOptions: maybe(list(shape({ id: text(""), price: number(0) }))),
+        pricingOptions: maybe(list(shape({ id: text(""), name: text(""), price: number(0) }))),
       }),
     ),
   ),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
 import { useCatalog } from "../composables/use-catalog";
-import { KpButton, KpModal, KpTable, confirmDialog } from "../ui";
+import { KpButton, KpIconButton, KpModal, KpTable, confirmDialog } from "../ui";
 
 /**
  * Направления: идентификатор задаётся при создании и не меняется — на него ссылаются менеджеры
@@ -81,7 +81,7 @@ const remove = async (index: number): Promise<void> => {
       >
     </div>
 
-    <KpTable>
+    <KpTable :loading="loading">
       <thead>
         <tr>
           <th>Идентификатор</th>
@@ -96,12 +96,10 @@ const remove = async (index: number): Promise<void> => {
           <td>{{ row.name }}</td>
           <td>{{ row.label ?? "—" }}</td>
           <td class="whitespace-nowrap text-right">
-            <KpButton variant="secondary" size="small" @click="openEdit(index)"
-              ><i class="fa-solid fa-pen mr-2" aria-hidden="true"></i>Правка</KpButton
-            >
-            <KpButton variant="danger" size="small" class="ml-2" @click="remove(index)"
-              ><i class="fa-solid fa-trash-can mr-2" aria-hidden="true"></i>Удалить</KpButton
-            >
+            <span class="inline-flex items-center gap-2">
+              <KpIconButton label="Правка" icon="fa-pen" @click="openEdit(index)" />
+              <KpIconButton label="Удалить" icon="fa-trash-can" danger @click="remove(index)" />
+            </span>
           </td>
         </tr>
       </tbody>

@@ -17,7 +17,7 @@ const model = defineModel<string>({ default: "" });
     <input
       v-model="model"
       :type="props.type"
-      class="input input-bordered w-full"
+      class="input input-bordered w-full placeholder:text-ink-mute"
       :class="props.error ? 'input-error' : ''"
     />
     <span v-if="props.error" role="alert" class="mt-1 block text-xs text-error">{{ props.error }}</span>

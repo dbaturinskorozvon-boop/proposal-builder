@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
 import { useCatalog } from "../composables/use-catalog";
-import { KpButton, KpModal, KpTable, confirmDialog } from "../ui";
+import { KpButton, KpIconButton, KpModal, KpTable, confirmDialog } from "../ui";
 import { bonusGlyph } from "../ui/bonus-icons";
 
 /**
@@ -87,7 +87,7 @@ const remove = async (index: number): Promise<void> => {
       <KpButton @click="openCreate"><i class="fa-solid fa-gift mr-2" aria-hidden="true"></i>Добавить бонус</KpButton>
     </div>
 
-    <KpTable>
+    <KpTable :loading="loading">
       <thead>
         <tr>
           <th><span class="sr-only">Управление</span></th>
@@ -99,19 +99,19 @@ const remove = async (index: number): Promise<void> => {
       </thead>
       <tbody>
         <tr v-for="(row, index) in content?.bonuses ?? []" :key="row.id">
-          <td class="text-xl">
-            <i class="fa-solid text-brand-text" :class="bonusGlyph(row.icon)" aria-hidden="true"></i>
+          <td class="w-14">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand">
+              <i class="fa-solid text-sm" :class="bonusGlyph(row.icon)" aria-hidden="true"></i>
+            </span>
           </td>
           <td>{{ row.title }}</td>
           <td class="max-w-md text-sm text-ink/70">{{ row.description ?? "—" }}</td>
           <td>{{ row.directions.map((key) => directionNames()[key] ?? key).join(", ") || "—" }}</td>
           <td class="whitespace-nowrap text-right">
-            <KpButton variant="secondary" size="small" @click="openEdit(index)"
-              ><i class="fa-solid fa-pen mr-2" aria-hidden="true"></i>Правка</KpButton
-            >
-            <KpButton variant="danger" size="small" class="ml-2" @click="remove(index)"
-              ><i class="fa-solid fa-trash-can mr-2" aria-hidden="true"></i>Удалить</KpButton
-            >
+            <span class="inline-flex items-center gap-2">
+              <KpIconButton label="Правка" icon="fa-pen" @click="openEdit(index)" />
+              <KpIconButton label="Удалить" icon="fa-trash-can" danger @click="remove(index)" />
+            </span>
           </td>
         </tr>
       </tbody>
@@ -125,8 +125,16 @@ const remove = async (index: number): Promise<void> => {
     >
       <form class="space-y-4" @submit.prevent="submit">
         <label class="flex flex-col gap-1 text-sm">
-          Иконка (эмодзи)
-          <input v-model="editor.icon" type="text" class="input input-bordered h-10 rounded-full" />
+          Иконка бонуса
+          <input
+            v-model="editor.icon"
+            type="text"
+            placeholder="🎁"
+            class="input input-bordered h-10 w-full placeholder:text-ink-mute"
+          />
+          <span class="text-xs text-ink-mute"
+            >Эмодзи из каталога (🎁 📞 🤝 🎯 💡 ️ 🚀): в списке и конструкторе он показывается фирменным значком</span
+          >
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Заголовок
@@ -139,7 +147,12 @@ const remove = async (index: number): Promise<void> => {
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Направления</legend>
           <label v-for="row in content?.directions ?? []" :key="row.id" class="flex items-center gap-2 text-sm">
-            <input type="checkbox" :checked="editor.directions.includes(row.id)" @change="toggleDirection(row.id)" />
+            <input
+              type="checkbox"
+              class="size-4.5 accent-brand cursor-pointer"
+              :checked="editor.directions.includes(row.id)"
+              @change="toggleDirection(row.id)"
+            />
             {{ row.name }}
           </label>
         </fieldset>

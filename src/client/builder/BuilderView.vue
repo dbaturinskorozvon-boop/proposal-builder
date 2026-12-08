@@ -131,10 +131,11 @@ const bonuses = computed(() =>
       bonus.directions.includes(builderState.meta.departmentKey),
   ),
 );
-/** Выбранные доп. услуги для блока документа: имя фичи и количество. */
+/** Выбранные доп. услуги для блока документа: человеческое имя фичи и количество. */
 const selectedFeatures = computed(() =>
   asStringList(builderState.calc.selectedFeatures).map((id) => ({
     id,
+    name: catalog.value?.features?.find((feature) => feature.id === id)?.name ?? id,
     quantity: featureQuantity(id),
   })),
 );
@@ -417,7 +418,12 @@ const printKp = (): void => {
               </summary>
               <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
                 <label v-for="option in TELEPHONY_OPTIONS" :key="option.id" class="flex items-center gap-2 text-sm">
-                  <input type="checkbox" :checked="telephonySelected(option.id)" @change="toggleTelephony(option.id)" />
+                  <input
+                    type="checkbox"
+                    class="size-4.5 accent-brand cursor-pointer"
+                    :checked="telephonySelected(option.id)"
+                    @change="toggleTelephony(option.id)"
+                  />
                   {{ option.label }}
                 </label>
               </div>
@@ -454,6 +460,7 @@ const printKp = (): void => {
               <label class="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
+                  class="size-4.5 accent-brand cursor-pointer"
                   :checked="Boolean(builderState.calc.internodCarousel)"
                   @change="builderState.calc.internodCarousel = !builderState.calc.internodCarousel"
                 />
@@ -462,6 +469,7 @@ const printKp = (): void => {
               <label class="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
+                  class="size-4.5 accent-brand cursor-pointer"
                   :checked="Boolean(builderState.calc.internodNumbers)"
                   @change="builderState.calc.internodNumbers = !builderState.calc.internodNumbers"
                 />
@@ -482,6 +490,7 @@ const printKp = (): void => {
               <label class="flex items-center gap-2 text-sm sm:col-span-2">
                 <input
                   type="checkbox"
+                  class="size-4.5 accent-brand cursor-pointer"
                   :checked="Boolean(builderState.calc.aiAmdEnabled)"
                   @change="builderState.calc.aiAmdEnabled = !builderState.calc.aiAmdEnabled"
                 />
@@ -559,8 +568,13 @@ const printKp = (): void => {
               <p class="text-sm font-semibold text-ink">Дополнительные услуги</p>
               <div v-for="feature in catalog?.features ?? []" :key="feature.id" class="flex items-center gap-3 text-sm">
                 <label class="flex flex-1 items-center gap-3">
-                  <input type="checkbox" :checked="featureSelected(feature.id)" @change="toggleFeature(feature.id)" />
-                  <span class="flex-1">{{ feature.id }}</span>
+                  <input
+                    type="checkbox"
+                    class="size-4.5 accent-brand cursor-pointer"
+                    :checked="featureSelected(feature.id)"
+                    @change="toggleFeature(feature.id)"
+                  />
+                  <span class="flex-1">{{ feature.name }}</span>
                 </label>
                 <input
                   v-if="featureSelected(feature.id)"
@@ -580,6 +594,7 @@ const printKp = (): void => {
               <h2>6. Автоинформатор</h2>
               <input
                 type="checkbox"
+                class="size-4.5 accent-brand cursor-pointer"
                 aria-label="Показать автоинформатор"
                 :checked="Boolean(builderState.calc.showAutoInformer)"
                 @change="builderState.calc.showAutoInformer = !builderState.calc.showAutoInformer"
@@ -623,6 +638,7 @@ const printKp = (): void => {
                 <label class="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
+                    class="size-4.5 accent-brand cursor-pointer"
                     :checked="Boolean(builderState.calc.autoInformerAsr)"
                     @change="builderState.calc.autoInformerAsr = !builderState.calc.autoInformerAsr"
                   />
@@ -631,6 +647,7 @@ const printKp = (): void => {
                 <label class="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
+                    class="size-4.5 accent-brand cursor-pointer"
                     :checked="Boolean(builderState.calc.autoInformerTransfer)"
                     @change="builderState.calc.autoInformerTransfer = !builderState.calc.autoInformerTransfer"
                   />
@@ -639,6 +656,7 @@ const printKp = (): void => {
                 <label class="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
+                    class="size-4.5 accent-brand cursor-pointer"
                     :checked="Boolean(builderState.calc.autoInformerRecording)"
                     @change="builderState.calc.autoInformerRecording = !builderState.calc.autoInformerRecording"
                   />
@@ -653,6 +671,7 @@ const printKp = (): void => {
               <h2>7. Конструктор роботов</h2>
               <input
                 type="checkbox"
+                class="size-4.5 accent-brand cursor-pointer"
                 aria-label="Показать конструктор роботов"
                 :checked="Boolean(builderState.calc.showTemplateRobots)"
                 @change="builderState.calc.showTemplateRobots = !builderState.calc.showTemplateRobots"
@@ -661,7 +680,12 @@ const printKp = (): void => {
             <div v-if="builderState.calc.showTemplateRobots" class="mt-4 space-y-3">
               <div class="flex flex-wrap gap-x-6 gap-y-2">
                 <label v-for="(label, id) in TEMPLATE_ROBOT_LABELS" :key="id" class="flex items-center gap-2 text-sm">
-                  <input type="checkbox" :checked="robotSelected(String(id))" @change="toggleRobot(String(id))" />
+                  <input
+                    type="checkbox"
+                    class="size-4.5 accent-brand cursor-pointer"
+                    :checked="robotSelected(String(id))"
+                    @change="toggleRobot(String(id))"
+                  />
                   {{ label }}
                 </label>
               </div>
@@ -696,7 +720,8 @@ const printKp = (): void => {
                 :key="product.id"
                 class="rounded-2xl bg-base-200/60 p-4"
               >
-                <p class="text-sm font-semibold text-ink">{{ product.id }}</p>
+                <p class="text-sm font-semibold text-ink">{{ product.name }}</p>
+                <p v-if="product.description" class="mt-1 text-xs text-ink-mute">{{ product.description }}</p>
                 <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
                   <label
                     v-for="option in product.pricingOptions ?? []"
@@ -705,11 +730,13 @@ const printKp = (): void => {
                   >
                     <input
                       type="radio"
+                      class="size-4.5 accent-brand cursor-pointer"
                       :name="'discovery-' + product.id"
                       :checked="discoveryOption(String(product.id)) === String(option.id)"
                       @change="setDiscoveryOption(String(product.id), String(option.id))"
                     />
-                    {{ option.id }}
+                    <span>{{ option.name }}</span>
+                    <span class="tabular-nums text-ink-mute">{{ formatMoney(option.price) }}</span>
                   </label>
                 </div>
               </div>
@@ -725,10 +752,11 @@ const printKp = (): void => {
               <label v-for="bonus in bonuses" :key="bonus.id" class="flex items-center gap-3 text-sm">
                 <input
                   type="checkbox"
+                  class="size-4.5 accent-brand cursor-pointer"
                   :checked="builderState.meta.bonuses.includes(bonus.id)"
                   @change="toggleBonus(bonus.id)"
                 />
-                <i class="fa-solid text-brand-text" :class="bonusGlyph(bonus.icon)" aria-hidden="true"></i>
+                <i class="fa-solid text-brand" :class="bonusGlyph(bonus.icon)" aria-hidden="true"></i>
                 {{ bonus.title }}
               </label>
               <p v-if="bonuses.length === 0" class="text-sm text-ink/75">Для направления бонусов нет</p>
@@ -759,12 +787,15 @@ const printKp = (): void => {
           </section>
         </div>
       </div>
-      <!-- Подвал сайдбара, как в исходном концепте: главная кнопка экспорта и вход в админку -->
-      <div class="border-t border-base-300 px-5 py-4">
-        <KpButton class="w-full" @click="printKp">
+      <!-- Подвал сайдбара, как в исходном концепте: главная команда записи и экспорт, вход в админку -->
+      <div class="border-t border-base-300 space-y-2 px-5 py-4">
+        <KpButton class="w-full" :disabled="busy || !catalog" @click="save(false)">
+          <i class="fa-solid fa-floppy-disk mr-2" aria-hidden="true"></i>Записать КП
+        </KpButton>
+        <KpButton class="w-full" variant="secondary" @click="printKp">
           <i class="fa-solid fa-file-pdf mr-2" aria-hidden="true"></i>Скачать PDF
         </KpButton>
-        <a href="/admin-vue/dashboard" class="link link-primary mt-3 block text-center text-sm">В админку</a>
+        <a href="/admin-vue/dashboard" class="link link-neutral block text-center text-sm">В админку</a>
       </div>
     </aside>
 
@@ -823,7 +854,7 @@ const printKp = (): void => {
                   <p class="mt-1 text-xs text-ink/75">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
                   <p class="mt-3 border-t border-base-300 pt-2 text-xs text-ink/75">Итого к оплате:</p>
                   <p class="text-base font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
-                  <span v-if="card.saving > 0" class="kp-chip mt-2 bg-success/10 text-success">
+                  <span v-if="card.saving > 0" class="kp-chip mt-2 bg-brand-50 text-ink">
                     Выгода {{ formatMoney(card.saving) }}
                   </span>
                   <span v-else class="kp-chip mt-2 bg-base-200 text-ink/75">Базовая цена</span>
@@ -839,7 +870,7 @@ const printKp = (): void => {
             </div>
             <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
               <li v-for="feature in selectedFeatures" :key="feature.id" class="flex justify-between gap-4">
-                <span class="text-ink/75">{{ feature.id }}</span>
+                <span class="text-ink/75">{{ feature.name }}</span>
                 <span class="tabular-nums text-ink/75">×{{ formatNumber(feature.quantity) }}</span>
               </li>
             </ul>
@@ -857,7 +888,7 @@ const printKp = (): void => {
             </p>
           </div>
           <div v-if="selectedOffer" class="rounded-2xl bg-brand-soft p-4">
-            <h2 class="text-sm font-bold text-brand-dark">{{ selectedOffer.title }}</h2>
+            <h2 class="text-sm font-bold text-ink">{{ selectedOffer.title }}</h2>
             <p v-if="selectedOffer.description" class="mt-1 text-sm text-ink/75">{{ selectedOffer.description }}</p>
             <ul v-if="selectedOffer.bonuses.length" class="mt-2 space-y-1 text-sm">
               <li v-for="(item, index) in selectedOffer.bonuses" :key="index">• {{ item.title }}</li>
@@ -891,7 +922,7 @@ const printKp = (): void => {
               </div>
               <div class="flex justify-between gap-4 border-t border-base-300 pt-2 text-base font-bold">
                 <dt>Итого за {{ periodLabel }}</dt>
-                <dd class="tabular-nums text-brand-text">{{ formatMoney(totals.total) }}</dd>
+                <dd class="tabular-nums text-ink">{{ formatMoney(totals.total) }}</dd>
               </div>
               <div class="flex justify-between gap-4 text-xs text-ink/75">
                 <dt>В месяц</dt>
@@ -899,23 +930,24 @@ const printKp = (): void => {
               </div>
             </dl>
           </div>
-          <p v-if="mismatch" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink">
+          <p
+            v-if="mismatch"
+            role="alert"
+            class="print-hide rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
+          >
             <i class="fa-solid fa-triangle-exclamation mr-1 text-error" aria-hidden="true"></i>{{ mismatch }}
           </p>
-          <p v-if="saveError" role="alert" class="text-sm text-error">{{ saveError }}</p>
+          <p v-if="saveError" role="alert" class="print-hide text-sm text-error">{{ saveError }}</p>
           <div
             v-if="conflict"
             role="alert"
-            class="space-y-2 rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
+            class="print-hide space-y-2 rounded-2xl border border-error/40 bg-error/10 p-3 text-xs text-ink"
           >
             <p>{{ conflict }}</p>
             <KpButton v-if="session.user?.role === 'superadmin'" variant="danger" size="small" @click="save(true)">
               <i class="fa-solid fa-gavel mr-2" aria-hidden="true"></i>Выставить вопреки
             </KpButton>
           </div>
-          <KpButton class="print-hide w-full" :disabled="busy || !catalog" @click="save(false)">
-            <i class="fa-solid fa-floppy-disk mr-2" aria-hidden="true"></i>Записать КП
-          </KpButton>
         </div>
       </div>
     </main>
@@ -940,7 +972,7 @@ const printKp = (): void => {
                 :href="card.row.dealUrl"
                 target="_blank"
                 rel="noreferrer"
-                class="link link-primary"
+                class="link link-neutral"
                 >открыть</a
               ><span v-else>—</span>
             </dd>

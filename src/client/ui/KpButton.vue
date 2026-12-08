@@ -2,8 +2,11 @@
 /**
  * Кнопка бренда: одна точка правды для классов daisyUI.
  * primary — залитая brand-команда (главное действие), secondary — контурная чернильная
- * (нейтральные действия), danger — красный ghost (деструктив): primary и danger не сливаются.
- * размеры btn-sm для плотных таблиц. rounded-full приходит из темы daisyUI (--radius-field).
+ * (нейтральные действия), danger — красный контур (деструктив): primary и danger не сливаются.
+ * Цвет контурных задаётся переменной daisyUI --btn-color через arbitrary-свойство Tailwind —
+ * это производная фреймворка, а не рукописное правило поверх него.
+ * Отключённое состояние рисует сам daisyUI (.btn:disabled — серая подложка без обводки).
+ * Размеры btn-sm/md из daisyUI; rounded-full приходит из темы (--radius-field).
  */
 const props = withDefaults(
   defineProps<{
@@ -17,10 +20,11 @@ const props = withDefaults(
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 
+const INK_OUTLINE = "btn-outline [--btn-color:var(--color-ink)]";
 const variantClass = (): string => {
-  if (props.variant === "primary") return "btn-primary";
-  if (props.variant === "danger") return "btn-danger-ghost";
-  return "btn-outline";
+  if (props.variant === "danger") return `btn-outline [--btn-color:var(--color-error)]`;
+  if (props.variant === "secondary") return INK_OUTLINE;
+  return "btn-primary";
 };
 </script>
 

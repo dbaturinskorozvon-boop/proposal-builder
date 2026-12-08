@@ -26,7 +26,7 @@ const SECTION_ICONS: Record<string, string> = {
 </script>
 
 <template>
-  <aside class="flex w-64 shrink-0 flex-col bg-ink-deep py-6 text-base-100">
+  <aside class="flex w-64 shrink-0 flex-col bg-ink py-6 text-base-100">
     <a href="/admin-vue/" class="px-6">
       <img :src="logoWhite" alt="Скорозвон" width="164" height="54" class="h-auto w-40" />
     </a>

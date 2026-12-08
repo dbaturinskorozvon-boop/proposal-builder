@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 /**
  * Поле даты бренда вместо нативного input[type=date]: нативный календарь WebKit/Chromium
@@ -32,7 +32,40 @@ const shown = computed(() => {
 });
 
 const root = ref<HTMLElement | null>(null);
+const anchor = ref<HTMLElement | null>(null);
+/**
+ * Позиция поповера — fixed от rect якоря: внутри скроллящегося сайдбара конструктора
+ * absolute-панель резалась краями контейнера. Пересчитываем при скролле/ресайзе,
+ * у нижнего края экрана переворачиваем вверх, у правого — сдвигаем влево.
+ */
+const POP_W = 288;
+const POP_H = 352;
+const popStyle = ref<Record<string, string>>({});
+const place = (): void => {
+  const el = anchor.value;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  let top = rect.bottom + 8;
+  let left = rect.left;
+  if (top + POP_H > window.innerHeight - 8) top = Math.max(8, rect.top - POP_H - 8);
+  if (left + POP_W > window.innerWidth - 8) left = window.innerWidth - POP_W - 8;
+  if (left < 8) left = 8;
+  popStyle.value = { top: `${top}px`, left: `${left}px`, width: `${POP_W}px` };
+};
 const openState = ref(false);
+const onViewport = (): void => {
+  if (openState.value) place();
+};
+watch(openState, (next) => {
+  if (next) {
+    void nextTick(place);
+    window.addEventListener("scroll", onViewport, true);
+    window.addEventListener("resize", onViewport);
+  } else {
+    window.removeEventListener("scroll", onViewport, true);
+    window.removeEventListener("resize", onViewport);
+  }
+});
 const today = new Date();
 /** открытая страница календаря: месяц, на который указывает значение, иначе — сегодня */
 const view = ref({ year: today.getFullYear(), month: today.getMonth() });
@@ -113,11 +146,11 @@ onBeforeUnmount(() => {
 <template>
   <label ref="root" class="relative block">
     <span v-if="props.label" class="mb-1 block text-sm text-ink/75">{{ props.label }}</span>
-    <span class="relative block cursor-pointer" @click="open = true">
+    <span ref="anchor" class="relative block cursor-pointer" @click="open = true">
       <input
         readonly
         :value="shown || props.placeholder"
-        :class="['input h-10 w-full', shown ? 'text-ink' : 'text-ink/40']"
+        :class="['input h-10 w-full', shown ? 'text-ink' : 'text-ink-mute']"
         :aria-label="props.label || 'Дата'"
         tabindex="0"
       />
@@ -128,7 +161,8 @@ onBeforeUnmount(() => {
     </span>
     <div
       v-if="open"
-      class="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-base-300 bg-base-100 p-3 shadow-xl"
+      class="z-50 rounded-2xl border border-base-300 bg-base-100 p-3 shadow-xl"
+      :style="popStyle"
       role="dialog"
       :aria-label="`Календарь, ${title}`"
     >
@@ -141,7 +175,7 @@ onBeforeUnmount(() => {
           <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
         </button>
       </div>
-      <div class="mt-2 grid grid-cols-7 gap-1 text-center text-xs text-ink/60">
+      <div class="mt-2 grid grid-cols-7 gap-1 text-center text-xs text-ink-mute">
         <span v-for="wd in WEEKDAYS" :key="wd">{{ wd }}</span>
       </div>
       <div class="mt-1 grid grid-cols-7 gap-1">

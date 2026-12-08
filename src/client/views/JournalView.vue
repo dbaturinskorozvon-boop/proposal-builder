@@ -72,20 +72,29 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
       class="flex flex-wrap items-end gap-3 rounded-2xl border border-base-300 bg-base-100 p-4"
       @submit.prevent="reload"
     >
-      <label class="flex flex-col gap-1 text-sm">
+      <label class="flex w-44 flex-col gap-1 text-sm">
         Действие
-        <select v-model="filters.action" class="select select-bordered h-10 rounded-full">
+        <select v-model="filters.action" class="select select-bordered h-10 w-full">
           <option v-for="option in actionOptions" :key="option.value" :value="option.value">
             {{ option.label }}
           </option>
         </select>
       </label>
-      <label class="flex flex-col gap-1 text-sm">
+      <label class="flex w-44 flex-col gap-1 text-sm">
         Автор
-        <input v-model="filters.actor" type="text" placeholder="почта" class="input input-bordered h-10 rounded-full" />
+        <input
+          v-model="filters.actor"
+          type="text"
+          placeholder="почта"
+          class="input input-bordered h-10 w-full"
+        />
       </label>
-      <KpDateField v-model="filters.from" label="С даты" />
-      <KpDateField v-model="filters.to" label="По дату" />
+      <div class="w-44">
+        <KpDateField v-model="filters.from" label="С даты" />
+      </div>
+      <div class="w-44">
+        <KpDateField v-model="filters.to" label="По дату" />
+      </div>
       <KpButton type="submit" :disabled="loading">Применить</KpButton>
     </form>
 
@@ -93,7 +102,7 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
       {{ error }}
     </p>
 
-    <KpTable>
+    <KpTable :loading="loading">
       <thead>
         <tr>
           <th>Дата</th>
@@ -116,7 +125,7 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
                 <button
                   v-if="row.payload.length > 160"
                   type="button"
-                  class="ml-2 link link-primary text-xs"
+                  class="ml-2 link link-neutral text-xs"
                   @click="toggle(row.id)"
                 >
                   развернуть

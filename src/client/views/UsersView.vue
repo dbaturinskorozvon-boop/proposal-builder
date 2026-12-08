@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from "vue";
 import { createUser, listUsers, resetPassword, unlockUser, updateUser, type UserRole } from "../api/services/users";
 import type { SessionUserJson } from "@shared/contracts/session.shape";
 import { roles } from "@shared/contracts/users.shape";
-import { KpBadge, KpButton, KpModal, KpTable, confirmDialog, notify } from "../ui";
+import { KpBadge, KpButton, KpIconButton, KpModal, KpTable, confirmDialog, notify } from "../ui";
 import { formatDateTime } from "../format";
 
 /**
@@ -167,7 +167,7 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
       >
     </div>
 
-    <KpTable>
+    <KpTable :loading="loading">
       <thead>
         <tr>
           <th>Почта</th>
@@ -193,18 +193,21 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
             <p v-if="row.lastLoginAt" class="mt-1 text-xs text-ink/75">вход {{ formatDateTime(row.lastLoginAt) }}</p>
           </td>
           <td class="whitespace-nowrap">
-            <KpButton variant="secondary" size="small" @click="openEdit(row)"
-              ><i class="fa-solid fa-pen mr-2" aria-hidden="true"></i>Правка</KpButton
-            >
-            <KpButton variant="secondary" size="small" class="ml-2" @click="requestReset(row)"
-              ><i class="fa-solid fa-key mr-2" aria-hidden="true"></i>Пароль</KpButton
-            >
-            <KpButton v-if="row.lockedUntil" variant="secondary" size="small" class="ml-2" @click="requestUnlock(row)">
-              <i class="fa-solid fa-lock-open mr-2" aria-hidden="true"></i>Разблокировать
-            </KpButton>
-            <KpButton variant="secondary" size="small" class="ml-2" @click="toggleActive(row)">
-              <i class="fa-solid fa-power-off mr-2" aria-hidden="true"></i>{{ row.isActive ? "Выключить" : "Включить" }}
-            </KpButton>
+            <span class="inline-flex items-center gap-2">
+              <KpIconButton label="Правка" icon="fa-pen" @click="openEdit(row)" />
+              <KpIconButton label="Сбросить пароль" icon="fa-key" @click="requestReset(row)" />
+              <KpIconButton
+                v-if="row.lockedUntil"
+                label="Разблокировать"
+                icon="fa-lock-open"
+                @click="requestUnlock(row)"
+              />
+              <KpIconButton
+                :label="row.isActive ? 'Выключить' : 'Включить'"
+                icon="fa-power-off"
+                @click="toggleActive(row)"
+              />
+            </span>
           </td>
         </tr>
       </tbody>
@@ -235,7 +238,7 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Отделы</legend>
           <label v-for="(name, key) in departmentNames" :key="key" class="flex items-center gap-2 text-sm">
-            <input type="checkbox" :checked="editor.departments.includes(key)" @change="toggleDepartment(key)" />
+            <input type="checkbox" class="size-4.5 accent-brand cursor-pointer" :checked="editor.departments.includes(key)" @change="toggleDepartment(key)" />
             {{ name }}
           </label>
         </fieldset>

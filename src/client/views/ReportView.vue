@@ -70,6 +70,10 @@ const statusTone = (status: string): "success" | "warning" | "neutral" => {
   return "neutral";
 };
 
+/** системные значения статуса живёт в БД; человек читает только подписи на русском */
+const STATUS_LABELS: Record<string, string> = { issued: "Выдано", draft: "Черновик" };
+const statusLabel = (status: string): string => STATUS_LABELS[status] ?? status;
+
 const csvHref = computed(() => exportCsvHref(filters));
 </script>
 
@@ -79,24 +83,30 @@ const csvHref = computed(() => exportCsvHref(filters));
       class="flex flex-wrap items-end gap-3 rounded-2xl border border-base-300 bg-base-100 p-4"
       @submit.prevent="reload"
     >
-      <KpDateField v-model="filters.from" label="С даты" />
-      <KpDateField v-model="filters.to" label="По дату" />
-      <label class="flex flex-col gap-1 text-sm">
+      <div class="w-44">
+        <KpDateField v-model="filters.from" label="С даты" />
+      </div>
+      <div class="w-44">
+        <KpDateField v-model="filters.to" label="По дату" />
+      </div>
+      <label class="flex w-44 flex-col gap-1 text-sm">
         Менеджер
-        <select v-model="filters.manager" class="select select-bordered h-10 rounded-full">
+        <select v-model="filters.manager" class="select select-bordered h-10 w-full">
           <option value="">Все</option>
           <option v-for="row in managers" :key="row.id" :value="row.name">{{ row.name }}</option>
         </select>
       </label>
       <KpButton type="submit" :disabled="loading">Применить</KpButton>
-      <a :href="csvHref" class="btn btn-ghost h-10 rounded-full text-sm">Скачать CSV</a>
+      <a :href="csvHref" class="btn btn-outline [--btn-color:var(--color-ink)] text-sm"
+        ><i class="fa-solid fa-file-arrow-down mr-2" aria-hidden="true"></i>Скачать CSV</a
+      >
     </form>
 
     <p v-if="error" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-4 text-sm text-error">
       {{ error }}
     </p>
 
-    <KpTable>
+    <KpTable :loading="loading">
       <thead>
         <tr>
           <th>Дата</th>
@@ -118,7 +128,7 @@ const csvHref = computed(() => exportCsvHref(filters));
           <td v-if="filters.manager === ''">{{ row.company ?? "—" }}</td>
           <td>{{ directionName(row.departmentKey) }}</td>
           <td>
-            <KpBadge :text="row.status" :tone="statusTone(row.status)" />
+            <KpBadge :text="statusLabel(row.status)" :tone="statusTone(row.status)" />
             <span
               v-if="row.totalsMismatch"
               class="ml-2 inline-flex items-center gap-1 text-error"
@@ -132,7 +142,7 @@ const csvHref = computed(() => exportCsvHref(filters));
           <td class="num">{{ formatMoney(row.extrasTotal) }}</td>
           <td class="num">{{ formatMoney(row.total) }}</td>
           <td>
-            <a v-if="row.dealUrl" :href="row.dealUrl" target="_blank" rel="noreferrer" class="link link-primary">
+            <a v-if="row.dealUrl" :href="row.dealUrl" target="_blank" rel="noreferrer" class="link link-neutral">
               сделка
             </a>
             <span v-else>—</span>

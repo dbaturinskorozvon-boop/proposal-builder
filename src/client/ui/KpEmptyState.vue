@@ -13,7 +13,7 @@ const props = defineProps<{ title: string; text: string; linkHref?: string; link
     <a
       v-if="props.linkHref && props.linkLabel"
       :href="props.linkHref"
-      class="mt-4 inline-block text-sm font-medium text-brand hover:text-brand-dark"
+      class="link link-neutral mt-4 inline-block text-sm font-medium"
     >
       {{ props.linkLabel }}
     </a>
