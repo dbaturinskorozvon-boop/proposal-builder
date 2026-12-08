@@ -6,7 +6,7 @@
 #   ./checks.sh              оба набора
 #   ./checks.sh acceptance   только API
 #   ./checks.sh pages        только разделы админки и раздача файлов
-#   ./checks.sh markup       только разметка и скрипт (без сервера)
+#   ./checks.sh web          только фронт-гейты: типы, юнит-спек-и, сборка Vue
 #   ./checks.sh layout       только вид админки в Chromium (нужен контейнер browser-playwright)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -20,9 +20,11 @@ run_acceptance() {
     ./acceptance.sh
 }
 
-run_markup() {
-    echo "== Разметка: id из скрипта есть на странице =="
-    node markup_check.mjs
+run_web() {
+    echo "== Web: типы Vue, юнит-спек-и, сборка бандла =="
+    npm run typecheck:web >/dev/null 2>&1 || failed=1
+    npm run test:unit >/dev/null 2>&1 || failed=1
+    npm run build:web >/dev/null 2>&1 || failed=1
 }
 
 run_pages() {
@@ -60,18 +62,18 @@ case "$which" in
     structure) node structure_check.mjs || failed=1 ;;
     acceptance) run_acceptance || failed=1 ;;
     pages)      run_pages || failed=1 ;;
+    web)        run_web || failed=1 ;;
     layout)     run_layout || failed=1 ;;
-    markup)     run_markup || failed=1 ;;
     amocrm)     run_amocrm || failed=1 ;;
     shape)      run_shape || failed=1 ;;
     robust)     run_robust || failed=1 ;;
     jest)       run_jest || failed=1 ;;
-    all)        node structure_check.mjs || failed=1; run_markup || failed=1; run_acceptance || failed=1; run_amocrm || failed=1; run_shape || failed=1
+    all)        node structure_check.mjs || failed=1; run_web || failed=1; run_acceptance || failed=1; run_amocrm || failed=1; run_shape || failed=1
               run_jest || failed=1
               run_robust || failed=1; run_pages || failed=1
               # выход 3 — браузера нет: это не отказ, а отсутствие проверки
               run_layout || [ $? -eq 3 ] || failed=1 ;;
-    *) echo "не понимаю: $which (markup | acceptance | amocrm | shape | robust | pages | layout | jest | all)"; exit 2 ;;
+    *) echo "не понимаю: $which (acceptance | amocrm | shape | robust | pages | web | layout | jest | all)"; exit 2 ;;
 esac
 
 if [ "$failed" -eq 0 ]; then echo; echo "все проверки пройдены"; else

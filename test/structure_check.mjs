@@ -4,9 +4,8 @@
 //
 //   node test/structure_check.mjs        (из корня проекта или из test/)
 //
-// Фронтенд (public/*.js) в списке долгов: 4353 строки в app.js — это известное нарушение,
-// расшивать отдельными шагами. Проверка следит, чтобы он не росло и чтобы не плодились новые
-// «общие» папки и вторые копии функций.
+// Legacy (hbs-шаблоны и vanilla-скрипты public/) удалён на этапе 6: проверка следит,
+// чтобы он не вернулся и чтобы не плодились новые «общие» папки и вторые копии функций.
 
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
@@ -17,7 +16,16 @@ const MAX_FILE_LINES = 600;
 
 // известный долг, перечисленный в AGENTS.md:новый долг не допускается, старое ждёт своего шага
 const KNOWN_TOO_LONG = [];
-const KNOWN_VAGUE_NAMES = ["src/common/access.ts", "src/common/all-exceptions.filter.ts", "src/common/env-file.ts", "src/common/format.ts", "src/common/load-env.ts", "src/common/password.ts", "src/common/serialize.ts", "src/common/utils.ts"];
+const KNOWN_VAGUE_NAMES = [
+  "src/common/access.ts",
+  "src/common/all-exceptions.filter.ts",
+  "src/common/env-file.ts",
+  "src/common/format.ts",
+  "src/common/load-env.ts",
+  "src/common/password.ts",
+  "src/common/serialize.ts",
+  "src/common/utils.ts",
+];
 
 let passed = 0;
 let failed = 0;
@@ -55,13 +63,18 @@ const vague = files
   .map(rel)
   .flatMap((file) => {
     const parts = file.split("/");
-    return parts.filter((part) => /^(utils|misc|helpers|stuff|common)\.(ts|js)$/.test(part) || part === "misc" || part === "helpers")
+    return parts
+      .filter(
+        (part) => /^(utils|misc|helpers|stuff|common)\.(ts|js)$/.test(part) || part === "misc" || part === "helpers",
+      )
       .map(() => file);
   })
   .concat(
     files
       .map(rel)
-      .filter((file) => /(^|\/)(utils|misc|helpers|stuff)\/|(^|\/)common\/[^/]+$/.test(file) && file.startsWith("src/")),
+      .filter(
+        (file) => /(^|\/)(utils|misc|helpers|stuff)\/|(^|\/)common\/[^/]+$/.test(file) && file.startsWith("src/"),
+      ),
   )
   .filter((file, index, all) => all.indexOf(file) === index)
   .filter((file) => !KNOWN_VAGUE_NAMES.includes(file));
@@ -107,29 +120,33 @@ if (existsSync(agentsPath)) {
   const folders = readdirSync(join(ROOT, "src"))
     .filter((entry) => statSync(join(ROOT, "src", entry)).isDirectory())
     .map((entry) => `src/${entry}/`);
-  const extras = ["views/", "public/", "test/", "docs/"];
+  const extras = ["public/", "test/", "docs/"];
   const missing = [...folders, ...extras].filter((folder) => !agents.includes(`\`${folder}\``));
   if (missing.length === 0) ok(`AGENTS.md называет все папки (${folders.length + extras.length})`);
   else fail(`AGENTS.md молчит про: ${missing.join(", ")} — карту надо дополнить`);
 } else fail("AGENTS.md отсутствует");
 
-// 6. Долг фронта обозначен и не растёт: публичные скрипты помечены в AGENTS.md.
-const front = ["public/app.js", "public/admin.js", "public/index.html"].map((file) => ({
-  file,
-  lines: linesOf(join(ROOT, file)),
-}));
-const biggest = front.reduce((a, b) => (b.lines > a.lines ? b : a));
-if (agentsHasFrontDebt()) ok(`фронт помечен как долг (самый большой ${biggest.file}: ${biggest.lines} строк)`);
-else fail("AGENTS.md: раздел «Что нарушено сейчас» должен называть большие файлы фронта");
-function agentsHasFrontDebt() {
-  if (!existsSync(agentsPath)) return false;
-  const agents = readFileSync(agentsPath, "utf8");
-  return front.every(({ file }) => agents.includes(file));
-}
-
-if (Number(process.env.STRICT_FRONT || 0) === 1) {
-  const grew = front.filter(({ file, lines }) => lines > Number(process.env[`MAX_${file.replace(/[^a-z]/gi, "_")}` ] || 0));
-  if (grew.length) for (const { file, lines } of grew) fail(`${file}: ${lines} строк`);
-}
+// 6. Legacy не вернулся, Vue-источники на месте: разметку рисует public/vue.
+const legacy = [
+  "views",
+  "src/views",
+  "public/app.js",
+  "public/admin.js",
+  "public/admin.css",
+  "public/index.html",
+  "public/styles.css",
+];
+const left = legacy.filter((path) => existsSync(join(ROOT, path)));
+if (left.length === 0) ok("legacy hbs/vanilla не вернулся в репозиторий");
+else for (const path of left) fail(`${path}: legacy не должен существовать`);
+const vueSources = [
+  "src/client/main.ts",
+  "src/client/builder/BuilderView.vue",
+  "src/client/views/LayoutView.vue",
+  "vite.config.mts",
+];
+const absent = vueSources.filter((path) => !existsSync(join(ROOT, path)));
+if (absent.length === 0) ok(`Vue-источники на месте (${vueSources.length} файлов)`);
+else for (const path of absent) fail(`${path}: нет Vue-источника`);
 console.log(`\nпройдено: ${passed}, провалено: ${failed}`);
 process.exit(failed ? 1 : 0);

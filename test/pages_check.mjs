@@ -54,29 +54,31 @@ function initialPassword(email) {
 }
 
 console.log("--- адреса без входа ---");
-let page = await call("GET", "/admin");
+// Сервер больше не рисует hbs-страницы: старые адреса — редиректы в Vue-оболочку, а вход и
+// принудительную смену пароля показывает само приложение (гарды роутера). API для анонима
+// закрыт отдельной проверкой ниже — оболочка без сессии данных не отдаёт.
+let page = await call("GET", "/admin", undefined, { redirect: "manual" });
 check(
-  "человека без входа пускает только на экран входа",
-  page.body.includes("loginScreen") && !page.body.includes('id="adminLayout"'),
+  "анонимный /admin ведёт в Vue-оболочку",
+  page.status === 302 && (page.location ?? "").includes("/admin-vue/"),
+  `${page.status} ${page.location}`,
 );
-page = await call("GET", "/admin/managers");
-check(
-  "чужому разделу — тот же экран входа",
-  page.body.includes("loginScreen") && !page.body.includes('id="adminLayout"'),
-);
+page = await call("GET", "/admin/managers", undefined, { redirect: "manual" });
+check("анонимный раздел тоже за Vue-оболочкой", page.status === 302, String(page.status));
 check("несуществующий раздел — 404", (await call("GET", "/admin/kompas")).status === 404);
+page = await call("GET", "/admin-vue/dashboard");
+check("Vue-оболочка отвечает анониму", page.status === 200 && page.body.includes('id="app"'), String(page.status));
+check("API без входа закрыт", (await call("GET", "/api/me")).status === 401);
 
 // конструктор тоже за входом: без сессии реестр не знает, кто выставил КП
-page = await call("GET", "/");
-check("конструктор без входа — экран входа", page.body.includes("loginForm") && !page.body.includes("downloadPdf"));
-check("сказано, зачем нужен вход", page.body.includes("Конструктор работает после входа"));
-page = await call("GET", "/index.html");
+page = await call("GET", "/", undefined, { redirect: "manual" });
 check(
-  "старый адрес конструктора тоже за входом",
-  page.body.includes("loginForm") && !page.body.includes("downloadPdf"),
+  "конструктор без входа ведёт в Vue",
+  page.status === 302 && (page.location ?? "").includes("/admin-vue/builder"),
+  `${page.status} ${page.location}`,
 );
-check("старый адрес редиректит", (await call("GET", "/admin.html")).status === 200); // fetch сам проходит 301
-// конструктор вошедшему отдаётся по главному адресу — проверкой ниже, уже с сессией
+check("старый index.html конструктора удалён", (await call("GET", "/index.html")).status === 404);
+check("старый адрес редиректит", (await call("GET", "/admin.html", undefined, { redirect: "manual" })).status === 301);
 check("справочник доступен конструктору", (await call("GET", "/data.json")).status === 200);
 // «/api/../data.json» любой адрес — и обычный, и закодированный — сводится к нормальному пути,
 // поэтому выйти «наверх» через адрес невозможно в принципе; проверяем то, что действительно
@@ -100,28 +102,21 @@ console.log("--- суперадмин: каждый раздел по своем
 const initial = initialPassword("admin@skorozvon.ru");
 check("вход", (await login("admin@skorozvon.ru", initial)) === 200);
 
-// выданный пароль ещё не заменён своим: сервер не отдаёт разделы, он отдаёт страницу смены
-page = await call("GET", "/admin/managers");
-check(
-  "выданный пароль: вместо раздела — страница смены",
-  page.body.includes("changePasswordForm") && !page.body.includes('id="adminLayout"'),
-);
-check(
-  "выданный пароль: на любом адресе та же страница",
-  (await call("GET", "/admin")).body.includes("changePasswordForm"),
-);
+// выданный пароль ещё не заменён своим: API отвечает 423, страницы сервер не отдаёт —
+// вход в админку делает Vue-гард на /admin-vue/password
+page = await call("GET", "/admin/managers", undefined, { redirect: "manual" });
+check("выданный пароль: раздел за редиректом в Vue", page.status === 302, String(page.status));
+check("выданный пароль: API держит под 423", (await call("GET", "/api/users")).status === 423);
 
 await call("POST", "/api/password", { current: initial, next: "Super-Test-2026" });
+check("смена пароля закрывает сессию", (await call("GET", "/api/me")).status === 401);
 jar.clear();
-page = await call("GET", "/admin?changed=1&email=admin@skorozvon.ru");
-check(
-  "смена закрыла вход и вернула на вход с подсказкой",
-  page.body.includes("Пароль изменён") && page.body.includes('value="admin@skorozvon.ru"'),
-);
 check("вход после смены пароля", (await login("admin@skorozvon.ru", "Super-Test-2026")) === 200);
+page = await call("GET", "/", undefined, { redirect: "manual" });
 check(
-  "вошедшему конструктор живёт на главном адресе",
-  (await call("GET", "/")).body.includes("app.js") && (await call("GET", "/index.html")).body.includes("app.js"),
+  "вошедшему конструктор живёт за Vue-адресом",
+  page.status === 302 && (page.location ?? "").includes("/admin-vue/builder"),
+  `${page.status} ${page.location}`,
 );
 
 const expect = {
