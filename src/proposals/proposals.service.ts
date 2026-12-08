@@ -3,6 +3,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { randomUUID } from "crypto";
 import { Repository } from "typeorm";
 import { Proposal } from "../entities/proposal.entity";
+import { ProposalItem } from "../entities/proposal-item.entity";
 import { User } from "../entities/user.entity";
 import { SessionUser } from "../common/access";
 import { toProposalJson } from "../common/serialize";
@@ -37,6 +38,7 @@ const authorOf = (row: Proposal): string =>
 export class ProposalsService {
   constructor(
     @InjectRepository(Proposal) private readonly proposals: Repository<Proposal>,
+    @InjectRepository(ProposalItem) private readonly items: Repository<ProposalItem>,
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly audit: AuditService,
     private readonly catalog: CatalogService,
@@ -154,6 +156,23 @@ export class ProposalsService {
       }
       row.isLatest = 1;
       await manager.getRepository(Proposal).insert(row);
+      // состав — отдельными строками: пересчёт по прайсу, рейтинг позиций и повторное открытие
+      // формы работают по индексам, а не разбором JSON (ТЗ 3.4)
+      if (items) {
+        await manager.getRepository(ProposalItem).insert(
+          items.map((item) => ({
+            proposalId: row.id,
+            ref: item.ref,
+            name: item.name,
+            category: item.category,
+            monthly: item.monthly,
+            oneTime: item.oneTime,
+            qty: item.qty,
+            periodMonths: item.periodMonths,
+            createdAt: row.createdAt,
+          })),
+        );
+      }
     });
 
     await this.audit.write(

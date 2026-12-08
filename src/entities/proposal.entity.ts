@@ -6,6 +6,8 @@ import { BeforeInsert, Column, Entity, Index, PrimaryColumn } from "typeorm";
 @Index(["managerId"])
 @Index(["isLatest"])
 @Index(["dealKey"])
+@Index(["dealId"])
+@Index(["departmentKey"])
 @Index(["companyNorm"])
 export class Proposal {
   /** id присылает конструктор; если его нет — заводим свой */
@@ -94,6 +96,14 @@ export class Proposal {
   /** sha справочника data.json, по которому считали */
   @Column({ name: "price_version", type: "text", nullable: true })
   priceVersion: string | null;
+
+  /**
+   * Что прислал конструктор (продукт/допы/итог/скидка) — JSON для сверки с серверным пересчётом
+   * (ТЗ 3.4): суммы в строке выше серверные, а здесь лежит версия клиента, чтобы расхождение
+   * было видно, а не потеряно. null — клиент чисел не присылал или они совпали.
+   */
+  @Column({ name: "client_totals", type: "text", nullable: true })
+  clientTotals: string | null;
 
   /** состав именами (тариф, операторы, допы) — без пересчёта цен */
   @Column({ type: "text", nullable: true })
