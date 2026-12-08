@@ -511,6 +511,61 @@ async function main(): Promise<void> {
   check("состав не выдуман", null, junkRow.composition);
   check("допы не выдуманы", null, junkRow.addonsCount);
 
+  console.log("\n--- серверный пересчёт сумм по прайсу (ТЗ 3.4) ---");
+  const priceDoc = await statusIs<any>("справочник для пересчёта", 200, "GET", "/api/doc/data.json", undefined, admin);
+  const priceCatalog = JSON.parse(Buffer.from(priceDoc.content, "base64").toString("utf8"));
+  const tariffKey = Object.keys(priceCatalog.tariffs.operatorLicense)[0];
+  const periods = Object.keys(priceCatalog.tariffs.operatorLicense[tariffKey]);
+  const periodKey = periods.includes("12") ? "12" : periods[0];
+  const licensePrice = priceCatalog.tariffs.operatorLicense[tariffKey][periodKey];
+  const months = periodKey === "daily" ? 30 : parseInt(periodKey, 10) || 1;
+  const expected = Math.round(5 * licensePrice * months * 100) / 100;
+  const recalc = await statusIs<any>(
+    "КП с расчётом записано",
+    201,
+    "POST",
+    "/api/proposals",
+    proposal({
+      id: `acc-${STAMP}-recalc`,
+      productTotal: 1,
+      extrasTotal: 2,
+      total: 3,
+      calc: { tariff: tariffKey, period: periodKey, operatorsCount: 5 },
+    }),
+    manager,
+  );
+  const recalcRow = (
+    await statusIs<any>("строка пересчитанного КП", 200, "GET", `/api/proposals?id=${recalc.id}`, undefined, admin)
+  ).rows[0];
+  check("итог серверный, а не клиентский", expected, recalcRow.total);
+  check("клиентские суммы сохранены для сверки", 3, recalcRow.clientTotals.total);
+  check("расхождение помечено", true, recalcRow.totalsMismatch);
+  const recalcOk = await statusIs<any>(
+    "КП с верными суммами записано",
+    201,
+    "POST",
+    "/api/proposals",
+    proposal({
+      id: `acc-${STAMP}-recalc-ok`,
+      productTotal: expected,
+      extrasTotal: 0,
+      total: expected,
+      calc: { tariff: tariffKey, period: periodKey, operatorsCount: 5 },
+    }),
+    manager,
+  );
+  const recalcOkRow = (
+    await statusIs<any>(
+      "строка КП со совпавшими суммами",
+      200,
+      "GET",
+      `/api/proposals?id=${recalcOk.id}`,
+      undefined,
+      admin,
+    )
+  ).rows[0];
+  check("совпадение не помечено как расхождение", false, recalcOkRow.totalsMismatch);
+
   console.log("\n--- видимость: менеджер — только свои, РОП — свой отдел (ТЗ 3.8) ---");
   const mine = (
     await statusIs<any>("менеджер читает реестр", 200, "GET", "/api/proposals?limit=2000", undefined, manager)

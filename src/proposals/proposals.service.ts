@@ -18,6 +18,7 @@ import { DEAL_LINK_ERROR, parseDealLink } from "./deal-link";
 import { AmocrmService } from "../amocrm/amocrm.service";
 import { DealSync } from "../entities/deal-sync.entity";
 import { normalizeItems } from "./items";
+import { recalcTotals, type CalcInput, type CatalogView, type RecalcTotals } from "./pricing";
 
 /** тип КП -> направление. Совпадает с DIRECTIONS в admin.js; если придёт неизвестный — пишем как есть. */
 const TYPE_TO_DEPARTMENT: Record<string, string> = {
@@ -92,6 +93,19 @@ export class ProposalsService {
           : null
         : dto.composition;
 
+    // серверный пересчёт по актуальному прайсу (ТЗ 3.4): суммы в реестре становятся серверными,
+    // клиентские числа сохраняются для сверки. Версия прайса фиксируется сервером, а не берётся из формы.
+    const catalog = await this.catalog.current();
+    let serverTotals: RecalcTotals | null = null;
+    if (dto.calc && typeof dto.calc === "object") {
+      try {
+        serverTotals = recalcTotals(JSON.parse(catalog.body) as CatalogView, dto.calc as CalcInput);
+      } catch {
+        // справочник битый: не блокируем КП, оставляем числа клиента
+        serverTotals = null;
+      }
+    }
+
     const row = new Proposal();
     row.id = textOrNull(dto.id, 80) || randomUUID();
     if (!Number.isFinite(Date.parse(createdAt))) throw new BadRequestException("Некорректная дата КП");
@@ -111,12 +125,19 @@ export class ProposalsService {
     row.dealUrl = dealUrl;
     row.dealId = dealId;
     row.dealKey = dealKeyOf({ dealId, company });
-    row.productTotal = numberOr(dto.productTotal);
-    row.extrasTotal = numberOr(dto.extrasTotal);
-    row.total = numberOr(dto.total);
+    row.productTotal = serverTotals ? serverTotals.productTotal : numberOr(dto.productTotal);
+    row.extrasTotal = serverTotals ? serverTotals.extrasTotal : numberOr(dto.extrasTotal);
+    row.total = serverTotals ? serverTotals.total : numberOr(dto.total);
+    row.clientTotals = serverTotals
+      ? JSON.stringify({
+          productTotal: numberOr(dto.productTotal),
+          extrasTotal: numberOr(dto.extrasTotal),
+          total: numberOr(dto.total),
+        })
+      : null;
     row.addonsCount = dto.addonsCount ?? (items ? items.filter((item) => item.category === "addon").length : null);
     row.discountAmount = numberOr(dto.discountAmount);
-    row.priceVersion = textOrNull(dto.priceVersion, 64) || (await this.catalog.current()).sha.slice(0, 12);
+    row.priceVersion = catalog.sha.slice(0, 12);
     row.composition = composition === null ? null : JSON.stringify(composition);
     row.itemsJson = items ? JSON.stringify(items) : null;
     row.source = textOrNull(dto.source, 40) || (user.role === "manager" ? "builder" : "admin");

@@ -29,6 +29,8 @@ export const proposalInput = shape({
   priceVersion: clip(64, ""),
   composition: jsonTree(),
   items: jsonTree(),
+  /** снимок расчёта конструктора: сервер пересчитывает итоги по актуальному прайсу (ТЗ 3.4) */
+  calc: jsonTree(),
   source: nullableText(),
 });
 

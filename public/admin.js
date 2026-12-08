@@ -1257,6 +1257,10 @@ function renderReport() {
             const names = compositionNames(p.composition);
             const shown = names.length > 3 ? names.slice(0, 3).join(", ") + " …" : names.join(", ");
             const dealTitle = p.deal && p.deal.stage ? p.deal.stage + (p.deal.price ? " — " + formatMoney(p.deal.price) : "") : "";
+            const mismatchTitle =
+                p.totalsMismatch && p.clientTotals
+                    ? `Клиентские суммы расходятся с серверным пересчётом по прайсу: клиент ${formatMoney(p.clientTotals.total)} / сервер ${formatMoney(p.total)}`
+                    : "";
             tr.innerHTML = `
                 <td>${date}</td>
                 <td>${escapeHtml(p.managerName || "Не указан")}</td>
@@ -1266,7 +1270,7 @@ function renderReport() {
                 <td class="cell-composition"${names.length ? ` title="${escapeHtml(names.join(", "))}"` : ""}>${shown ? escapeHtml(shown) : "—"}</td>
                 <td>${formatMoney(p.productTotal)}</td>
                 <td>${formatMoney(p.extrasTotal)}</td>
-                <td>${formatMoney(p.total)}</td>
+                <td${mismatchTitle ? ` title="${escapeHtml(mismatchTitle)}"` : ""}>${formatMoney(p.total)}${p.totalsMismatch ? " <span title=\"расхождение с серверным пересчётом\">⚠</span>" : ""}</td>
                 <td>${p.dealUrl ? `<a href="${escapeHtml(p.dealUrl)}" target="_blank" rel="noopener"${dealTitle ? ` title="${escapeHtml(dealTitle)}"` : ""}>сделка</a>` : "—"}</td>
             `;
             proposalsTbody.appendChild(tr);

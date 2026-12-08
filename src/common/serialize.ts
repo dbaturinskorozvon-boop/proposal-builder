@@ -30,6 +30,19 @@ export function toProposalJson(row: Proposal) {
   } catch {
     composition = null;
   }
+  // клиентские суммы из формы живут рядом с серверным пересчётом (ТЗ 3.4): расхождение видно,
+  // но не теряется — старые записи без пересчёта его не имеют
+  let clientTotals: { productTotal?: number; extrasTotal?: number; total?: number } | null = null;
+  try {
+    clientTotals = row.clientTotals ? JSON.parse(row.clientTotals) : null;
+  } catch {
+    clientTotals = null;
+  }
+  const totalsMismatch =
+    clientTotals !== null &&
+    (Math.abs((clientTotals.total ?? 0) - row.total) > 1 ||
+      Math.abs((clientTotals.productTotal ?? 0) - row.productTotal) > 1 ||
+      Math.abs((clientTotals.extrasTotal ?? 0) - row.extrasTotal) > 1);
   return {
     id: row.id,
     createdAt: row.createdAt,
@@ -54,6 +67,8 @@ export function toProposalJson(row: Proposal) {
     discountAmount: row.discountAmount,
     priceVersion: row.priceVersion,
     composition,
+    clientTotals,
+    totalsMismatch,
     source: row.source,
     ip: row.ip,
     userId: row.userId,

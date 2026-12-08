@@ -22,6 +22,7 @@ export const CSV_HEADER = [
   "Продукт",
   "Допы",
   "Итого",
+  "Сверка",
   "Скидка",
   "Позиций допов",
   "Состав",
@@ -41,6 +42,23 @@ const cell = (value: unknown): string => {
 const yesNo = (value: number): string => (Number(value) === 1 ? "да" : "нет");
 
 const statusLabel = (status: string): string => (status === "draft" ? "черновик" : "выставлено");
+
+/** серверный пересчёт против клиентских сумм (ТЗ 3.4): расхождение или «сходится», пусто — пересчёта не было */
+const mismatchCell = (row: Proposal): string => {
+  if (!row.clientTotals) return "";
+  let client: { productTotal?: number; extrasTotal?: number; total?: number } | null = null;
+  try {
+    client = JSON.parse(row.clientTotals);
+  } catch {
+    return "";
+  }
+  if (!client) return "";
+  const diff =
+    Math.abs((client.total ?? 0) - row.total) > 1 ||
+    Math.abs((client.productTotal ?? 0) - row.productTotal) > 1 ||
+    Math.abs((client.extrasTotal ?? 0) - row.extrasTotal) > 1;
+  return diff ? `расхождение: клиент ${csvMoney(client.total ?? 0)} / сервер ${csvMoney(row.total)}` : "сходится";
+};
 
 const namesCell = (value: unknown): string => {
   let parsed = value;
@@ -80,6 +98,7 @@ export function proposalsCsv(rows: Proposal[]): string {
         csvMoney(row.productTotal),
         csvMoney(row.extrasTotal),
         csvMoney(row.total),
+        mismatchCell(row),
         csvMoney(row.discountAmount),
         row.addonsCount ?? "",
         namesCell(row.composition),
