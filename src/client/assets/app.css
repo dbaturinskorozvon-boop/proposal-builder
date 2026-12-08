@@ -47,3 +47,27 @@
   --color-ink-deep: #202d48;
   --color-ink-soft: #e2ecf4;
 }
+
+/* Таблицы бренда: липкая шапка и первая колонка, числа вправо с табличными цифрами */
+@layer components {
+  .kp-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-base-100);
+  }
+  .kp-table tbody td:first-child,
+  .kp-table tbody th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-base-100);
+  }
+  .kp-table thead th:first-child {
+    z-index: 2;
+  }
+  .kp-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}

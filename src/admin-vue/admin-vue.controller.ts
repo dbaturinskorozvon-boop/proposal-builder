@@ -10,7 +10,7 @@ import { PROJECT_ROOT } from "../project-root";
  */
 @Controller("admin-vue")
 export class AdminVueController {
-  @Get(["", "/"])
+  @Get(["", "/", "*"])
   index(@Res() res: Response): void {
     res.sendFile(join(PROJECT_ROOT, "public", "vue", "index.html"));
   }

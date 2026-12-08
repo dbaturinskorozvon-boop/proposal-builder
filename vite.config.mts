@@ -18,4 +18,8 @@ export default defineConfig({
   },
   build: { outDir: "../../public/vue", emptyOutDir: true },
   server: { proxy: { "/api": "http://localhost:8080" } },
+  test: {
+    environment: "jsdom",
+    include: ["**/*.spec.ts"],
+  },
 });

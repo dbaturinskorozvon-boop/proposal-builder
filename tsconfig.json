@@ -19,5 +19,5 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
-  "exclude": ["node_modules", "dist", "coverage", "src/client", "vite.config.ts"]
+  "exclude": ["node_modules", "dist", "coverage", "src/client", "vite.config.ts", "vite.config.mts"]
 }

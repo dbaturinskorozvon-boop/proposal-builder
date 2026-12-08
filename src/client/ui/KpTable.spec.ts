@@ -1,0 +1,19 @@
+import { mount } from "@vue/test-utils";
+import { describe, expect, it } from "vitest";
+import KpTable from "./KpTable.vue";
+
+describe("KpTable", () => {
+  it("обёртка со скроллом и таблица бренда внутри", () => {
+    const wrapper = mount(KpTable, {
+      slots: {
+        default: `
+          <thead><tr><th>Компания</th></tr></thead>
+          <tbody><tr><td>ООО «Пример»</td></tr></tbody>`,
+      },
+    });
+    expect(wrapper.find("div").classes()).toContain("overflow-auto");
+    expect(wrapper.find("div").classes()).toContain("max-h-[70vh]");
+    expect(wrapper.find("table").classes()).toContain("kp-table");
+    expect(wrapper.text()).toContain("ООО «Пример»");
+  });
+});
