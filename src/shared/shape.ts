@@ -104,7 +104,7 @@ export type Of<S extends Record<string, Struct<any>>> = { [K in keyof S]: Infer<
  * приводит себя само. Лишние поля superstruct отбрасывает, недостающие берут свои дефолты.
  */
 export function shape<S extends Record<string, Struct<any>>>(fields: S): Struct<Of<S>> {
-  const base = object(fields as never) as Struct<Of<S>>;
+  const base = object(fields as never) as unknown as Struct<Of<S>>;
   const keys = Object.keys(fields);
   return coerce(base, any(), (value: unknown) => {
     // не-объект -> {}; неизвестные ключи (включая индексы Buffer и __proto__) отбрасываются ДО
