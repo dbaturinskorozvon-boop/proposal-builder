@@ -9,16 +9,16 @@ import { SessionUser } from "../common/access";
 import { toProposalJson } from "../common/serialize";
 import { dayLocal, dealKeyOf, nowIso, parseJsonArray } from "../common/utils";
 import { dateTime } from "../common/format";
-import { numberOr, textOrNull } from "../shape/shape";
+import { numberOr, textOrNull } from "../shared/shape";
 import { applyScope } from "./scope";
-import { dealSnapshot, type DealSnapshot, type ProposalInput } from "./dto/proposal.shape";
+import { dealSnapshot, type DealSnapshot, type ProposalInput } from "../shared/contracts/proposals.shape";
 import { AuditService } from "../audit/audit.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { DEAL_LINK_ERROR, parseDealLink } from "./deal-link";
 import { AmocrmService } from "../amocrm/amocrm.service";
 import { DealSync } from "../entities/deal-sync.entity";
 import { normalizeItems } from "./items";
-import { recalcTotals, type CalcInput, type CatalogView, type RecalcTotals } from "./pricing";
+import { recalcTotals, type CalcInput, type CatalogView, type RecalcTotals } from "../shared/pricing";
 
 /** тип КП -> направление. Совпадает с DIRECTIONS в admin.js; если придёт неизвестный — пишем как есть. */
 const TYPE_TO_DEPARTMENT: Record<string, string> = {

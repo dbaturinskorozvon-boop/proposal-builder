@@ -2,7 +2,7 @@ import { Body, Controller, Headers, HttpCode, Post, ServiceUnavailableException 
 import { AuditService } from "../audit/audit.service";
 import { AmocrmService } from "./amocrm.service";
 import { ShapePipe } from "../shape/shape.pipe";
-import { clip, shape } from "../shape/shape";
+import { clip, shape } from "../shared/shape";
 
 /**
  * Событие amoCRM. Номер сделки в разных версиях API гуляет по полям id / entity_id / object_id,

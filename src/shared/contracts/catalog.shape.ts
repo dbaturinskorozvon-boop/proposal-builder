@@ -1,5 +1,5 @@
 import type { Infer } from "superstruct";
-import { shape, text } from "../../shape/shape";
+import { shape, text } from "../shape";
 
 /**
  * Тело сохранения прайса: sha базовой версии (конкурентная защита), новое содержимое

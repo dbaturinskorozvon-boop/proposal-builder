@@ -3,8 +3,8 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const shapeLib = require("../dist/shape/shape.js");
-const amo = require("../dist/amocrm/amo-shape.js");
+const shapeLib = require("../dist/shared/shape.js");
+const amo = require("../dist/shared/contracts/amocrm.shape.js");
 
 let passed = 0;
 const fails = [];
@@ -84,38 +84,74 @@ const lead = amo.amoLead;
 const emptyLead = never("amoLead из {}", () => lead.create({}));
 ok(
   "пустой объект -> сделка с нулями и пустыми строками",
-  emptyLead && emptyLead.id === 0 && emptyLead.name === "" && emptyLead.price === 0 && Array.isArray(emptyLead.custom_fields_values),
+  emptyLead &&
+    emptyLead.id === 0 &&
+    emptyLead.name === "" &&
+    emptyLead.price === 0 &&
+    Array.isArray(emptyLead.custom_fields_values),
   JSON.stringify(emptyLead),
 );
-const realLead = lead.create({ id: "7406108", price: "40000,00", price_with_minor_units: null, custom_fields_values: null, name: 123 });
-ok("строковые числа сделки приводятся", realLead.id === 7406108 && realLead.price === 40000 && realLead.name === "123", JSON.stringify(realLead));
-ok("сумма: мелкая единица приоритетнее", amo.leadPrice(lead.create({ price: 10, price_with_minor_units: "20.5" })) === 20.5);
+const realLead = lead.create({
+  id: "7406108",
+  price: "40000,00",
+  price_with_minor_units: null,
+  custom_fields_values: null,
+  name: 123,
+});
+ok(
+  "строковые числа сделки приводятся",
+  realLead.id === 7406108 && realLead.price === 40000 && realLead.name === "123",
+  JSON.stringify(realLead),
+);
+ok(
+  "сумма: мелкая единица приоритетнее",
+  amo.leadPrice(lead.create({ price: 10, price_with_minor_units: "20.5" })) === 20.5,
+);
 
 for (const junk of [...GARBAGE, "строка вместо ответа"]) {
   const leads = never("amoLeads из мусора", () => amo.amoLeads(junk));
   if (leads && !Array.isArray(leads)) fails.push("amoLeads вернул не массив");
 }
 const envelope = amo.amoLeads({ _embedded: { leads: [{ id: 1, _embedded: { tags: [{ name: "КП" }] } }, null] } });
-ok("конверт HAL разбирается, теги берутся", envelope.length === 2 && envelope[0].tags[0].name === "КП" && envelope[1].id === 0, JSON.stringify(envelope));
+ok(
+  "конверт HAL разбирается, теги берутся",
+  envelope.length === 2 && envelope[0].tags[0].name === "КП" && envelope[1].id === 0,
+  JSON.stringify(envelope),
+);
 ok("голый массив тоже принимается", amo.amoLeads([{ id: 2 }])[0].id === 2);
 
 const statuses = amo.amoStatuses({ _embedded: { statuses: [{ id: "142", name: "Оплачено" }, "нет", null] } });
-ok("этапы: id строкой -> число, мусор -> нули", statuses[0].id === 142 && statuses[1].id === 0 && statuses.length === 3, JSON.stringify(statuses));
+ok(
+  "этапы: id строкой -> число, мусор -> нули",
+  statuses[0].id === 142 && statuses[1].id === 0 && statuses.length === 3,
+  JSON.stringify(statuses),
+);
 ok("этапы из пустоты -> []", amo.amoStatuses(null).length === 0);
 
-const fields = amo.amoFields({ _embedded: { custom_fields: [{ id: "551377", name: "Сфера", type: "multiselect", enums: [{ id: "1", value: "Стройка" }] }] } });
+const fields = amo.amoFields({
+  _embedded: {
+    custom_fields: [{ id: "551377", name: "Сфера", type: "multiselect", enums: [{ id: "1", value: "Стройка" }] }],
+  },
+});
 ok("перечисление поля приводится", fields[0].enums[0].id === 1 && fields[0].enums[0].value === "Стройка");
 ok("у поля без enums массив", amo.amoFields({ _embedded: { custom_fields: [{ id: 1 }] } })[0].enums.length === 0);
 
 const withValues = lead.create({
   id: 1,
-  custom_fields_values: [{ field_id: "551377", field_name: "Сфера", values: [{ value: "АКЦ" }, { value: null }, "мусор"] }, null],
+  custom_fields_values: [
+    { field_id: "551377", field_name: "Сфера", values: [{ value: "АКЦ" }, { value: null }, "мусор"] },
+    null,
+  ],
 });
-ok("значения поля: пропуск и мусор не ломают", JSON.stringify(amo.fieldValuesById(withValues, 551377)) === '["АКЦ"]', JSON.stringify(withValues.custom_fields_values));
+ok(
+  "значения поля: пропуск и мусор не ломают",
+  JSON.stringify(amo.fieldValuesById(withValues, 551377)) === '["АКЦ"]',
+  JSON.stringify(withValues.custom_fields_values),
+);
 ok("поля такой сделки нет -> []", amo.fieldValuesById(emptyLead, 1).length === 0);
 
 const polluted = lead.create({ id: 1, __proto__: { polluted: true } });
-ok("прототип не пачкается", ({}).polluted === undefined && polluted.id === 1);
+ok("прототип не пачкается", {}.polluted === undefined && polluted.id === 1);
 
 console.log(`\nпройдено: ${passed}, провалено: ${fails.length}`);
 for (const line of fails) console.log("  -", line);

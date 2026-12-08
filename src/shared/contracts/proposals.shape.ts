@@ -1,5 +1,5 @@
 import type { Infer } from "superstruct";
-import { clip, flag, jsonTree, list, maybeNumber, nullableText, number, oneOf, shape, text } from "../../shape/shape";
+import { clip, flag, jsonTree, list, maybeNumber, nullableText, number, oneOf, shape, text } from "../shape";
 
 /**
  * Тело «выставить КП». Класс-DTO с валидаторами оставался до тех пор, пока проверять было чего:

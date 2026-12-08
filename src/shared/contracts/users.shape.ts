@@ -1,5 +1,5 @@
 import type { Infer } from "superstruct";
-import { flag, list, maybe, maybeNumber, nullableText, oneOf, shape, text } from "../../shape/shape";
+import { flag, list, maybe, maybeNumber, nullableText, oneOf, shape, text } from "../shape";
 
 export const roles = ["superadmin", "rop", "manager"];
 

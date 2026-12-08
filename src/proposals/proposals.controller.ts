@@ -4,7 +4,7 @@ import { SessionUser, currentUser } from "../common/access";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { ProposalsService } from "./proposals.service";
 import { ShapePipe } from "../shape/shape.pipe";
-import { proposalInput, type ProposalInput } from "./dto/proposal.shape";
+import { proposalInput, type ProposalInput } from "../shared/contracts/proposals.shape";
 import { proposalsCsv } from "./csv";
 
 @Controller("api")

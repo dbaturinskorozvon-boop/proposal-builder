@@ -4,7 +4,15 @@ import { Cron, CronExpression } from "@nestjs/schedule";
 import { In, MoreThan, Repository } from "typeorm";
 import { DealSync } from "../entities/deal-sync.entity";
 import { Proposal } from "../entities/proposal.entity";
-import { amoLeads, amoPipelines, amoStatuses, amoUsers, fieldValuesByName, leadPrice, type AmoLead } from "./amo-shape";
+import {
+  amoLeads,
+  amoPipelines,
+  amoStatuses,
+  amoUsers,
+  fieldValuesByName,
+  leadPrice,
+  type AmoLead,
+} from "../shared/contracts/amocrm.shape";
 
 type Stage = { id: number; name: string };
 

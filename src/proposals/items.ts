@@ -1,4 +1,4 @@
-import { numberOr } from "../shape/shape";
+import { numberOr } from "../shared/shape";
 
 /**
  * Позиция состава КП — строка реестра (ТЗ 3.4, 3.6). Конструктор присылает, из чего сложилось КП:

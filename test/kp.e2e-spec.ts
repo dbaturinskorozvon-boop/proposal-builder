@@ -17,17 +17,17 @@ import {
   fieldValuesById,
   fieldValuesByName,
   leadPrice,
-} from "../src/amocrm/amo-shape";
-import { changePasswordShape, loginShape } from "../src/auth/dto/auth.dto";
-import { catalogRestoreShape, catalogSaveShape } from "../src/catalog/dto/catalog.shape";
-import { createUserShape, roles, updateUserShape } from "../src/users/dto/user.dto";
+} from "../src/shared/contracts/amocrm.shape";
+import { changePasswordShape, loginShape } from "../src/shared/contracts/auth.shape";
+import { catalogRestoreShape, catalogSaveShape } from "../src/shared/contracts/catalog.shape";
+import { createUserShape, roles, updateUserShape } from "../src/shared/contracts/users.shape";
 
 jest.setTimeout(180000);
 
 import { unknown as unknownT } from "superstruct";
-import { flag, int, list, nullableText, number, shape, text } from "../src/shape/shape";
-import type { ProposalInput } from "../src/proposals/dto/proposal.shape";
-import type { CatalogView } from "../src/proposals/pricing";
+import { flag, int, list, nullableText, number, shape, text } from "../src/shared/shape";
+import type { ProposalInput } from "../src/shared/contracts/proposals.shape";
+import type { CatalogView } from "../src/shared/pricing";
 
 type Jar = ReturnType<typeof request.agent>;
 

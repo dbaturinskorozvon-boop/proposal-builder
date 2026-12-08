@@ -25,24 +25,24 @@ PORT=8181 npm run start:prod  # база — data/kp.sqlite, путь по ум�
 
 ## Переменные окружения
 
-| Переменная   | По умолчанию      | Зачем |
-|--------------|-------------------|-------|
-| `KP_DB_PATH`  | `data/kp.sqlite` | файл SQLite: каталог и файл создаются при первом запуске; в контейнере — тот же путь, том на запись поверх |
-| `PORT`        | `8080`            | порт HTTP (слушает 0.0.0.0); наружу публикуется как 8180 |
-| `KP_WEB_ROOT` | корень проекта    | где искать `public/` и `views/`; нужен проверкам, которые поднимают копию проекта |
-| `KP_AMOCRM_HOSTS` | `skorozvon.amocrm.ru` | белые поддомены amoCRM через запятую: ссылку на сделку принимаем только оттуда |
-| `KP_AMOCRM_ENABLED` | пусто | знамя интеграции: только с `1` модуль ходит в CRM (в стеке стоит, в проверках и без ключа — выключен) |
-| `KP_AMOCRM_SUBDOMAIN` | — | куда ходим: `https://<subdomain>/api/v4` |
-| `KP_AMOCRM_ACCESS_TOKEN` | — | ключ amoCRM (тот же, что у MCP-коннектора) |
-| `KP_AMOCRM_MASK_SECRET` | — | секрет меток персонального; приложению пока не нужен, лежит про запас |
-| `KP_AMOCRM_BASE_URL` | — | подмена адреса для проверок: приёмка ставит свой подставной CRM |
-| `KP_AMOCRM_DISABLE` | — | `1` — заглушить модуль, даже если знамя поднято (так стоит в test/run-instance.sh) |
-| `KP_AMOCRM_WON_STATUS_IDS` | `142` | какие этапы считать оплатой (через запятую): id этапов постоянные |
-| `KP_AMOCRM_LOST_STATUS_IDS` | `143` | какие этапы считать отказом |
-| `KP_AMOCRM_SECTOR_FIELD` | `Сфера` | имя поля сделки с отраслью |
-| `KP_AMOCRM_SEGMENT_FIELD` | `Сегмент` | имя поля сделки с сегментом |
-| `KP_AMOCRM_SOURCE_FIELD` | `Первоисточник (вход)` | имя поля сделки с источником лида |
-| `KP_AMOCRM_WEBHOOK_SECRET` | — | секрет двери `POST /api/webhooks/amocrm`; без него дверь закрыта (503) |
+| Переменная                  | По умолчанию           | Зачем                                                                                                      |
+| --------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `KP_DB_PATH`                | `data/kp.sqlite`       | файл SQLite: каталог и файл создаются при первом запуске; в контейнере — тот же путь, том на запись поверх |
+| `PORT`                      | `8080`                 | порт HTTP (слушает 0.0.0.0); наружу публикуется как 8180                                                   |
+| `KP_WEB_ROOT`               | корень проекта         | где искать `public/` и `views/`; нужен проверкам, которые поднимают копию проекта                          |
+| `KP_AMOCRM_HOSTS`           | `skorozvon.amocrm.ru`  | белые поддомены amoCRM через запятую: ссылку на сделку принимаем только оттуда                             |
+| `KP_AMOCRM_ENABLED`         | пусто                  | знамя интеграции: только с `1` модуль ходит в CRM (в стеке стоит, в проверках и без ключа — выключен)      |
+| `KP_AMOCRM_SUBDOMAIN`       | —                      | куда ходим: `https://<subdomain>/api/v4`                                                                   |
+| `KP_AMOCRM_ACCESS_TOKEN`    | —                      | ключ amoCRM (тот же, что у MCP-коннектора)                                                                 |
+| `KP_AMOCRM_MASK_SECRET`     | —                      | секрет меток персонального; приложению пока не нужен, лежит про запас                                      |
+| `KP_AMOCRM_BASE_URL`        | —                      | подмена адреса для проверок: приёмка ставит свой подставной CRM                                            |
+| `KP_AMOCRM_DISABLE`         | —                      | `1` — заглушить модуль, даже если знамя поднято (так стоит в test/run-instance.sh)                         |
+| `KP_AMOCRM_WON_STATUS_IDS`  | `142`                  | какие этапы считать оплатой (через запятую): id этапов постоянные                                          |
+| `KP_AMOCRM_LOST_STATUS_IDS` | `143`                  | какие этапы считать отказом                                                                                |
+| `KP_AMOCRM_SECTOR_FIELD`    | `Сфера`                | имя поля сделки с отраслью                                                                                 |
+| `KP_AMOCRM_SEGMENT_FIELD`   | `Сегмент`              | имя поля сделки с сегментом                                                                                |
+| `KP_AMOCRM_SOURCE_FIELD`    | `Первоисточник (вход)` | имя поля сделки с источником лида                                                                          |
+| `KP_AMOCRM_WEBHOOK_SECRET`  | —                      | секрет двери `POST /api/webhooks/amocrm`; без него дверь закрыта (503)                                     |
 
 Срок жизни сессии — константа `SESSION_HOURS = 12` в `src/auth/auth.service.ts`.
 
@@ -64,7 +64,7 @@ npm run migration:revert                                     # откатить 
 
 JSON типов не имеет, и внешний источник присылает то, чего обещания не стоят: единицу строкой,
 `"1 234,56"`, массив вместо объекта, `null` вместо объекта, половину полей пропущенной.
-`src/shape/shape.ts` — набор плоских схем superstruct (`text`, `nullableText`, `number`, `int`,
+`src/shared/shape.ts` — набор плоских схем superstruct (`text`, `nullableText`, `number`, `int`,
 `maybeNumber`, `flag`, `list`, `clip`, `oneOf`, `jsonTree`, `shape`, `shaped`): каждая умеет привести
 любое значение к своему типу и не бросает — не смогли, отдали дефолт. Собранная из них схема-объект
 тоже не проваливается, поэтому код получает полный объект со строгими типами, а не `undefined`
@@ -72,7 +72,7 @@ JSON типов не имеет, и внешний источник присыл
 валидации; `jsonTree` не пропускает циклы, функции, символы, BigInt и деревья сверх меры.
 
 Тело с фронта приходит через `ShapePipe` (`src/shape/shape.pipe.ts`) на схеме `proposalInput`
-(`src/proposals/dto/proposal.shape.ts`), ответы CRM — на схемах `src/amocrm/amo-shape.ts`. Ошибку
+(`src/shared/contracts/proposals.shape.ts`), ответы CRM — на схемах `src/shared/contracts/amocrm.shape.ts`. Ошибку
 бизнес-правила («укажите компанию») выдаёт сервис, и она одна. Любой сбой наружу собирает
 `src/common/all-exceptions.filter.ts`: `{"error": "…", "statusCode": …}` — без стека и без HTML.
 Проверки: `test/shape_check.mjs` (29) и `test/robust_check.mjs` (24, пальба мусором).
@@ -116,15 +116,15 @@ responsible, sector, segment, source, tags, diff, error}` — `diff` это ра
 
 ## Разделы
 
-| Модуль        | Маршруты | Кто |
-|---------------|----------|-----|
-| `auth`        | `POST /api/login`, `POST /api/logout`, `POST /api/password`, `GET /api/me` | все |
-| `users`       | `GET/POST /api/users`, `PATCH/POST /api/users/:id…` | суперадмин |
-| `proposals`   | `POST /api/proposals`, `GET /api/proposals`, `GET /api/export/proposals.csv`, `GET /api/stats`, `GET /api/config` | писать — вошедшие, читать — по области видимости |
-| `catalog`     | `GET/PUT /api/doc/data.json`, `GET …/history`, `POST …/restore`, `GET /data.json` | чтение — вошедшие, запись — РОП и выше, история/откат — суперадмин |
-| `audit`       | `GET /api/audit` | суперадмин |
-| `health`      | `GET /api/health` | все |
-| `pages`       | `/`, `/admin/<раздел>`, `/admin.html` → `/admin`, ресурсы | обзор — все; users, directions — суперадмин; journal — РОП и выше |
+| Модуль      | Маршруты                                                                                                          | Кто                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `auth`      | `POST /api/login`, `POST /api/logout`, `POST /api/password`, `GET /api/me`                                        | все                                                                |
+| `users`     | `GET/POST /api/users`, `PATCH/POST /api/users/:id…`                                                               | суперадмин                                                         |
+| `proposals` | `POST /api/proposals`, `GET /api/proposals`, `GET /api/export/proposals.csv`, `GET /api/stats`, `GET /api/config` | писать — вошедшие, читать — по области видимости                   |
+| `catalog`   | `GET/PUT /api/doc/data.json`, `GET …/history`, `POST …/restore`, `GET /data.json`                                 | чтение — вошедшие, запись — РОП и выше, история/откат — суперадмин |
+| `audit`     | `GET /api/audit`                                                                                                  | суперадмин                                                         |
+| `health`    | `GET /api/health`                                                                                                 | все                                                                |
+| `pages`     | `/`, `/admin/<раздел>`, `/admin.html` → `/admin`, ресурсы                                                         | обзор — все; users, directions — суперадмин; journal — РОП и выше  |
 
 Разделы админки — адреса, а не якоря: список в `src/pages/sections.ts`, оттуда берутся путь,
 заголовок вкладки и права; меню на странице собирает сервер, поэтому пункта чужого раздела в нём нет.

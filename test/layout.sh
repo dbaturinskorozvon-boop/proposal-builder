@@ -34,7 +34,7 @@ PASS=$(printf '%s' "$line" | awk -F'— ' '{print $2}')
 new_pass="Layout-Check-2026"
 curl -s -o /dev/null -c "$jar" -X POST "$BASE/api/login" -H 'Content-Type: application/json' \
      -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}"
-# поля у смены пароля — current и next (api/src/auth/auth.dto.ts)
+# поля у смены пароля — current и next (src/shared/contracts/auth.shape.ts)
 changed=$(curl -s -b "$jar" -c "$jar" -X POST "$BASE/api/password" -H 'Content-Type: application/json' \
      -d "{\"current\":\"$PASS\",\"next\":\"$new_pass\"}")
 echo "$changed" | grep -q '"ok":true' || { echo "не вышли из обязательной смены пароля: $changed"; rm -f "$jar"; exit 2; }

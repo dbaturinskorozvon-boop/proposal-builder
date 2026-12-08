@@ -5,7 +5,7 @@ import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { AuditService } from "../audit/audit.service";
 import { AmocrmService } from "./amocrm.service";
 import { ShapePipe } from "../shape/shape.pipe";
-import { dealIdsInput, type DealIdsInput } from "../proposals/dto/proposal.shape";
+import { dealIdsInput, type DealIdsInput } from "../shared/contracts/proposals.shape";
 
 /**
  * Раздел интеграции с amoCRM: статус доступа и ручная кнопка «обновить сделки».

@@ -1,6 +1,5 @@
 import type { Infer } from "superstruct";
-import { flag, int, list, number, shape, text } from "../shape/shape";
-import { rawList } from "../shape/shape";
+import { flag, int, list, number, rawList, shape, text } from "../shape";
 
 /**
  * Схемы ответов amoCRM. Составлены не по документации, а по фактическим ответам нашего аккаунта
