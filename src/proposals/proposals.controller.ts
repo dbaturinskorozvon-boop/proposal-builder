@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import type { Request } from "express";
 import { SessionUser, currentUser } from "../common/access";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
@@ -30,6 +30,13 @@ export class ProposalsController {
   @UseGuards(SessionAuthGuard)
   list(@Query() query: Record<string, string>, @currentUser() user: SessionUser) {
     return this.proposals.list(user, query);
+  }
+
+  /** карточка сохранённого КП для кнопки «Открыть» (ТЗ 3.6): скоуп реестра, состав и снимок расчёта */
+  @Get("proposals/:id/card")
+  @UseGuards(SessionAuthGuard)
+  card(@Param("id") id: string, @currentUser() user: SessionUser) {
+    return this.proposals.card(user, id);
   }
 
   /** выгрузка тех же строк, что человек видит в реестре, а не «всей базы» */

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { randomUUID } from "crypto";
 import { Repository } from "typeorm";
@@ -140,6 +140,7 @@ export class ProposalsService {
     row.priceVersion = catalog.sha.slice(0, 12);
     row.composition = composition === null ? null : JSON.stringify(composition);
     row.itemsJson = items ? JSON.stringify(items) : null;
+    row.calcJson = dto.calc && typeof dto.calc === "object" ? JSON.stringify(dto.calc) : null;
     row.source = textOrNull(dto.source, 40) || (user.role === "manager" ? "builder" : "admin");
     row.ip = ip;
     row.userId = user.id ?? null;
@@ -266,6 +267,27 @@ export class ProposalsService {
 
   private allWindow(user: SessionUser, query: Record<string, unknown>): Promise<Proposal[]> {
     return this.builder(user, query).getMany();
+  }
+
+  /**
+   * Карточка КП для кнопки «Открыть» (ТЗ 3.6): строка с тем же скоупом, что и реестр, состав
+   * строками и снимок расчёта. Чужую карточку прямым запросом не получить: скоуп тот же.
+   */
+  async card(user: SessionUser, id: string) {
+    const row = await this.builder(user, { id }).take(1).getOne();
+    if (!row) throw new NotFoundException("КП не найдено");
+    const snapshots = await this.amocrm.snapshotsFor(row.dealId === null ? [] : [String(row.dealId)]);
+    let calc: unknown = null;
+    try {
+      calc = row.calcJson ? JSON.parse(row.calcJson) : null;
+    } catch {
+      calc = null;
+    }
+    return {
+      row: { ...toProposalJson(row), deal: dealSnapshotJson(row, snapshots) },
+      items: parseJsonArray(row.itemsJson),
+      calc,
+    };
   }
 
   /**

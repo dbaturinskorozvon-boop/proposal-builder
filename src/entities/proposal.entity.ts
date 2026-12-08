@@ -114,6 +114,10 @@ export class Proposal {
   @Column({ name: "items_json", type: "text", nullable: true })
   itemsJson: string | null;
 
+  /** снимок расчёта конструктора: карточка КП и пересборка формы по сохранённому КП (ТЗ 3.6) */
+  @Column({ name: "calc_json", type: "text", nullable: true })
+  calcJson: string | null;
+
   @Column({ type: "text", nullable: true })
   source: string | null;
 

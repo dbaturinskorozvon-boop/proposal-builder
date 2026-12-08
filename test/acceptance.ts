@@ -565,6 +565,17 @@ async function main(): Promise<void> {
     )
   ).rows[0];
   check("совпадение не помечено как расхождение", false, recalcOkRow.totalsMismatch);
+  const cardResp = await statusIs<any>("карточка КП", 200, "GET", `/api/proposals/${recalc.id}/card`, undefined, admin);
+  check("карточка отдаёт снимок расчёта", tariffKey, cardResp.calc?.tariff);
+  check("карточка отдаёт состав списком", Array.isArray(cardResp.items), true);
+  await statusIs(
+    "карточка несуществующего КП — 404",
+    404,
+    "GET",
+    `/api/proposals/acc-${STAMP}-no-such/card`,
+    undefined,
+    admin,
+  );
 
   console.log("\n--- видимость: менеджер — только свои, РОП — свой отдел (ТЗ 3.8) ---");
   const mine = (

@@ -969,3 +969,73 @@ input[type="checkbox"]:focus-visible {
     gap: 10px;
     flex-wrap: wrap;
 }
+
+/* Карточка КП: оверлей кнопки «Открыть» в реестре и печать только карточки (ТЗ 3.6) */
+.kp-card-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: auto;
+    z-index: 1000;
+    padding: 32px 16px;
+}
+
+.kp-card {
+    background: #fff;
+    color: #111;
+    max-width: 860px;
+    width: 100%;
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.kp-card table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+}
+
+.kp-card th,
+.kp-card td {
+    border-bottom: 1px solid #ddd;
+    padding: 6px 8px;
+    text-align: left;
+    font-size: 14px;
+}
+
+.kp-card-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    .kp-card-overlay,
+    .kp-card-overlay * {
+        visibility: visible;
+    }
+
+    .kp-card-overlay {
+        position: absolute;
+        inset: 0;
+        background: #fff;
+        padding: 0;
+    }
+
+    .kp-card {
+        box-shadow: none;
+        border-radius: 0;
+        max-width: none;
+    }
+
+    .kp-card-actions {
+        display: none;
+    }
+}

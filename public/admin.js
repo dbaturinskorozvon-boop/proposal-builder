@@ -1248,7 +1248,7 @@ function renderReport() {
     const proposalsTbody = document.querySelector("#reportProposalsTable tbody");
     proposalsTbody.innerHTML = "";
     if (filtered.length === 0) {
-        proposalsTbody.innerHTML = '<tr><td colspan="10" class="empty-state">Нет данных за выбранный период</td></tr>';
+        proposalsTbody.innerHTML = '<tr><td colspan="11" class="empty-state">Нет данных за выбранный период</td></tr>';
     } else {
         filtered.slice().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).forEach(p => {
             const tr = document.createElement("tr");
@@ -1272,6 +1272,7 @@ function renderReport() {
                 <td>${formatMoney(p.extrasTotal)}</td>
                 <td${mismatchTitle ? ` title="${escapeHtml(mismatchTitle)}"` : ""}>${formatMoney(p.total)}${p.totalsMismatch ? " <span title=\"расхождение с серверным пересчётом\">⚠</span>" : ""}</td>
                 <td>${p.dealUrl ? `<a href="${escapeHtml(p.dealUrl)}" target="_blank" rel="noopener"${dealTitle ? ` title="${escapeHtml(dealTitle)}"` : ""}>сделка</a>` : "—"}</td>
+                <td><button class="btn-secondary btn-small" data-open-kp="${escapeHtml(p.id)}">Открыть</button></td>
             `;
             proposalsTbody.appendChild(tr);
         });
@@ -1590,3 +1591,55 @@ function renderJournal() {
 }
 
 init();
+
+/**
+ * Карточка КП из сохранённого снимка: кнопка «Открыть» в реестре (ТЗ 3.6). Состав и итоги берутся
+ * из реестра и снимка расчёта, печать — в PDF через системный диалог печати браузера.
+ */
+async function openKpCard(id) {
+    let response;
+    try {
+        response = await fetch("/api/proposals/" + encodeURIComponent(id) + "/card", { credentials: "same-origin" });
+    } catch (e) {
+        return;
+    }
+    if (!response.ok) return;
+    const card = await response.json();
+    const row = card.row || {};
+    const items = Array.isArray(card.items) ? card.items : [];
+    const overlay = document.createElement("div");
+    overlay.className = "kp-card-overlay";
+    const totals = [];
+    if (row.productTotal != null) totals.push(`<tr><td>Продукт</td><td>${formatMoney(row.productTotal)}</td></tr>`);
+    if (row.extrasTotal != null) totals.push(`<tr><td>Допы</td><td>${formatMoney(row.extrasTotal)}</td></tr>`);
+    if (row.discountAmount) totals.push(`<tr><td>Скидка</td><td>−${formatMoney(row.discountAmount)}</td></tr>`);
+    totals.push(`<tr><td>Итого</td><td><strong>${formatMoney(row.total)}</strong></td></tr>`);
+    if (row.totalsMismatch && row.clientTotals) {
+        totals.push(`<tr><td>Клиентский итог</td><td>${formatMoney(row.clientTotals.total)} — расходится с серверным пересчётом</td></tr>`);
+    }
+    const rowsHtml = items.length
+        ? items.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${item.category === "addon" ? "доп." : "продукт"}</td><td>${formatMoney(item.monthly)}/мес</td><td>${item.oneTime ? formatMoney(item.oneTime) : "—"}</td><td>${item.qty}</td></tr>`).join("")
+        : '<tr><td colspan="5">Состав не сохранён</td></tr>';
+    overlay.innerHTML = `
+        <div class="kp-card">
+            <h2>${escapeHtml([row.managerName, row.company].filter(Boolean).join(" — "))}</h2>
+            <p>${row.createdAt ? new Date(row.createdAt).toLocaleDateString("ru-RU") : ""} · ${escapeHtml(proposalTypeLabel(row.proposalType))} · версия ${row.version || 1} · ${row.status === "draft" ? "Черновик" : "Выставлено"}</p>
+            <table><thead><tr><th>Позиция</th><th>Категория</th><th>В месяц</th><th>Разово</th><th>Кол-во</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+            <table><tbody>${totals.join("")}</tbody></table>
+            <p>${row.dealUrl ? `<a href="${escapeHtml(row.dealUrl)}" target="_blank" rel="noopener">сделка amoCRM</a>` : ""} · версия прайса ${escapeHtml(row.priceVersion || "—")}</p>
+            <div class="kp-card-actions">
+                <button class="btn-secondary" data-kp-close>Закрыть</button>
+                <button class="btn-primary" data-kp-print>Печать / PDF</button>
+            </div>
+        </div>`;
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay || event.target.closest("[data-kp-close]")) overlay.remove();
+    });
+    overlay.querySelector("[data-kp-print]").addEventListener("click", () => window.print());
+    document.body.appendChild(overlay);
+}
+
+document.addEventListener("click", event => {
+    const button = event.target.closest("[data-open-kp]");
+    if (button) openKpCard(button.getAttribute("data-open-kp"));
+});
