@@ -1,5 +1,18 @@
 import type { Infer } from "superstruct";
-import { clip, flag, jsonTree, list, maybeNumber, nullableText, number, oneOf, shape, text } from "../shape";
+import {
+  clip,
+  flag,
+  int,
+  jsonTree,
+  list,
+  maybe,
+  maybeNumber,
+  nullableText,
+  number,
+  oneOf,
+  shape,
+  text,
+} from "../shape";
 
 /**
  * Тело «выставить КП». Класс-DTO с валидаторами оставался до тех пор, пока проверять было чего:
@@ -93,3 +106,86 @@ export const shapeContract = [
   contractSnapshotPrice,
   contractSnapshotDiff,
 ];
+
+/**
+ * Схемы ответов: клиент приводит JSON сервера теми же помощниками, что и бэкенд.
+ * Строка реестра — toProposalJson: состав и клиентские суммы хранят «что бы форма ни прислала»,
+ * deal — снимок сделки из amoCRM или null.
+ */
+export const proposalRowShape = shape({
+  id: text(),
+  createdAt: text(),
+  dayLocal: nullableText(),
+  status: text(),
+  managerId: maybeNumber(),
+  managerName: text(),
+  departmentKey: nullableText(),
+  managerDepartments: list(text()),
+  ropSnapshot: list(text()),
+  company: nullableText(),
+  proposalType: nullableText(),
+  dealUrl: nullableText(),
+  dealId: maybeNumber(),
+  dealKey: nullableText(),
+  version: int(),
+  isLatest: flag(),
+  productTotal: number(),
+  extrasTotal: number(),
+  total: number(),
+  addonsCount: maybeNumber(),
+  discountAmount: number(),
+  priceVersion: nullableText(),
+  composition: maybe(jsonTree()),
+  clientTotals: maybe(shape({ productTotal: maybeNumber(), extrasTotal: maybeNumber(), total: maybeNumber() })),
+  totalsMismatch: flag(),
+  source: nullableText(),
+  ip: nullableText(),
+  userId: maybeNumber(),
+  deal: maybe(jsonTree()),
+});
+export type ProposalRow = Infer<typeof proposalRowShape>;
+
+export const proposalsListShape = shape({
+  rows: list(proposalRowShape),
+  total: int(),
+  role: text(),
+  limit: int(),
+  offset: int(),
+});
+export type ProposalsList = Infer<typeof proposalsListShape>;
+
+const statsTotalsShape = shape({
+  dealsIssued: int(),
+  paidDeals: int(),
+  paidAmount: number(),
+  paidProposalAmount: number(),
+  conversionPercent: number(),
+  generations: int(),
+  sumTotal: number(),
+  sumProduct: number(),
+  sumExtras: number(),
+  addonsCount: number(),
+  discountedDeals: int(),
+  discountSum: number(),
+  avgCheck: number(),
+  addonsShare: number(),
+});
+const managerRowShape = shape({
+  key: text(),
+  generations: int(),
+  sumTotal: number(),
+  sumProduct: number(),
+  sumExtras: number(),
+  discountSum: number(),
+  deals: int(),
+});
+const departmentRowShape = shape({ key: text(), name: text(), generations: int(), deals: int(), sumTotal: number() });
+
+export const statsShape = shape({
+  daily: list(shape({ date: text(), count: int() })),
+  totals: statsTotalsShape,
+  byManager: list(managerRowShape),
+  byDepartment: list(departmentRowShape),
+  window: shape({ from: nullableText(), to: nullableText() }),
+});
+export type StatsResponse = Infer<typeof statsShape>;

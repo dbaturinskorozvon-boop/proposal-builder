@@ -4,3 +4,8 @@
  */
 export * from "./core";
 export * from "./services/auth";
+export * from "./services/stats";
+export * from "./services/proposals";
+export * from "./services/audit";
+export * from "./services/catalogdoc";
+export { loadSession, clearSession, session } from "./session";
