@@ -22,7 +22,8 @@ async function api(path, options = {}) {
         init.body = JSON.stringify(options.body);
     }
 
-    const response = await fetch(`${API_BASE}${path}`, init);
+    const response = await fetch(`${API_BASE}${path}`, init).catch(() => null);
+    if (!response) throw new ApiError(0, "Сервер не отвечает — проверьте соединение и повторите");
     if (response.status === 204) return null;
 
     const text = await response.text();
@@ -32,11 +33,13 @@ async function api(path, options = {}) {
     }
 
     if (!response.ok) {
-        // сервер отвечает и message, и error (Nest): читаем оба, иначе человек видит «Ошибка 400»
-        const serverMessage = payload && (payload.message || payload.error);
+        // сервер отвечает и message, и error (Nest): читаем оба, иначе человек видит «Ошибка 400»;
+        // 5xx — это сбой сервера, а не ошибка формы: свои слова и приглашение повторить
+        const serverMessage = response.status < 500 && payload && (payload.message || payload.error);
         const message = serverMessage ||
             (response.status === 401 ? "Сессия истекла — войдите заново" : "") ||
             (response.status === 403 ? "Недостаточно прав" : "") ||
+            (response.status >= 500 ? `Сервер ошибается (${response.status}) — попробуйте ещё раз` : "") ||
             `Ошибка ${response.status}`;
         throw new ApiError(response.status, Array.isArray(message) ? message.join("; ") : message);
     }
@@ -178,7 +181,7 @@ async function init() {
     on("usersTable", "click", handleUserAction);
     on("changeOwnPasswordBtn", "click", changeOwnPassword);
     on("showCatalogHistoryBtn", "click", showCatalogHistory);
-    on("saveCatalogBtn", "click", saveData);
+    on("saveCatalogBtn", "click", () => saveData().catch(e => notify(e.message)));
     on("discardCatalogBtn", "click", discardCatalogChanges);
 
     // правки справочника видны сразу, без кнопки «проверить»: пересчитываем состояние на любое изменение формы
@@ -826,7 +829,7 @@ async function showCatalogHistory() {
                     renderDirty();
                     notify("Вернули прежнюю версию.", true);
                 } catch (e) {
-                    notify(e.message);
+                    showModalError(e.message);
                 }
             });
         });
@@ -863,8 +866,14 @@ function openModal(title, bodyHtml, onSave, options = {}) {
     // в окнах без выбора (история, выданный пароль) вторая кнопка только путает
     document.getElementById("modalCancel").style.display = ("hideCancel" in options ? options.hideCancel : /История|выдан/.test(title)) ? "none" : "";
     document.getElementById("modalOverlay").style.display = "flex";
-    document.getElementById("modalSave").onclick = () => {
-        onSave();
+    hideModalError();
+    document.getElementById("modalSave").onclick = async () => {
+        try {
+            await onSave();
+        } catch (e) {
+            // ошибка формы живёт в окне, где человек работает, а не в тосте где-то внизу
+            showModalError(e.message || "Не удалось сохранить");
+        }
     };
     // у диалога подтверждения свои кнопки: ссылки previous окна не должны остаться
     document.getElementById("modalCancel").onclick = null;
@@ -882,6 +891,22 @@ function closeModal() {
     // обязательная смена пароля прячет «Отмена» и крестик — вернуть для обычных окон
     document.getElementById("modalCancel").style.visibility = "";
     document.getElementById("modalClose").style.visibility = "";
+}
+
+/** ошибка внутри окна: показываем над кнопками и возвращаем фокус к первому полю */
+function showModalError(text) {
+    const errEl = document.getElementById("modalError");
+    if (!errEl) return;
+    errEl.textContent = text;
+    errEl.hidden = false;
+    errEl.scrollIntoView({ block: "nearest" });
+}
+
+function hideModalError() {
+    const errEl = document.getElementById("modalError");
+    if (!errEl) return;
+    errEl.hidden = true;
+    errEl.textContent = "";
 }
 
 /** диалог подтверждения вместо confirm(): своё окно с теми же кнопками, promise вместо блокировки */
@@ -987,7 +1012,8 @@ function openManagerModal(id) {
         };
 
         if (!newManager.name) {
-            notify("Укажите ФИО");
+            showModalError("Укажите ФИО");
+            document.getElementById("managerName").focus();
             return;
         }
 
@@ -1047,7 +1073,8 @@ function openOfferModal(id) {
         };
 
         if (!newOffer.title) {
-            notify("Укажите название");
+            showModalError("Укажите название");
+            document.getElementById("offerTitle").focus();
             return;
         }
 
@@ -1092,7 +1119,8 @@ function openBonusModal(id) {
         };
 
         if (!newBonus.title) {
-            notify("Укажите название");
+            showModalError("Укажите название");
+            document.getElementById("bonusTitle").focus();
             return;
         }
 
@@ -1411,9 +1439,12 @@ async function saveData() {
                 } catch (err) {
                     notify(err.message);
                 }
+                throw new Error("Справочник перечитан с сервера — повторите правку");
+            } else {
+                throw new Error("Сохранение отменено: справочник изменился. Перечитайте данные и повторите правку.");
             }
         } else {
-            notify("Ошибка сохранения: " + e.message);
+            throw e;
         }
     } finally {
         showGlobalLoading(false);
@@ -1555,7 +1586,11 @@ function openUserModal(id) {
             departments: getCheckedDirections("userDirections"),
             managerId: document.getElementById("userManagerId").value ? Number(document.getElementById("userManagerId").value) : null
         };
-        if (!payload.fullName) { notify("Укажите ФИО"); return; }
+        if (!payload.fullName) {
+            showModalError("Укажите ФИО");
+            document.getElementById("userFullName").focus();
+            return;
+        }
 
         try {
             if (user) {
@@ -1570,7 +1605,7 @@ function openUserModal(id) {
             await loadUsers(true);
             renderUsers();
         } catch (e) {
-            notify(e.message);
+            showModalError(e.message);
         }
     });
 }

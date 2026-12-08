@@ -2654,3 +2654,43 @@ section p {
         transition: none;
     }
 }
+
+/* ---- диалог подтверждения конструктора: в стиле страницы, вместо нативного confirm() ---- */
+.app-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1300;
+    padding: 16px;
+}
+
+.app-confirm {
+    background: var(--card-bg, #fff);
+    border-radius: 14px;
+    padding: 20px 22px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, .25);
+}
+
+.app-confirm-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.app-confirm-text {
+    margin: 0 0 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-secondary, #64748b);
+}
+
+.app-confirm-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}

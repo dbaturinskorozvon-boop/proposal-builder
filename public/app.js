@@ -4269,7 +4269,12 @@ async function logProposalEvent() {
         });
         let result = response;
         if (response.status === 409 && sessionInfo?.role === "superadmin") {
-            if (!window.confirm((await readApiError(response)) + "\nВыставить вопреки?")) return false;
+            // дубль чужой сделки: решение принимает человек, но в окне страницы, а не в нативном confirm()
+            const override = await askConfirm(
+                "Дубль сделки",
+                (await readApiError(response)) + " Выставить вопреки?",
+                "Выставить вопреки", "Отмена");
+            if (!override) return false;
             result = await fetch("api/proposals", {
                 method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ ...record, allowDuplicate: true })
@@ -4296,6 +4301,55 @@ async function readApiError(response) {
     return response.status === 401
         ? "Сессия истекла: войдитесь снова, чтобы КП попало в реестр."
         : "Реестр не принял запись (код " + response.status + ").";
+}
+
+/** диалог подтверждения вместо confirm(): в стиле страницы, промис вместо блокировки потока */
+function askConfirm(title, text, okLabel = "Подтвердить", cancelLabel = "Отмена") {
+    return new Promise(resolve => {
+        const old = document.getElementById("appConfirmOverlay");
+        if (old) old.remove();
+        const overlay = document.createElement("div");
+        overlay.id = "appConfirmOverlay";
+        overlay.className = "app-confirm-overlay";
+        const box = document.createElement("div");
+        box.className = "app-confirm";
+        box.setAttribute("role", "alertdialog");
+        const head = document.createElement("div");
+        head.className = "app-confirm-title";
+        head.textContent = title;
+        const body = document.createElement("p");
+        body.className = "app-confirm-text";
+        body.textContent = text;
+        const buttons = document.createElement("div");
+        buttons.className = "app-confirm-buttons";
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn-secondary";
+        cancel.textContent = cancelLabel;
+        const ok = document.createElement("button");
+        ok.type = "button";
+        ok.className = "btn-primary";
+        ok.textContent = okLabel;
+        const done = (value) => {
+            document.removeEventListener("keydown", onKey);
+            overlay.remove();
+            resolve(value);
+        };
+        const onKey = (e) => {
+            if (e.key === "Escape") done(false);
+        };
+        cancel.addEventListener("click", () => done(false));
+        ok.addEventListener("click", () => done(true));
+        overlay.addEventListener("click", e => {
+            if (e.target === overlay) done(false);
+        });
+        document.addEventListener("keydown", onKey);
+        buttons.append(cancel, ok);
+        box.append(head, body, buttons);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+        ok.focus();
+    });
 }
 
 function showToast(message, type) {
@@ -4387,8 +4441,6 @@ async function downloadPdf() {
         });
 
         const imgData = canvas.toDataURL("image/jpeg", 0.95);
-        const imgWidth = canvas.width;
-        const imgHeight = canvas.height;
 
         const pxPerMm = clone.scrollWidth / 210;
         const pdfWidth = 210;

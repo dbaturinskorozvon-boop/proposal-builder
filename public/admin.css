@@ -1076,3 +1076,15 @@ input[type="checkbox"]:focus-visible {
     color: var(--text-secondary);
     line-height: 1.5;
 }
+
+/* ---- ошибка формы живёт в самом окне: над кнопками, с ролью alert ---- */
+.modal-error {
+    margin: 0 24px 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--danger-bg, rgba(180, 35, 24, .08));
+    border: 1px solid var(--danger, #b42318);
+    color: var(--danger, #b42318);
+    font-size: 13px;
+    line-height: 1.4;
+}

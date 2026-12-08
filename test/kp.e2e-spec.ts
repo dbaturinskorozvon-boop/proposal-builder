@@ -1,5 +1,7 @@
 import { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+// globals jest импортируем явно: ambient-типы @types/jest не гарантированы для всех TS-серверов
+import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { DataSource } from "typeorm";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
