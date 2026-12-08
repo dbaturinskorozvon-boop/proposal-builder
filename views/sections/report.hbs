@@ -28,6 +28,7 @@
     <label><span>Отдел</span><select name="department"><option value="">Все</option>{{#each reportDepartments}}<option value="{{id}}" {{#if current}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
     <label><input type="checkbox" name="hasAddons" value="yes" {{#if hasAddons}}checked{{/if}}>С допами</label>
     <button class="btn-secondary btn-small" type="submit">Показать</button>
+    <div class="table-note">Если даты пусты — в отчёт попадают все КП за всю историю.</div>
 </form>
 <div class="dashboard-cards" id="reportSummaryCards">
     <div class="dashboard-card">
@@ -67,10 +68,10 @@
                 <th>Менеджер</th>
                 <th data-col="company">Компания</th>
                 <th>Направление</th>
-                <th>КП</th>
-                <th>Продукт</th>
-                <th>Доп. услуги</th>
-                <th>Итого</th>
+                <th class="num">КП</th>
+                <th class="num">Продукт</th>
+                <th class="num">Доп. услуги</th>
+                <th class="num">Итого</th>
             </tr>
         </thead>
         <tbody></tbody>
@@ -87,9 +88,9 @@
                 <th>Направление</th>
                 <th>Статус</th>
                 <th>Состав</th>
-                <th>Продукт</th>
-                <th>Доп. услуги</th>
-                <th>Итого</th>
+                <th class="num">Продукт</th>
+                <th class="num">Доп. услуги</th>
+                <th class="num">Итого</th>
                 <th>Сделка</th>
                 <th>КП</th>
             </tr>
@@ -109,10 +110,10 @@
         <thead>
             <tr>
                 <th>Позиция</th>
-                <th>В КП</th>
-                <th>Дошли до оплаты</th>
-                <th>Доля</th>
-                <th>Сумма</th>
+                <th class="num">В КП</th>
+                <th class="num">Дошли до оплаты</th>
+                <th class="num">Доля</th>
+                <th class="num">Сумма</th>
             </tr>
         </thead>
         <tbody></tbody>
@@ -124,13 +125,13 @@
         <thead>
             <tr>
                 <th>Сегмент</th>
-                <th>Сделки</th>
-                <th>Оплачено</th>
-                <th>Конверсия</th>
-                <th>Сумма КП</th>
-                <th>Средний чек</th>
-                <th>Сумма сделки</th>
-                <th>Доля допов</th>
+                <th class="num">Сделки</th>
+                <th class="num">Оплачено</th>
+                <th class="num">Конверсия</th>
+                <th class="num">Сумма КП</th>
+                <th class="num">Средний чек</th>
+                <th class="num">Сумма сделки</th>
+                <th class="num">Доля допов</th>
             </tr>
         </thead>
         <tbody></tbody>

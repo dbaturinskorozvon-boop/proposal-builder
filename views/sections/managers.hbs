@@ -35,14 +35,14 @@
             <tr>
                 <td>{{name}}</td>
                 <td>{{email}}</td>
-                <td>{{phone}}</td>
-                <td>{{telegram}}</td>
-                <td>{{max}}</td>
+                <td>{{#if phone}}{{phone}}{{else}}—{{/if}}</td>
+                <td>{{#if telegram}}{{telegram}}{{else}}—{{/if}}</td>
+                <td>{{#if max}}{{max}}{{else}}—{{/if}}</td>
                 <td>{{directions}}</td>
                 <td>
                     <div class="action-btns">
-                        <button class="action-btn" data-action="edit-manager" data-id="{{id}}">Изменить</button>
-                        <button class="action-btn delete" data-action="delete-manager" data-id="{{id}}">Удалить</button>
+                        <button class="btn-secondary btn-small" data-action="edit-manager" data-id="{{id}}">Изменить</button>
+                        <button class="btn-danger btn-small" data-action="delete-manager" data-id="{{id}}">Удалить</button>
                     </div>
                 </td>
             </tr>
