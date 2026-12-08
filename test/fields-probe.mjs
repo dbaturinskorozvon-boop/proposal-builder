@@ -50,7 +50,7 @@ for (const p of PAGES) {
   );
   for (const f of fields) {
     if (f.type === "checkbox" || f.type === "radio") continue;
-    if (f.radius !== "9999px") problems.push(`${p}: ${f.tag}[${f.label}] радиус ${f.radius}`);
+    if (f.radius !== "0px") problems.push(`${p}: ${f.tag}[${f.label}] радиус ${f.radius}`);
     if (f.height !== 40) problems.push(`${p}: ${f.tag}[${f.label}] высота ${f.height}px`);
     if (f.border !== "1px") problems.push(`${p}: ${f.tag}[${f.label}] обводка ${f.border}`);
   }

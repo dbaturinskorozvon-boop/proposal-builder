@@ -137,19 +137,19 @@ const remove = async (index: number): Promise<void> => {
       <form class="space-y-4" @submit.prevent="submit">
         <label class="flex flex-col gap-1 text-sm">
           Имя
-          <input v-model="editor.name" type="text" required class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.name" type="text" required class="input input-bordered h-10" />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Почта
-          <input v-model="editor.email" type="email" class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.email" type="email" class="input input-bordered h-10" />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Телефон
-          <input v-model="editor.phone" type="text" class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.phone" type="text" class="input input-bordered h-10" />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Telegram
-          <input v-model="editor.telegram" type="text" class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.telegram" type="text" class="input input-bordered h-10" />
         </label>
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Направления</legend>

@@ -222,16 +222,16 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
             type="email"
             required
             :disabled="editingId !== null"
-            class="input input-bordered h-10 rounded-full"
+            class="input input-bordered h-10"
           />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Имя
-          <input v-model="editor.fullName" type="text" class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.fullName" type="text" class="input input-bordered h-10" />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Роль
-          <select v-model="editor.role" class="select select-bordered h-10 rounded-full">
+          <select v-model="editor.role" class="select select-bordered h-10">
             <option v-for="role in roles" :key="role" :value="role">{{ roleLabels[role] ?? role }}</option>
           </select>
         </label>
@@ -257,7 +257,7 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
     <KpModal :open="issuedOpen" title="Пароль учётки" @close="issuedOpen = false">
       <div v-if="issued" class="space-y-4">
         <p class="text-sm text-ink/70">{{ issued.email }} — пароль показывается один раз, скопируйте его сейчас.</p>
-        <p class="rounded-2xl bg-base-200 p-3 font-mono text-base">{{ issued.password }}</p>
+        <p class="bg-base-200 p-3 font-mono text-base">{{ issued.password }}</p>
         <div class="flex justify-end">
           <KpButton @click="copyPassword"><i class="fa-solid fa-copy mr-2" aria-hidden="true"></i>Скопировать</KpButton>
         </div>

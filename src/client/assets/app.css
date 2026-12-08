@@ -35,9 +35,9 @@
   --color-error: #f93a19;
 
   /* канон скила: кнопки и поля — «таблетка», карточки — rounded-2xl */
-  --radius-selector: 9999px;
-  --radius-field: 9999px;
-  --radius-box: 1rem;
+  --radius-selector: 0px;
+  --radius-field: 0px;
+  --radius-box: 0px;
 }
 
 /* токены для utility-классов: bg-brand, text-ink, shadow-card, animate-kp-shimmer … */
@@ -96,7 +96,7 @@
     @apply text-base font-bold text-ink;
   }
   .kp-chip {
-    @apply inline-flex items-center gap-1.5 rounded-sm px-3 py-1 text-xs font-semibold whitespace-nowrap;
+    @apply inline-flex items-center gap-1.5 rounded-none px-3 py-1 text-xs font-semibold whitespace-nowrap;
   }
   .kp-table thead th {
     @apply sticky top-0 z-10 bg-base-100 py-3 text-[0.72rem] font-bold tracking-[0.06em] text-ink-mute uppercase shadow-[inset_0-1px_0_var(--color-base-300)];

@@ -35,7 +35,7 @@ const submit = async (): Promise<void> => {
 
 <template>
   <div class="flex min-h-screen items-center justify-center bg-ink-deep p-6">
-    <form class="w-full max-w-sm rounded-2xl bg-base-100 p-8 shadow-xl" @submit.prevent="submit">
+    <form class="w-full max-w-sm bg-base-100 p-8 shadow-xl" @submit.prevent="submit">
       <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-40" />
       <h1 class="mt-3 text-xl font-semibold text-ink">Смена пароля</h1>
       <p class="mt-2 text-sm text-ink/70">Вы вошли с первичным паролем — задайте свой, сессии обновятся.</p>

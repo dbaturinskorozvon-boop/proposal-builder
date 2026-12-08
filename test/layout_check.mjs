@@ -79,8 +79,8 @@ for (const item of CASES) {
     const checkbox = pick('main input[type="checkbox"]');
     return { input, button, checkbox };
   });
-  if (controls.input && controls.input.radius !== "9999px") {
-    fail(item.path, `радиус поля ${controls.input.radius} — не «таблетка»`);
+  if (controls.input && controls.input.radius !== "0px") {
+    fail(item.path, `радиус поля ${controls.input.radius} — не прямой`);
   } else if (controls.input) {
     ok(`${item.path}: поля-«таблетки»`);
   }

@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
       <div
         v-if="open"
         ref="pop"
-        class="fixed z-50 rounded-2xl border border-base-300 bg-base-100 p-3 shadow-xl"
+        class="fixed z-50 border border-base-300 bg-base-100 p-3 shadow-xl"
         :style="popStyle"
         role="dialog"
         :aria-label="`Календарь, ${title}`"
@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
             v-for="cell in cells"
             :key="cell.iso"
             type="button"
-            class="btn btn-ghost btn-sm h-8 w-8 rounded-full p-0 text-sm font-normal"
+            class="btn btn-ghost btn-sm h-8 w-8 p-0 text-sm font-normal"
             :class="
               cell.selected
                 ? 'bg-brand text-white hover:bg-brand-dark'

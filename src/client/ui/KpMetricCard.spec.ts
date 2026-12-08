@@ -5,7 +5,7 @@ import KpMetricCard from "./KpMetricCard.vue";
 describe("KpMetricCard", () => {
   it("обычная карточка нейтральна", () => {
     const wrapper = mount(KpMetricCard, { props: { label: "КП", value: "21" } });
-    expect(wrapper.classes()).toContain("rounded-2xl");
+    expect(wrapper.classes()).not.toContain("rounded-2xl");
     expect(wrapper.classes()).toContain("border-base-300");
     expect(wrapper.text()).toContain("21");
   });

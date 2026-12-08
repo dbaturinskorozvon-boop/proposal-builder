@@ -154,11 +154,11 @@ const parseItems = (text: string): string[] =>
       <form class="space-y-4" @submit.prevent="submit">
         <label class="flex flex-col gap-1 text-sm">
           Заголовок
-          <input v-model="editor.title" type="text" required class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.title" type="text" required class="input input-bordered h-10" />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Описание
-          <textarea v-model="editor.description" rows="3" class="textarea textarea-bordered rounded-2xl"></textarea>
+          <textarea v-model="editor.description" rows="3" class="textarea textarea-bordered"></textarea>
         </label>
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Направления</legend>
@@ -172,25 +172,25 @@ const parseItems = (text: string): string[] =>
           <div
             v-for="(bonus, bonusIndex) in editor.bonuses"
             :key="bonusIndex"
-            class="space-y-2 rounded-2xl bg-base-200 p-3"
+            class="space-y-2 bg-base-200 p-3"
           >
             <input
               v-model="bonus.title"
               type="text"
               placeholder="Заголовок бонуса"
-              class="input input-bordered h-10 w-full rounded-full"
+              class="input input-bordered h-10 w-full"
             />
             <textarea
               v-model="bonus.intro"
               rows="2"
               placeholder="Вступление"
-              class="textarea textarea-bordered w-full rounded-2xl"
+              class="textarea textarea-bordered w-full"
             ></textarea>
             <textarea
               :value="itemsText(bonus.items)"
               rows="3"
               placeholder="Пункты, по одному в строке"
-              class="textarea textarea-bordered w-full rounded-2xl"
+              class="textarea textarea-bordered w-full"
               @input="bonus.items = parseItems(($event.target as HTMLTextAreaElement).value)"
             ></textarea>
             <KpButton variant="danger" size="small" @click="removeBonus(bonusIndex)"

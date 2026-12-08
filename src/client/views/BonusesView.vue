@@ -100,7 +100,7 @@ const remove = async (index: number): Promise<void> => {
       <tbody>
         <tr v-for="(row, index) in content?.bonuses ?? []" :key="row.id">
           <td class="w-14">
-            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand">
+            <span class="inline-flex h-9 w-9 items-center justify-center bg-brand-50 text-brand">
               <i class="fa-solid text-sm" :class="bonusGlyph(row.icon)" aria-hidden="true"></i>
             </span>
           </td>
@@ -138,11 +138,11 @@ const remove = async (index: number): Promise<void> => {
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Заголовок
-          <input v-model="editor.title" type="text" required class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.title" type="text" required class="input input-bordered h-10" />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Описание
-          <textarea v-model="editor.description" rows="3" class="textarea textarea-bordered rounded-2xl"></textarea>
+          <textarea v-model="editor.description" rows="3" class="textarea textarea-bordered"></textarea>
         </label>
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Направления</legend>

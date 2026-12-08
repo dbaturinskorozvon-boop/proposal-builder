@@ -80,7 +80,7 @@ const csvHref = computed(() => exportCsvHref(filters));
 <template>
   <section class="space-y-4">
     <form
-      class="flex flex-wrap items-end gap-3 rounded-2xl border border-base-300 bg-base-100 p-4"
+      class="flex flex-wrap items-end gap-3 border border-base-300 bg-base-100 p-4"
       @submit.prevent="reload"
     >
       <div class="w-44">
@@ -102,7 +102,7 @@ const csvHref = computed(() => exportCsvHref(filters));
       >
     </form>
 
-    <p v-if="error" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-4 text-sm text-error">
+    <p v-if="error" role="alert" class="border border-error/40 bg-error/10 p-4 text-sm text-error">
       {{ error }}
     </p>
 

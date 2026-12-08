@@ -119,16 +119,16 @@ const remove = async (index: number): Promise<void> => {
             type="text"
             required
             :disabled="editorIndex !== null"
-            class="input input-bordered h-10 rounded-full"
+            class="input input-bordered h-10"
           />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Название
-          <input v-model="editor.name" type="text" required class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.name" type="text" required class="input input-bordered h-10" />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Подпись для карточек
-          <input v-model="editor.label" type="text" class="input input-bordered h-10 rounded-full" />
+          <input v-model="editor.label" type="text" class="input input-bordered h-10" />
         </label>
         <div class="flex justify-end gap-2">
           <KpButton variant="secondary" @click="editorOpen = false"

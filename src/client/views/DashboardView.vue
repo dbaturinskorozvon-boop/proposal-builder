@@ -47,18 +47,18 @@ const points = computed(() => stats.value?.daily.map((row) => row.count) ?? []);
 
 <template>
   <section class="space-y-6">
-    <p v-if="error" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-4 text-sm text-error">
+    <p v-if="error" role="alert" class="border border-error/40 bg-error/10 p-4 text-sm text-error">
       {{ error }}
     </p>
     <template v-else-if="loading">
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div v-for="n in 4" :key="n" class="rounded-2xl border border-base-300 bg-base-100 p-5">
+        <div v-for="n in 4" :key="n" class="border border-base-300 bg-base-100 p-5">
           <span class="kp-skeleton block h-4 w-24"></span>
           <span class="kp-skeleton mt-3 block h-8 w-32"></span>
           <span class="kp-skeleton mt-2 block h-3 w-20"></span>
         </div>
       </div>
-      <div class="rounded-2xl border border-base-300 bg-base-100 p-5">
+      <div class="border border-base-300 bg-base-100 p-5">
         <span class="kp-skeleton block h-6 w-56"></span>
         <span class="kp-skeleton mt-4 block h-24 w-full"></span>
       </div>
@@ -96,7 +96,7 @@ const points = computed(() => stats.value?.daily.map((row) => row.count) ?? []);
         </button>
       </div>
 
-      <div class="rounded-2xl border border-base-300 bg-base-100 p-5">
+      <div class="border border-base-300 bg-base-100 p-5">
         <div class="flex items-baseline justify-between">
           <h2 class="text-base font-semibold text-ink">Генерации КП по дням</h2>
           <span class="text-xs text-ink/75">

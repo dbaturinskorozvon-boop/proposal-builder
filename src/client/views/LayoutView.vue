@@ -51,13 +51,13 @@ const signOut = async (): Promise<void> => {
 </script>
 
 <template>
-  <div class="flex min-h-screen bg-base-200">
+  <div class="flex min-h-screen bg-gradient-to-br from-brand-50 via-base-200 to-base-200">
     <KpSidebar :groups="groups" :current="current" />
     <div class="flex min-w-0 flex-1 flex-col">
       <header class="flex items-center justify-between border-b border-base-300 bg-base-100 px-8 py-4">
-        <h1 class="text-xl font-semibold text-ink">{{ title }}</h1>
+        <h1 class="text-2xl font-black tracking-tight text-ink">{{ title }}</h1>
         <div class="flex items-center gap-4">
-          <span class="text-sm text-ink/70">{{ session.user?.email }}</span>
+          <span class="text-sm text-ink-mute">{{ session.user?.email }}</span>
           <KpButton variant="secondary" size="small" @click="signOut">Выйти</KpButton>
         </div>
       </header>

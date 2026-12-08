@@ -280,12 +280,12 @@ const printKp = (): void => {
         <p v-if="loadError" role="alert" class="mt-4 border border-error/40 bg-error/10 p-3 text-sm text-error">
           {{ loadError }}
         </p>
-        <div class="mt-5 flex gap-1 rounded-full bg-base-200 p-1">
+        <div class="mt-5 flex gap-1 bg-base-200 p-1">
           <button
             v-for="tab in PRODUCT_TABS"
             :key="tab.id"
             type="button"
-            class="flex-1 rounded-full px-4 py-1.5 text-sm font-semibold transition"
+            class="flex-1 px-4 py-1.5 text-sm font-semibold transition"
             :class="
               builderState.meta.proposalType === tab.id
                 ? 'bg-base-100 text-ink shadow-sm'
@@ -803,9 +803,9 @@ const printKp = (): void => {
       <div class="bg-gradient-to-br from-brand-50 via-base-200 to-base-200 px-6 py-6">
         <div class="mx-auto max-w-5xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]">
           <div class="relative overflow-hidden bg-gradient-to-br from-ink-deep to-ink p-6 text-base-100">
-            <div class="pointer-events-none absolute -right-12 -top-20 size-56 rounded-full bg-brand/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-12 -top-20 size-56 bg-brand/20 blur-3xl"></div>
             <div
-              class="pointer-events-none absolute -bottom-24 left-1/3 size-48 rounded-full bg-base-100/10 blur-3xl"
+              class="pointer-events-none absolute -bottom-24 left-1/3 size-48 bg-base-100/10 blur-3xl"
             ></div>
             <span
               aria-hidden="true"
@@ -830,7 +830,7 @@ const printKp = (): void => {
           <div class="space-y-6 p-8">
             <div v-if="totals">
               <h2 class="flex items-center gap-2 text-base font-bold text-ink">
-                <span class="text-sm font-black tabular-nums text-brand">01</span>Тарификация в сервисе
+                <span class="text-sm font-black tabular-nums text-ink">01</span>Тарификация в сервисе
               </h2>
               <div class="mt-3 bg-base-200/70 p-4">
                 <p class="text-sm font-semibold text-ink">
@@ -849,7 +849,7 @@ const printKp = (): void => {
                   >
                     <span
                       v-if="String(builderState.calc.period ?? '') === card.period"
-                      class="kp-chip absolute -top-3 left-1/2 -translate-x-1/2 bg-brand text-base-100"
+                      class="kp-chip absolute -top-3 left-1/2 -translate-x-1/2 bg-ink text-base-100"
                     >
                       Ваш тариф
                     </span>
@@ -860,7 +860,7 @@ const printKp = (): void => {
                     <p class="mt-1 text-xs text-ink-mute">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
                     <p class="mt-4 border-t border-base-300 pt-2 text-xs text-ink-mute">Итого к оплате:</p>
                     <p class="mb-3 mt-1 text-lg font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
-                    <span v-if="card.saving > 0" class="kp-chip mt-auto bg-brand text-white">
+                    <span v-if="card.saving > 0" class="kp-chip mt-auto bg-ink text-base-100">
                       Выгода {{ formatMoney(card.saving) }}
                     </span>
                     <span v-else class="kp-chip mt-auto bg-base-200 text-ink-mute">Базовая цена</span>
@@ -872,7 +872,7 @@ const printKp = (): void => {
             <div class="bg-base-200/70 p-4">
               <div class="flex items-center justify-between gap-4">
                 <h2 class="flex items-center gap-2 text-base font-bold text-ink">
-                  <span class="text-sm font-black tabular-nums text-brand">02</span>Дополнительные услуги
+                  <span class="text-sm font-black tabular-nums text-ink">02</span>Дополнительные услуги
                 </h2>
                 <p class="text-xs text-ink-mute">в месяц · за {{ periodLabel }}</p>
               </div>

@@ -69,7 +69,7 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
 <template>
   <section class="space-y-4">
     <form
-      class="flex flex-wrap items-end gap-3 rounded-2xl border border-base-300 bg-base-100 p-4"
+      class="flex flex-wrap items-end gap-3 border border-base-300 bg-base-100 p-4"
       @submit.prevent="reload"
     >
       <label class="flex w-44 flex-col gap-1 text-sm">
@@ -98,7 +98,7 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
       <KpButton type="submit" :disabled="loading">Применить</KpButton>
     </form>
 
-    <p v-if="error" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-4 text-sm text-error">
+    <p v-if="error" role="alert" class="border border-error/40 bg-error/10 p-4 text-sm text-error">
       {{ error }}
     </p>
 

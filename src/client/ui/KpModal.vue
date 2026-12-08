@@ -19,9 +19,9 @@ const onOpenChange = (next: boolean): void => {
     <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-40 bg-ink-deep/50" />
       <DialogContent
-        class="fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[min(92vw,36rem)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-2xl border border-base-300 bg-base-100 p-6 shadow-xl focus:outline-none"
+        class="fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[min(92vw,36rem)] -translate-x-1/2 -translate-y-1/2 overflow-auto border border-base-300 bg-base-100 p-6 shadow-xl focus:outline-none"
       >
-        <DialogTitle class="text-lg font-semibold text-ink">{{ props.title }}</DialogTitle>
+        <DialogTitle class="text-xl font-bold tracking-tight text-ink">{{ props.title }}</DialogTitle>
         <div class="mt-3 [&_.input]:w-full [&_.select]:w-full [&_.textarea]:w-full">
           <slot />
         </div>

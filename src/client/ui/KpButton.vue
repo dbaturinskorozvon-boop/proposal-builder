@@ -6,7 +6,7 @@
  * Цвет контурных задаётся переменной daisyUI --btn-color через arbitrary-свойство Tailwind —
  * это производная фреймворка, а не рукописное правило поверх него.
  * Отключённое состояние рисует сам daisyUI (.btn:disabled — серая подложка без обводки).
- * Размеры btn-sm/md из daisyUI; rounded-full приходит из темы (--radius-field).
+ * Размеры btn-sm/md из daisyUI; приходит из темы (--radius-field).
  */
 const props = withDefaults(
   defineProps<{

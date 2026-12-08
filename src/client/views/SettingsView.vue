@@ -51,7 +51,7 @@ const short = (sha: string): string => sha.slice(0, 10);
 
 <template>
   <section class="space-y-4">
-    <p v-if="error" role="alert" class="rounded-2xl border border-error/40 bg-error/10 p-4 text-sm text-error">
+    <p v-if="error" role="alert" class="border border-error/40 bg-error/10 p-4 text-sm text-error">
       {{ error }}
     </p>
     <p v-else-if="loading" class="text-sm text-ink/75">Загружаем историю…</p>

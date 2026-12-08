@@ -31,13 +31,13 @@ const SECTION_ICONS: Record<string, string> = {
       <KpLogo on-dark />
     </a>
     <nav aria-label="Разделы" class="mt-6 flex flex-col">
-      <div v-for="group in props.groups" :key="group.title" class="mt-4 flex flex-col">
+      <div v-for="group in props.groups" :key="group.title" class="mt-4 flex flex-col border-t border-base-100/10 pt-4">
         <p class="px-6 pb-2 text-xs uppercase tracking-wide text-base-100/60">{{ group.title }}</p>
         <a
           v-for="item in group.items"
           :key="item.id"
           :href="item.href"
-          class="mx-3 flex items-center gap-3 rounded-full px-4 py-2 text-sm"
+          class="mx-3 flex items-center gap-3 px-4 py-2 text-sm"
           :class="item.id === props.current ? 'bg-brand text-base-100 shadow-sm' : 'hover:bg-white/10'"
           :aria-current="item.id === props.current ? 'page' : undefined"
         >
