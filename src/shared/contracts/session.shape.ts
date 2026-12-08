@@ -1,6 +1,6 @@
 import type { Infer } from "superstruct";
 import { flag, int, list, maybeNumber, nullableText, oneOf, shape, text } from "../shape";
-import { roles } from "./users.shape";
+import { roles } from "./roles";
 
 /**
  * Ответ сервера о учётке: плоский JSON `/api/me` и `/api/login` (toUserJson на сервере).

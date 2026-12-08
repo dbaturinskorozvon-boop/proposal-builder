@@ -23,6 +23,20 @@ export const setUnauthorizedHandler = (handler: (() => void) | null): void => {
   onUnauthorized = handler;
 };
 
+/**
+ * Query-строка для фильтров: undefined и пустые строки пропускаются, значения приводятся к
+ * строкам. Один билдер на все сервисы, иначе копии разъедутся и фильтры перестанут совпадать.
+ */
+export const searchQuery = (params: Record<string, string | number | undefined>): string => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === "") continue;
+    search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+};
+
 const errorMessage = (body: unknown, status: number): string => {
   if (body !== null && typeof body === "object") {
     const record = body as Record<string, unknown>;

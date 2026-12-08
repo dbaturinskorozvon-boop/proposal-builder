@@ -1,7 +1,10 @@
 import type { Infer } from "superstruct";
+import { union } from "superstruct";
 import { flag, list, maybe, maybeNumber, nullableText, oneOf, shape, text } from "../shape";
+import { userShape } from "./session.shape";
+import { roles } from "./roles";
 
-export const roles = ["superadmin", "rop", "manager"];
+export { roles };
 
 /**
  * Тело создания учётки. Схема приводит любое тело к виду (email вместо числа — строка,
@@ -39,3 +42,19 @@ export const resetPasswordShape = shape({
   password: text(""),
 });
 export type ResetPasswordInput = Infer<typeof resetPasswordShape>;
+
+/**
+ * Ответы разделов «Пользователи»: список учёток, выданный пароль (однократно) и факт разблокировки.
+ * Пароль приходит только когда сервер его сгенерировал или принял явный — иначе поля нет.
+ */
+export const usersListShape = shape({ rows: list(userShape) });
+export type UsersList = Infer<typeof usersListShape>;
+
+export const issuedPasswordShape = shape({ password: text(), generated: flag() });
+export type IssuedPassword = Infer<typeof issuedPasswordShape>;
+
+/** Создание: сервер возвращает учётку, а при сгенерированном пароле — ещё и его. */
+export const createdUserShape = union([userShape, issuedPasswordShape]);
+export type CreatedUser = Infer<typeof createdUserShape>;
+
+export const unlockShape = shape({ ok: flag() });

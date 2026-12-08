@@ -1,5 +1,13 @@
 import type { Infer } from "superstruct";
-import { int, list, nullableText, shape, text } from "@shared/shape";
+import {
+  catalogHistoryShape,
+  catalogMutationShape,
+  catalogRestoreShape,
+  catalogSaveShape,
+  type CatalogHistory,
+  type CatalogMutation,
+} from "@shared/contracts/catalog.shape";
+import { int, jsonTree, list, nullableText, shape, text } from "@shared/shape";
 import { request } from "../core";
 
 /**
@@ -13,10 +21,50 @@ export const catalogDocShape = shape({
 });
 export type CatalogDoc = Infer<typeof catalogDocShape>;
 
-const managerShape = shape({ id: int(), name: text(), directions: list(text()) });
-const directionShape = shape({ id: text(), name: text() });
+const managerShape = shape({
+  id: int(),
+  name: text(),
+  email: nullableText(),
+  phone: nullableText(),
+  telegram: nullableText(),
+  max: nullableText(),
+  photo: nullableText(),
+  directions: list(text()),
+});
+const directionShape = shape({ id: text(), name: text(), label: nullableText() });
+const offerBonusShape = shape({
+  title: text(),
+  intro: nullableText(),
+  items: list(text()),
+});
+const specialOfferShape = shape({
+  id: text(),
+  title: text(),
+  description: nullableText(),
+  directions: list(text()),
+  bonuses: list(offerBonusShape),
+});
+const bonusShape = shape({
+  id: text(),
+  icon: nullableText(),
+  title: text(),
+  description: nullableText(),
+  directions: list(text()),
+});
+/**
+ * Весь документ справочника: редактируемые срезы типизированы, служебные (тарифы, возможности,
+ * контакты) проходят через jsonTree и сохраняются как есть — правка менеджеров не задевает прайс.
+ */
 export const catalogContentShape = shape({
   managers: list(managerShape),
+  sharedContacts: jsonTree(),
+  clientProblems: jsonTree(),
+  specialOffers: list(specialOfferShape),
+  tariffs: jsonTree(),
+  features: jsonTree(),
+  discoveryProducts: jsonTree(),
+  bonuses: list(bonusShape),
+  clientLogos: jsonTree(),
   directions: list(directionShape),
 });
 export type CatalogContent = Infer<typeof catalogContentShape>;
@@ -29,3 +77,21 @@ export const decodeCatalog = (doc: CatalogDoc): CatalogContent => {
   const json: unknown = JSON.parse(new TextDecoder().decode(bytes));
   return catalogContentShape.create(json);
 };
+
+/** Сохранение справочника: sha текущей версии защищает от перезаписи чужой правки. */
+export const saveCatalog = (content: string, sha: string, message = ""): Promise<CatalogMutation> =>
+  request("/api/doc/data.json", catalogMutationShape, {
+    method: "PUT",
+    body: JSON.stringify(catalogSaveShape.create({ content, sha, message })),
+  });
+
+/** История версий справочника: массив строк без обёртки. */
+export const listCatalogHistory = (): Promise<CatalogHistory> =>
+  request("/api/doc/data.json/history", catalogHistoryShape);
+
+/** Возврат к версии по sha: сервер сам ставит replacedAt/replacedBy. */
+export const restoreCatalog = (sha: string): Promise<CatalogMutation> =>
+  request("/api/doc/data.json/restore", catalogMutationShape, {
+    method: "POST",
+    body: JSON.stringify(catalogRestoreShape.create({ sha })),
+  });
