@@ -13,6 +13,7 @@ import { HealthModule } from "./health/health.module";
 import { AmocrmModule } from "./amocrm/amocrm.module";
 import { SeedModule } from "./seed/seed.module";
 import { PagesModule } from "./pages/pages.module";
+import { AdminVueModule } from "./admin-vue/admin-vue.module";
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { PagesModule } from "./pages/pages.module";
     HealthModule,
     AmocrmModule,
     SeedModule,
+    AdminVueModule,
     PagesModule, // последним: его перехватывающий маршрут не должен затенить /api и /data.json
   ],
 })

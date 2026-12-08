@@ -1,0 +1,49 @@
+/* Точка входа стилей: Tailwind 4 + плагин daisyUI 5 + фирменная тема Skorozvon.
+   Токены взяты из скила skorozvon-design на сервере (references/tokens.md):
+   orange-600 #FF5F42 — акцент и CTA, sky-950 #0F344F — заголовки и тёмные панели,
+   blue-950 #202D48 — глубокий тёмный, slate — нейтральные фоны и рамки.
+   Кнопки и инпуты — rounded-full, карточки — rounded-2xl (канон скила). */
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: false;
+}
+
+@plugin "daisyui/theme" {
+  name: "skorozvon";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-primary: #ff5f42;
+  --color-primary-content: #ffffff;
+  --color-secondary: #0f344f;
+  --color-secondary-content: #ffffff;
+  --color-accent: #1c4b6a;
+  --color-accent-content: #ffffff;
+  --color-neutral: #0f344f;
+  --color-neutral-content: #ffffff;
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f6fa;
+  --color-base-300: #e0e2ea;
+  --color-base-content: #1a1a1a;
+  --color-info: #3498db;
+  --color-success: #1a7f4e;
+  --color-warning: #b45309;
+  --color-error: #f93a19;
+
+  /* канон скила: кнопки и поля — «таблетка», карточки — rounded-2xl */
+  --radius-selector: 9999px;
+  --radius-field: 9999px;
+  --radius-box: 1rem;
+}
+
+/* сырые токены для utility-классов вне daisyUI: bg-brand, text-ink … */
+@theme {
+  --color-brand: #ff5f42;
+  --color-brand-dark: #f93a19;
+  --color-brand-soft: #fbf8f7;
+  --color-ink: #0f344f;
+  --color-ink-deep: #202d48;
+  --color-ink-soft: #e2ecf4;
+}

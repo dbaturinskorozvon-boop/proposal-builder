@@ -27,3 +27,6 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
+
+# фронтенд Vue: сборка в public/vue отдаётся Nest'ом, в git её не хранят
+public/vue/

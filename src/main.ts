@@ -1,11 +1,13 @@
 import "reflect-metadata";
 import "./common/load-env";
+import express from "express";
 import { Logger, ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
 import { PROJECT_ROOT } from "./project-root";
 import { configureViewEngine } from "./views/view-engine";
+import { join } from "path";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: false });
@@ -23,6 +25,10 @@ async function bootstrap(): Promise<void> {
 
   // страницы отдаёт это же приложение, разметка — шаблонами из views/ (hbs, api/src/views)
   configureViewEngine(app, PROJECT_ROOT);
+
+  // Vue-приложение (public/vue): ассеты на /admin-vue/assets, index — контроллером;
+  // index: false, чтобы статика не подменяла index.html до того, как контроллер его отдаст
+  expressApp.use("/admin-vue", express.static(join(PROJECT_ROOT, "public", "vue"), { index: false }));
 
   const port = Number(process.env.PORT || 8080);
   await app.listen(port, "0.0.0.0");
