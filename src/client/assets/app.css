@@ -83,6 +83,13 @@
   input[type="number"] {
     @apply [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none;
   }
+  /* Контролы не наследуют служебные стили лейбла (uppercase, трекинг, mute-цвет):
+     значения читаются чернилами, placeholder остаётся приглушённым. */
+  .select,
+  .input,
+  .textarea {
+    @apply text-ink normal-case tracking-normal;
+  }
   h1,
   h2,
   h3 {

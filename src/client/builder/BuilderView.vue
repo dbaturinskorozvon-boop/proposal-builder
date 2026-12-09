@@ -618,6 +618,7 @@ const printKp = (): void => {
                   type="number"
                   min="0"
                   step="100"
+                  placeholder="3000"
                   class="input h-9"
                   @input="builderState.calc.minutesCount = ($event.target as HTMLInputElement).value"
                 />
