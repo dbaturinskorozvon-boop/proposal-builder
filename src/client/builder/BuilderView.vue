@@ -454,7 +454,7 @@ const printKp = (): void => {
             class="mt-5 border-t border-base-300 pt-5 first:mt-0 first:border-t-0 first:pt-0 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
           >
             <h2>1. Менеджер и клиент</h2>
-            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <div class="mt-4 grid gap-3 grid-cols-1">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Менеджер
                 <select
@@ -586,7 +586,7 @@ const printKp = (): void => {
             class="mt-5 border-t border-base-300 pt-5 first:mt-0 first:border-t-0 first:pt-0 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
           >
             <h2>4. Тарификация</h2>
-            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <div class="mt-4 grid gap-3 grid-cols-2">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Тариф лицензии
                 <select v-model="builderState.calc.tariff" class="select select-bordered h-9 focus:outline-none">
@@ -674,7 +674,7 @@ const printKp = (): void => {
                 пакетов.
               </p>
             </fieldset>
-            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <div class="mt-4 grid gap-3 grid-cols-2">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Для старта работы, ₽
                 <input
@@ -697,7 +697,7 @@ const printKp = (): void => {
                 />
               </label>
             </div>
-            <div v-if="internodShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4 sm:grid-cols-2">
+            <div v-if="internodShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Тариф интернод, ₽/мин
                 <input
@@ -758,7 +758,7 @@ const printKp = (): void => {
                 />
               </label>
             </div>
-            <div v-if="aiAmdShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4 sm:grid-cols-2">
+            <div v-if="aiAmdShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4">
               <label class="flex items-center gap-2 text-sm sm:col-span-2">
                 <input
                   type="checkbox"
@@ -800,7 +800,7 @@ const printKp = (): void => {
                 />
               </label>
             </div>
-            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <div class="mt-4 grid gap-3 grid-cols-2">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Входящих номеров
                 <input
@@ -877,10 +877,7 @@ const printKp = (): void => {
                 @change="builderState.calc.showAutoInformer = !builderState.calc.showAutoInformer"
               />
             </label>
-            <div
-              class="mt-4 grid gap-3 sm:grid-cols-2 transition-opacity"
-              :class="builderState.calc.showAutoInformer ? '' : 'kp-dim'"
-            >
+            <div class="mt-4 grid gap-3 transition-opacity" :class="builderState.calc.showAutoInformer ? '' : 'kp-dim'">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Контактов
                 <input
@@ -978,7 +975,7 @@ const printKp = (): void => {
                   {{ label }}
                 </label>
               </div>
-              <div class="grid gap-3 sm:grid-cols-2">
+              <div class="grid gap-3 grid-cols-2">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Контактов
                   <input
@@ -1083,7 +1080,7 @@ const printKp = (): void => {
                     <p class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                       {{ scenario.title }}
                     </p>
-                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                    <div class="mt-2 grid gap-3 grid-cols-2">
                       <label
                         class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute"
                       >
@@ -1132,7 +1129,7 @@ const printKp = (): void => {
               />
             </label>
             <div class="mt-4 space-y-3 transition-opacity" :class="builderState.calc.aiTrainerEnabled ? '' : 'kp-dim'">
-              <div class="grid gap-3 sm:grid-cols-2">
+              <div class="grid gap-3 grid-cols-2">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Тариф
                   <select
@@ -1193,10 +1190,7 @@ const printKp = (): void => {
                 @change="builderState.calc.scoringToggle = !builderState.calc.scoringToggle"
               />
             </label>
-            <div
-              class="mt-4 grid gap-3 transition-opacity sm:grid-cols-4"
-              :class="builderState.calc.scoringToggle ? '' : 'kp-dim'"
-            >
+            <div class="mt-4 grid gap-3 transition-opacity" :class="builderState.calc.scoringToggle ? '' : 'kp-dim'">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 База, номеров
                 <input
@@ -1294,7 +1288,7 @@ const printKp = (): void => {
             class="mt-5 border-t border-base-300 pt-5 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
           >
             <h2>Сервисные</h2>
-            <div class="mt-4 grid gap-3 sm:grid-cols-3">
+            <div class="mt-4 grid gap-3 grid-cols-1">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Тариф лицензии
                 <select v-model="builderState.calc.serviceTariff" class="select select-bordered h-9 focus:outline-none">
@@ -1321,57 +1315,52 @@ const printKp = (): void => {
                 </select>
               </label>
             </div>
-            <fieldset class="mt-4">
-              <legend class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">Показывать в КП</legend>
-              <div class="mt-2 flex flex-wrap gap-3">
-                <label
-                  v-for="period in SERVICE_PERIODS"
-                  :key="period"
-                  class="flex cursor-pointer items-center gap-2 text-sm text-ink/75"
-                >
-                  <input
-                    type="checkbox"
-                    class="kp-check"
-                    :checked="serviceVisible(period)"
-                    @change="toggleServicePeriod(period)"
-                  />
-                  {{ period === "daily" ? "Ежедневно" : `${period} мес.` }}
+            <div class="mt-4 space-y-2">
+              <p class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">Пакеты в КП</p>
+              <div v-for="period in SERVICE_PERIODS" :key="period" class="border border-base-300 bg-base-200/60 p-3">
+                <label class="flex cursor-pointer items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-ink">
+                    {{ period === "daily" ? "Ежедневно" : `${period} мес.` }}
+                  </span>
+                  <span class="flex items-center gap-2 text-xs text-ink-mute">
+                    показывать
+                    <input
+                      type="checkbox"
+                      class="kp-check"
+                      :checked="serviceVisible(period)"
+                      @change="toggleServicePeriod(period)"
+                    />
+                  </span>
                 </label>
+                <div class="mt-2 grid grid-cols-2 gap-2">
+                  <label
+                    class="flex flex-col gap-1 text-[0.68rem] font-semibold uppercase tracking-[0.06em] text-ink-mute"
+                  >
+                    Цена за польз., ₽
+                    <input
+                      :value="servicePriceValue(period)"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      class="input h-8"
+                      @input="setServicePrice(period, ($event.target as HTMLInputElement).value)"
+                    />
+                  </label>
+                  <label
+                    class="flex flex-col gap-1 text-[0.68rem] font-semibold uppercase tracking-[0.06em] text-ink-mute"
+                  >
+                    Бонус, дней
+                    <input
+                      :value="String(serviceBonusDays(period))"
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="input h-8"
+                      @input="setServiceBonusDays(period, ($event.target as HTMLInputElement).value)"
+                    />
+                  </label>
+                </div>
               </div>
-            </fieldset>
-            <div class="mt-4 grid gap-3 sm:grid-cols-4">
-              <label
-                v-for="period in SERVICE_PERIODS"
-                :key="period"
-                class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute"
-              >
-                Цена за пользователя, {{ period === "daily" ? "₽/мес" : `₽ за ${period} мес.` }}
-                <input
-                  :value="servicePriceValue(period)"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  class="input h-9"
-                  @input="setServicePrice(period, ($event.target as HTMLInputElement).value)"
-                />
-              </label>
-            </div>
-            <div class="mt-4 grid gap-3 sm:grid-cols-4">
-              <label
-                v-for="period in SERVICE_PERIODS"
-                :key="period"
-                class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute"
-              >
-                Бонус, дней
-                <input
-                  :value="String(serviceBonusDays(period))"
-                  type="number"
-                  min="0"
-                  step="1"
-                  class="input h-9"
-                  @input="setServiceBonusDays(period, ($event.target as HTMLInputElement).value)"
-                />
-              </label>
             </div>
             <label class="mt-4 flex cursor-pointer items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">AI-АМД (автообзвон)</span>
@@ -1386,7 +1375,7 @@ const printKp = (): void => {
               class="mt-3 space-y-3 transition-opacity"
               :class="builderState.calc.serviceAiAmdEnabled ? '' : 'kp-dim'"
             >
-              <div class="grid gap-3 sm:grid-cols-3">
+              <div class="grid gap-3 grid-cols-2">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Режим
                   <select

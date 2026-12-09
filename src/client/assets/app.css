@@ -79,6 +79,10 @@
   body {
     @apply text-ink antialiased;
   }
+  /* Числовые поля без крутых стрелок: узкая колонка формы и так тесная */
+  input[type="number"] {
+    @apply [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none;
+  }
   h1,
   h2,
   h3 {
