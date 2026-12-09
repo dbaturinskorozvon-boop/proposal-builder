@@ -19,6 +19,7 @@ import {
 import type { ProposalCard } from "../api/services/proposals";
 import { KpButton, KpDateField, KpLogo, KpModal, KpToastHost, notify } from "../ui";
 import { formatMoney, formatNumber, formatDate, formatDateLong } from "../format";
+import { kor2CalcDetails } from "@shared/pricing";
 import { ABOUT_SERVICE, ADVANTAGES, PARSING_PARTNERS, START_STEPS, USAGE, VALIDITY_DAYS } from "./document-content";
 
 /**
@@ -34,8 +35,6 @@ const TELEPHONY_OPTIONS: { id: string; label: string }[] = [
   { id: "md_max_fix", label: "Максимум, фикс" },
   { id: "internod", label: "Интернод" },
 ];
-
-const PERIODS = ["3", "6", "12", "daily"];
 
 const TEMPLATE_ROBOT_LABELS: Record<string, string> = {
   informer: "Информатор",
@@ -121,6 +120,9 @@ const pickManager = (name: string): void => {
 
 const problems = computed(() => asStringList(content.value?.clientProblems));
 
+/** Разбивка расчётов автоинформатора и шаблонных роботов для документа КП. */
+const calcDetails = computed(() => kor2CalcDetails(builderState.calc));
+
 /** Срок действия документа: дата создания + 14 дней, как в оригинале КП. */
 const validityDate = computed(() => {
   const base = builderState.meta.createdAt ? new Date(builderState.meta.createdAt) : null;
@@ -164,6 +166,20 @@ const tariffLabel = computed(() => {
 
 /** Карточки тарифов превью: цена за период из справочника, как в исходном документе КП. */
 const PERIOD_CARDS = ["daily", "3", "6", "12"];
+/** Пакеты, которые показываем клиенту: галочки как в оригинале (pkgVisible*), период — самый младший из видимых. */
+const visiblePeriod = (period: string): boolean => {
+  const map = (builderState.calc.visiblePeriods ?? {}) as Record<string, unknown>;
+  return map[period] !== false;
+};
+const visiblePeriodList = computed(() => PERIOD_CARDS.filter(visiblePeriod));
+const togglePeriod = (period: string): void => {
+  const map = { ...((builderState.calc.visiblePeriods ?? {}) as Record<string, unknown>) };
+  map[period] = !visiblePeriod(period);
+  if (!Object.values(map).some(Boolean)) map[period] = true;
+  builderState.calc.visiblePeriods = map;
+  const smallest = PERIOD_CARDS.find(visiblePeriod);
+  if (smallest) builderState.calc.period = smallest;
+};
 const periodCards = computed(() => {
   const tariffs = (catalog.value?.tariffs ?? {}) as Record<string, unknown>;
   const licenses = (tariffs.operatorLicense ?? {}) as Record<string, Record<string, number>>;
@@ -171,7 +187,7 @@ const periodCards = computed(() => {
   const operators = Number(builderState.calc.operatorsCount) || 0;
   const perUser = (period: string): number => Number(licenses[tariff]?.[period] ?? 0);
   const dailyMonthly = perUser("daily") * 30 * operators;
-  return PERIOD_CARDS.map((period) => {
+  return PERIOD_CARDS.filter(visiblePeriod).map((period) => {
     // daily хранит суточную цену за пользователя, в месячную превью умножает на 30
     const factor = period === "daily" ? 30 : 1;
     const perUserMonthly = perUser(period) * factor;
@@ -399,7 +415,7 @@ const printKp = (): void => {
                 Период
                 <select v-model="builderState.calc.period" class="select select-bordered h-9 focus:outline-none">
                   <option value="">Не выбран</option>
-                  <option v-for="period in PERIODS" :key="period" :value="period">
+                  <option v-for="period in visiblePeriodList" :key="period" :value="period">
                     {{ period === "daily" ? "Ежедневно (90 дней)" : `${period} мес.` }}
                   </option>
                 </select>
@@ -452,6 +468,51 @@ const printKp = (): void => {
                 </label>
               </div>
             </details>
+            <fieldset class="mt-4">
+              <legend class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">Показывать в КП</legend>
+              <div class="mt-2 flex flex-wrap gap-3">
+                <label
+                  v-for="period in PERIOD_CARDS"
+                  :key="period"
+                  class="flex cursor-pointer items-center gap-2 text-sm text-ink/75"
+                >
+                  <input
+                    type="checkbox"
+                    class="kp-check"
+                    :checked="visiblePeriod(period)"
+                    @change="togglePeriod(period)"
+                  />
+                  {{ period === "daily" ? "Ежедневно" : `${period} мес.` }}
+                </label>
+              </div>
+              <p class="mt-1 text-xs text-ink-mute normal-case">
+                Отключите пакеты, которые не нужно показывать клиенту. Выгода считается от самого младшего из включённых
+                пакетов.
+              </p>
+            </fieldset>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Для старта работы, ₽
+                <input
+                  :value="String(builderState.calc.startAmount ?? '')"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  placeholder="15000"
+                  class="input h-9"
+                  @input="builderState.calc.startAmount = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Пояснение к старту
+                <input
+                  :value="String(builderState.calc.startAmountDesc ?? '')"
+                  type="text"
+                  class="input h-9"
+                  @input="builderState.calc.startAmountDesc = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+            </div>
             <div v-if="internodShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4 sm:grid-cols-2">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Тариф интернод, ₽/мин
@@ -746,6 +807,29 @@ const printKp = (): void => {
                   />
                 </label>
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Дозвон, %
+                  <input
+                    :value="String(builderState.calc.templateRobotsAnswerRate ?? '')"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    class="input h-9"
+                    @input="builderState.calc.templateRobotsAnswerRate = ($event.target as HTMLInputElement).value"
+                  />
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Диалог, сек
+                  <input
+                    :value="String(builderState.calc.templateRobotsDialogSeconds ?? '')"
+                    type="number"
+                    min="0"
+                    step="1"
+                    class="input h-9"
+                    @input="builderState.calc.templateRobotsDialogSeconds = ($event.target as HTMLInputElement).value"
+                  />
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Телефония роботов
                   <select
                     v-model="builderState.calc.templateRobotTelephony"
@@ -995,6 +1079,43 @@ const printKp = (): void => {
                   <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
                 </div>
               </dl>
+            </div>
+            <div v-if="Number(builderState.calc.startAmount) > 0" class="border border-base-300 bg-base-200/60 p-5">
+              <div class="flex items-start justify-between gap-6">
+                <div>
+                  <h3 class="text-sm font-bold text-ink">Для старта работы</h3>
+                  <p class="mt-1 text-xs whitespace-pre-line text-ink-mute">{{ builderState.calc.startAmountDesc }}</p>
+                </div>
+                <span class="text-lg font-black tabular-nums text-ink">
+                  {{ formatMoney(Number(builderState.calc.startAmount)) }}
+                </span>
+              </div>
+            </div>
+            <div v-if="calcDetails.ai || calcDetails.tr">
+              <template v-if="calcDetails.ai">
+                <h2 class="text-base font-bold text-ink">Расчет — автоинформатор</h2>
+                <ul class="mt-2 space-y-1 text-sm">
+                  <li v-for="row in calcDetails.ai.rows" :key="row.name" class="flex justify-between gap-4">
+                    <span class="text-ink-mute">{{ row.name }} · {{ row.desc }}</span>
+                    <span class="tabular-nums text-ink">{{ formatMoney(row.total) }}</span>
+                  </li>
+                </ul>
+              </template>
+              <template v-if="calcDetails.tr">
+                <h2 class="mt-4 text-base font-bold text-ink">Расчет — шаблонные роботы</h2>
+                <ul class="mt-2 space-y-1 text-sm">
+                  <li v-for="row in calcDetails.tr.templates" :key="row.name" class="flex justify-between gap-4">
+                    <span class="text-ink-mute">{{ row.name }} · {{ row.desc }}</span>
+                    <span class="tabular-nums text-ink">{{ formatMoney(row.total) }}</span>
+                  </li>
+                  <li v-if="calcDetails.tr.traffic" class="flex justify-between gap-4">
+                    <span class="text-ink-mute"
+                      >{{ calcDetails.tr.traffic.name }} · {{ calcDetails.tr.traffic.desc }}</span
+                    >
+                    <span class="tabular-nums text-ink">{{ formatMoney(calcDetails.tr.traffic.total) }}</span>
+                  </li>
+                </ul>
+              </template>
             </div>
             <div v-if="builderState.meta.clientProblem">
               <h2 class="text-base font-bold text-ink">Задача</h2>

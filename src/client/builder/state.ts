@@ -19,6 +19,11 @@ export const emptyCalc = (): CalcInput =>
     atcType: "none",
     internodBilling: "per_minute",
     templateRobotTelephony: "own",
+    templateRobotsAnswerRate: 50,
+    templateRobotsDialogSeconds: 30,
+    visiblePeriods: { daily: true, "3": true, "6": true, "12": true },
+    startAmount: 0,
+    startAmountDesc: "Рекомендуемая сумма для внесения на баланс.\nЭтого хватит на первое время работы.",
   });
 
 export const builderState = reactive({
