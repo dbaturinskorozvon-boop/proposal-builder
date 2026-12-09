@@ -21,6 +21,8 @@ export default defineConfig({
   server: { proxy: { "/api": "http://localhost:8080" } },
   test: {
     environment: "jsdom",
-    include: ["**/*.spec.ts"],
+    // корень vite — src/client (сборка фронтенда), но спек-и есть и на сервере
+    // (src/proposals, src/catalog): сканируем весь src/, а не только client
+    include: ["../**/*.spec.ts"],
   },
 });
