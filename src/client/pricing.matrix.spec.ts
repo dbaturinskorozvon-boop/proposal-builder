@@ -195,7 +195,9 @@ const originalTotals = (state: State) => {
   const incomingSetup = incomingNumbers * ADMIN.tariffs.incomingNumber.setup;
   const incomingMonthly = incomingNumbers * ADMIN.tariffs.incomingNumber.monthly;
   const incomingAtcFixedPrice =
-    state.incomingAtcType === "incoming_atc" ? ADMIN.tariffs.incomingAtcFixed[String(periodMonths)] || 1500 : 0;
+    state.incomingAtcType === "incoming_atc"
+      ? (ADMIN.tariffs.incomingAtcFixed as Record<string, number>)[String(periodMonths)] || 1500
+      : 0;
   const incomingAtcMonthly = state.incomingAtcType === "incoming_atc" ? 1500 : 0;
   let atcTotal = 0;
   if (state.atcType !== "none") {
