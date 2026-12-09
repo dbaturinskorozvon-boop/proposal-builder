@@ -41,7 +41,7 @@ const pickManager = (name: string): void => {
           class="input h-9"
         />
         <span class="text-xs text-ink-mute normal-case tracking-normal"
-          >Ссылка из карточки сделки — по ней реестр узнаёт сделку и не столхнет две.</span
+          >Ссылка из карточки сделки — по ней реестр узнаёт сделку и не столкнётся две.</span
         >
       </label>
       <template v-if="builderState.meta.proposalType === 'discovery'">

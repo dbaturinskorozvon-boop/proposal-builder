@@ -62,12 +62,6 @@ export class PagesController {
     this.sendShell(res);
   }
 
-  /** /dev/ui — демонстрация ui-kit: тот же бандл, отдельный корневой компонент */
-  @Get("dev/ui")
-  devUiPage(@Res() res: Response): void {
-    this.sendShell(res);
-  }
-
   /**
    * /admin-vue/* — старый Vue-адрес: одна таблица редиректов на новые. Пустой хвост и
    * неизвестный раздел уезжают в /admin, конструктор — в корень, assets — на /assets
@@ -79,7 +73,6 @@ export class PagesController {
     let target = ADMIN_ROOT;
     if (tail === "builder") target = "/";
     else if (tail === "login" || tail === "password") target = `/${tail}`;
-    else if (tail === "dev/ui") target = "/dev/ui";
     else if (tail.startsWith("assets/")) target = `/${tail}`;
     else if (tail && sectionByPath(tail)) target = `${ADMIN_ROOT}/${tail}`;
     res.redirect(301, target);

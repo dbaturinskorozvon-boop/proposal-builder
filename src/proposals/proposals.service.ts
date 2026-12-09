@@ -20,7 +20,7 @@ import { DealSync } from "../entities/deal-sync.entity";
 import { normalizeItems } from "./items";
 import { recalcTotals, type CalcInput, type CatalogView, type RecalcTotals } from "../shared/pricing";
 
-/** тип КП -> направление. Совпадает с DIRECTIONS в admin.js; если придёт неизвестный — пишем как есть. */
+/** тип КП -> направление (отдел). Если придёт неизвестный тип — пишем как есть. */
 const TYPE_TO_DEPARTMENT: Record<string, string> = {
   skorozvon: "kor2",
   discovery: "discovery",

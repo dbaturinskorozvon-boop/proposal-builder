@@ -9,9 +9,10 @@ import "@fortawesome/fontawesome-free/css/fontawesome.css";
 import "@fortawesome/fontawesome-free/css/solid.css";
 import "@fortawesome/fontawesome-free/css/regular.css";
 
-// Демонстрация ui-kit живёт на /dev/ui: тот же бандл, отдельный корневой компонент.
-// Остальное — роутер админки: каркас, ленивые разделы, гарды сессии и роли.
-const isDevUi = location.pathname.replace(/\/+$/, "").endsWith("/dev/ui");
+// Демонстрация ui-kit (/dev/ui) — только для dev-сервера Vite: в продакшен-бандле
+// (import.meta.env.PROD) DevUi не рендерится. Остальное — роутер админки: каркас, ленивые
+// разделы, гарды сессии и роли.
+const isDevUi = !import.meta.env.PROD && location.pathname.replace(/\/+$/, "").endsWith("/dev/ui");
 const app = createApp(isDevUi ? DevUi : App);
 if (!isDevUi) app.use(router);
 app.mount("#app");

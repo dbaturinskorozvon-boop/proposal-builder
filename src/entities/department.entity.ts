@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryColumn } from "typeorm";
 
-/** Направления — они же отделы: id те же, что в админке (admin.js DIRECTIONS). */
+/** Направления — они же отделы: id те же, что в админке. */
 @Entity("departments")
 export class Department {
   @PrimaryColumn({ type: "text" })

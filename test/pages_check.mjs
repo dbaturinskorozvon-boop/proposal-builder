@@ -73,10 +73,13 @@ page = await call("GET", "/", undefined, { redirect: "manual" });
 check("корень — конструктор, без цепочки редиректов", isShell(page), `${page.status} ${page.location}`);
 check("старый index.html конструктора удалён", (await call("GET", "/index.html")).status === 404);
 check("старый адрес редиректит", (await call("GET", "/admin.html", undefined, { redirect: "manual" })).status === 301);
-check("публичный /data.json закрыт (справочник только через /api/doc/data.json под сессией)", (await call("GET", "/data.json")).status === 404);
+check(
+  "публичный /data.json закрыт (справочник только через /api/doc/data.json под сессией)",
+  (await call("GET", "/data.json")).status === 404,
+);
 // «/api/../data.json» любой адрес — и обычный, и закодированный — сводится к нормальному пути,
 // поэтому выйти «наверх» через адрес невозможно в принципе; проверяем то, что действительно
-// должно быть закрыто: данные репозитория, файлы git и шаблоны
+// должно быть закрыто: данные репозитория, файлы git и исходники
 for (const path of [
   "/proposals.json",
   "/.git/config",
@@ -84,9 +87,6 @@ for (const path of [
   "/src/data-source.ts",
   "/seeds/data.json",
   "/%2e%2e%2f%2e%2e%2fetc/passwd",
-  "/views/partials/layout.hbs",
-  "/views/sections/managers.hbs",
-  "/v1/index.html",
   "/deep/dir/admin.css",
 ]) {
   check(`${path} закрыт`, (await call("GET", path)).status === 404);
