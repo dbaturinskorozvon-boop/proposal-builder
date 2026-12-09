@@ -221,6 +221,7 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
             v-model="editor.email"
             type="email"
             required
+            placeholder="name@skorozvon.ru"
             :disabled="editingId !== null"
             class="input input-bordered h-10"
             @blur="editor.email = normalizeEmail(editor.email)"
@@ -238,7 +239,11 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
         </label>
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Отделы</legend>
-          <label v-for="(name, key) in departmentNames" :key="key" class="flex cursor-pointer items-center gap-2 text-sm">
+          <label
+            v-for="(name, key) in departmentNames"
+            :key="key"
+            class="flex cursor-pointer items-center gap-2 text-sm"
+          >
             <input
               type="checkbox"
               class="kp-check"

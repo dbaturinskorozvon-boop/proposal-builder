@@ -40,7 +40,13 @@ const submit = async (): Promise<void> => {
       <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-40" />
       <h1 class="mt-3 text-2xl font-black tracking-tight text-ink">Вход в админку КП</h1>
       <div class="mt-6 space-y-4">
-        <KpInput v-model="email" label="Почта" type="email" placeholder="name@skorozvon.ru" />
+        <KpInput
+          v-model="email"
+          label="Почта"
+          type="email"
+          placeholder="name@skorozvon.ru"
+          @focusout="email = normalizeEmail(email)"
+        />
         <KpInput v-model="password" label="Пароль" type="password" />
       </div>
       <p v-if="error" role="alert" class="mt-4 text-sm text-error">{{ error }}</p>

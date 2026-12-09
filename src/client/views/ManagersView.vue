@@ -145,6 +145,7 @@ const remove = async (index: number): Promise<void> => {
           <input
             v-model="editor.email"
             type="email"
+            placeholder="name@skorozvon.ru"
             class="input input-bordered h-10"
             @blur="editor.email = normalizeEmail(editor.email)"
           />
@@ -155,6 +156,7 @@ const remove = async (index: number): Promise<void> => {
             :value="editor.phone"
             type="text"
             inputmode="tel"
+            placeholder="+7 (999) 123-45-67"
             class="input input-bordered h-10"
             @input="editor.phone = maskPhone(($event.target as HTMLInputElement).value)"
           />
@@ -165,7 +167,11 @@ const remove = async (index: number): Promise<void> => {
         </label>
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Направления</legend>
-          <label v-for="row in content?.directions ?? []" :key="row.id" class="flex cursor-pointer items-center gap-2 text-sm">
+          <label
+            v-for="row in content?.directions ?? []"
+            :key="row.id"
+            class="flex cursor-pointer items-center gap-2 text-sm"
+          >
             <input
               type="checkbox"
               class="kp-check"
