@@ -9,12 +9,21 @@ import { toastState, dismiss } from "./toast";
       :key="item.id"
       role="status"
       aria-live="polite"
-      class="alert pointer-events-auto shadow-lg"
-      :class="item.ok ? 'alert-success' : 'alert-error'"
+      class="pointer-events-auto flex items-center gap-3 border border-base-300 bg-base-100 px-4 py-3 shadow-lg"
     >
-      <span class="flex-1 text-sm">{{ item.text }}</span>
-      <button type="button" class="btn btn-ghost btn-xs" aria-label="Закрыть уведомление" @click="dismiss(item.id)">
-        ×
+      <i
+        class="fa-solid text-base"
+        :class="item.ok ? 'fa-circle-check text-brand' : 'fa-circle-exclamation text-error'"
+        aria-hidden="true"
+      ></i>
+      <span class="flex-1 text-sm text-ink">{{ item.text }}</span>
+      <button
+        type="button"
+        class="flex size-6 cursor-pointer items-center justify-center text-ink-mute transition-colors hover:text-ink"
+        aria-label="Закрыть уведомление"
+        @click="dismiss(item.id)"
+      >
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
   </div>
