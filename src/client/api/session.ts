@@ -1,5 +1,5 @@
 import { reactive } from "vue";
-import type { SessionUserJson } from "@shared/contracts/session.shape";
+import type { SessionUserJson } from "@models/session.model";
 import { me } from "./services/auth";
 
 /**

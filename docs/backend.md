@@ -72,7 +72,7 @@ JSON типов не имеет, и внешний источник присыл
 валидации; `jsonTree` не пропускает циклы, функции, символы, BigInt и деревья сверх меры.
 
 Тело с фронта приходит через `ShapePipe` (`src/shape/shape.pipe.ts`) на схеме `proposalInput`
-(`src/shared/contracts/proposals.shape.ts`), ответы CRM — на схемах `src/shared/contracts/amocrm.shape.ts`. Ошибку
+(`src/models/proposals.model.ts`), ответы CRM — на схемах `src/models/amocrm.model.ts`. Ошибку
 бизнес-правила («укажите компанию») выдаёт сервис, и она одна. Любой сбой наружу собирает
 `src/common/all-exceptions.filter.ts`: `{"error": "…", "statusCode": …}` — без стека и без HTML.
 Проверки: `test/shape_check.mjs` (29) и `test/robust_check.mjs` (24, пальба мусором).

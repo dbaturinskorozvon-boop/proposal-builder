@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { object } from "superstruct";
 import { int, text } from "@shared/shape";
-import { okShape } from "@shared/contracts/session.shape";
+import { okShape } from "@models/session.model";
 import { KpApiError, request, searchQuery, setUnauthorizedHandler } from "./core";
 import { reply, stubFetch } from "./spec-support";
 

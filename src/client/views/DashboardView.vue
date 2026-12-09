@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { getStats } from "../api/services/stats";
-import type { StatsResponse } from "@shared/contracts/proposals.shape";
+import type { StatsResponse } from "@models/proposals.model";
 import { KpMetricCard, KpSparkline, KpTable } from "../ui";
 import { formatMoney, formatNumber, formatPercent } from "../format";
 

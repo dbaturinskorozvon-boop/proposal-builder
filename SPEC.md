@@ -65,18 +65,18 @@ PDF для клиента; каждая выдача попадает в рее�
 
 Первичный источник — [ТЗ заказчика](docs/TZ_admin_konstruktor_KP.md). Прямые решения владельца из первого треда уточняют реализацию: NestJS в корне, TypeORM и SQLite, серверные страницы с общим каркасом, обычный клиентский JS, существующая арифметика конструктора и только чтение боевой amoCRM.
 
-| Область | Спецификация | Раздел ТЗ |
-| --- | --- | --- |
-| Вход и сессия | [src/auth/SPEC.md](src/auth/SPEC.md) | 3.2, 3.8 |
-| Учётки и команды | [src/users/SPEC.md](src/users/SPEC.md) | 2, 3.2 |
-| Цены и версии | [src/catalog/SPEC.md](src/catalog/SPEC.md) | 3.4 |
-| Выдача, реестр и метрики | [src/proposals/SPEC.md](src/proposals/SPEC.md) | 3.3–3.8, 4 |
-| Состояние сделки | [src/amocrm/SPEC.md](src/amocrm/SPEC.md) | 4 |
-| Контракты JSON | [src/shape/SPEC.md](src/shape/SPEC.md) | 3.3, 3.4, 4 |
-| Журнал действий | [src/audit/SPEC.md](src/audit/SPEC.md) | 3.2, 3.7 |
-| Разделы кабинета | [src/pages/SPEC.md](src/pages/SPEC.md) | 3.5, 3.6 |
-| Конструктор и выдача PDF | [public/SPEC.md](public/SPEC.md) | 3.3–3.6 |
-| Хранение истории | [src/entities/SPEC.md](src/entities/SPEC.md) | 3.4, 3.7 |
+| Область                  | Спецификация                                   | Раздел ТЗ   |
+| ------------------------ | ---------------------------------------------- | ----------- |
+| Вход и сессия            | [src/auth/SPEC.md](src/auth/SPEC.md)           | 3.2, 3.8    |
+| Учётки и команды         | [src/users/SPEC.md](src/users/SPEC.md)         | 2, 3.2      |
+| Цены и версии            | [src/catalog/SPEC.md](src/catalog/SPEC.md)     | 3.4         |
+| Выдача, реестр и метрики | [src/proposals/SPEC.md](src/proposals/SPEC.md) | 3.3–3.8, 4  |
+| Состояние сделки         | [src/amocrm/SPEC.md](src/amocrm/SPEC.md)       | 4           |
+| Контракты JSON           | [src/shape/SPEC.md](src/shape/SPEC.md)         | 3.3, 3.4, 4 |
+| Журнал действий          | [src/audit/SPEC.md](src/audit/SPEC.md)         | 3.2, 3.7    |
+| Разделы кабинета         | [src/pages/SPEC.md](src/pages/SPEC.md)         | 3.5, 3.6    |
+| Конструктор и выдача PDF | [public/SPEC.md](public/SPEC.md)               | 3.3–3.6     |
+| Хранение истории         | [src/entities/SPEC.md](src/entities/SPEC.md)   | 3.4, 3.7    |
 
 ## Что ещё нужно для приёмки
 
@@ -110,7 +110,7 @@ PDF для клиента; каждая выдача попадает в рее�
 - Конструктор (`/` — корень сайта) повторяет концепт исходной страницы:controls слева,
   документ-превью справа (read-only), печать в PDF через `window.print()` + `@media print`
   (см. `src/client/builder/SPEC.md`).
-- Контракты — superstruct в `src/shared/contracts/`, типы через `Infer`; расчёт цен
+- Контракты — superstruct в `src/models/` (`*.model.ts`), типы через `Infer`; расчёт цен
   `src/shared/pricing/` (модули по блокам расчёта) один на сервер и клиент, серверный пересчёт сверяется в конструкторе.
 - Гейты: `npm run lint` → `npx tsc --noEmit` → `npm run build` → `npm run typecheck:web` →
   `npm run test:unit` (Vitest) → `npx jest -c test/jest-e2e.json` → `./test/checks.sh all`

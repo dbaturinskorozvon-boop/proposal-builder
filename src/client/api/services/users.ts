@@ -6,8 +6,8 @@ import {
   type CreatedUser,
   type IssuedPassword,
   type UsersList,
-} from "@shared/contracts/users.shape";
-import { userShape, type SessionUserJson } from "@shared/contracts/session.shape";
+} from "@models/users.model";
+import { userShape, type SessionUserJson } from "@models/session.model";
 import { request } from "../core";
 
 /** Роль из общей таблицы: клиент не выдумывает новых ролей. */

@@ -16,8 +16,9 @@
     "baseUrl": "../..",
     "paths": {
       "@/*": ["src/client/*"],
-      "@shared/*": ["src/shared/*"]
+      "@shared/*": ["src/shared/*"],
+      "@models/*": ["src/models/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.vue", "../shared/**/*.ts"]
+  "include": ["**/*.ts", "**/*.vue", "../shared/**/*.ts", "../models/**/*.ts"]
 }

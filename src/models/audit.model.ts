@@ -1,5 +1,5 @@
 import type { Infer } from "superstruct";
-import { int, list, maybeNumber, nullableText, shape, text } from "../shape";
+import { int, list, maybeNumber, nullableText, shape, text } from "../shared/shape";
 
 /**
  * Строка журнала и огибающая /api/audit: фильтры (action, actor, from, to) и пагинация

@@ -1,5 +1,5 @@
 import type { Infer } from "superstruct";
-import { shape, text } from "../shape";
+import { shape, text } from "../shared/shape";
 
 /**
  * Тело входа. Схемы приводят что угодно к строгому виду (null вместо объекта — объект с

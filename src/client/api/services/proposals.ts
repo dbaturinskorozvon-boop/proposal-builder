@@ -6,7 +6,7 @@ import {
   proposalsListShape,
   type ProposalRow,
   type ProposalsList,
-} from "@shared/contracts/proposals.shape";
+} from "@models/proposals.model";
 import { request, searchQuery } from "../core";
 
 /** Фильтры реестра и отчёта: окно, менеджер и пагинация живут на сервере. */

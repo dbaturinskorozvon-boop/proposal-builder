@@ -11,7 +11,7 @@ import {
   CreateUserInput,
   UpdateUserInput,
   ResetPasswordInput,
-} from "../shared/contracts/users.shape";
+} from "../models/users.model";
 
 /**
  * Доступ к учёткам — только у суперадмина (ТЗ 3.2). РОПу свои отделы отдадим отдельно:

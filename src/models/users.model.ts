@@ -1,8 +1,8 @@
 import type { Infer } from "superstruct";
 import { union } from "superstruct";
-import { flag, list, maybe, maybeNumber, nullableText, oneOf, shape, text } from "../shape";
-import { userShape } from "./session.shape";
-import { roles } from "./roles";
+import { flag, list, maybe, maybeNumber, nullableText, oneOf, shape, text } from "../shared/shape";
+import { userShape } from "./session.model";
+import { roles } from "./roles.model";
 
 export { roles };
 

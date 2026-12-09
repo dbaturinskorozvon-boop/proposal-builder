@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const shapeLib = require("../dist/shared/shape.js");
-const amo = require("../dist/shared/contracts/amocrm.shape.js");
+const amo = require("../dist/models/amocrm.model.js");
 
 let passed = 0;
 const fails = [];

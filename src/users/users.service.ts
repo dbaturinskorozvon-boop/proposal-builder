@@ -8,7 +8,7 @@ import { AuditService } from "../audit/audit.service";
 import { SessionUser } from "../common/access";
 import { toUserJson } from "../common/serialize";
 import { nowIso } from "../common/utils";
-import { roles, CreateUserInput, UpdateUserInput } from "../shared/contracts/users.shape";
+import { roles, CreateUserInput, UpdateUserInput } from "../models/users.model";
 
 const normEmail = (email: string) =>
   String(email || "")

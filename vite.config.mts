@@ -14,6 +14,7 @@ export default defineConfig({
     alias: {
       "@": fileURLToPath(new URL("./src/client", import.meta.url)),
       "@shared": fileURLToPath(new URL("./src/shared", import.meta.url)),
+      "@models": fileURLToPath(new URL("./src/models", import.meta.url)),
     },
   },
   build: { outDir: "../../public/vue", emptyOutDir: true },

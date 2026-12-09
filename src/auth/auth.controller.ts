@@ -3,7 +3,7 @@ import { AuthGuard } from "@nestjs/passport";
 import type { Request, Response } from "express";
 import { AuthService } from "./auth.service";
 import { ShapePipe } from "../shape/shape.pipe";
-import { changePasswordShape, loginShape, ChangePasswordInput, LoginInput } from "../shared/contracts/auth.shape";
+import { changePasswordShape, loginShape, ChangePasswordInput, LoginInput } from "../models/auth.model";
 import { SessionAuthGuard, clearSessionCookie, readSessionCookie, setSessionCookie } from "./session-auth.guard";
 import { SessionUser, currentUser } from "../common/access";
 import { AuditService } from "../audit/audit.service";

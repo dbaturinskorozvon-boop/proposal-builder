@@ -6,7 +6,7 @@ import {
   catalogSaveShape,
   type CatalogHistory,
   type CatalogMutation,
-} from "@shared/contracts/catalog.shape";
+} from "@models/catalog.model";
 import { int, jsonTree, list, nullableText, shape, text } from "@shared/shape";
 import { request } from "../core";
 

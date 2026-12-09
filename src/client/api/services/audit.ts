@@ -1,4 +1,4 @@
-import { auditListShape, type AuditList } from "@shared/contracts/audit.shape";
+import { auditListShape, type AuditList } from "@models/audit.model";
 import { request, searchQuery } from "../core";
 
 /** Фильтры журнала: действие, actor и окно дат; пагинация серверная. */

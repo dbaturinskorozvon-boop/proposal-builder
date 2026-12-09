@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from "vue-router";
 import { vi } from "vitest";
 import type { Component } from "vue";
-import type { SessionUserJson } from "@shared/contracts/session.shape";
+import type { SessionUserJson } from "@models/session.model";
 
 /**
  * Подставки для спек: учётка с дефолтами, ответ fetch и подмена глобального fetch.

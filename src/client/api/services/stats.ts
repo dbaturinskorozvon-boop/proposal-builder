@@ -1,4 +1,4 @@
-import { statsShape, type StatsResponse } from "@shared/contracts/proposals.shape";
+import { statsShape, type StatsResponse } from "@models/proposals.model";
 import { request, searchQuery } from "../core";
 
 /** Окно отчёта и обзора: from/to в формате YYYY-MM-DD, пустое окно = вся история (решает сервер). */

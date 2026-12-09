@@ -12,7 +12,7 @@ import {
   fieldValuesByName,
   leadPrice,
   type AmoLead,
-} from "../shared/contracts/amocrm.shape";
+} from "../models/amocrm.model";
 
 type Stage = { id: number; name: string };
 

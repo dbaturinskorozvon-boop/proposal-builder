@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 import { exportCsvHref, listProposals } from "../api/services/proposals";
 import { decodeCatalog, getCatalogDoc } from "../api/services/catalogdoc";
-import type { ProposalRow } from "@shared/contracts/proposals.shape";
+import type { ProposalRow } from "@models/proposals.model";
 import { KpBadge, KpButton, KpDateField, KpPagination, KpTable } from "../ui";
 import { formatDate, formatMoney, formatNumber } from "../format";
 

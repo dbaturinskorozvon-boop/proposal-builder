@@ -1,5 +1,5 @@
-import { changePasswordShape, loginShape, type LoginInput } from "@shared/contracts/auth.shape";
-import { okShape, userShape, type OkResponse, type SessionUserJson } from "@shared/contracts/session.shape";
+import { changePasswordShape, loginShape, type LoginInput } from "@models/auth.model";
+import { okShape, userShape, type OkResponse, type SessionUserJson } from "@models/session.model";
 import { request } from "../core";
 
 /**

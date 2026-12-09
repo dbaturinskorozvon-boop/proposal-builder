@@ -13,12 +13,7 @@ import {
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ShapePipe } from "../shape/shape.pipe";
-import {
-  catalogRestoreShape,
-  catalogSaveShape,
-  CatalogRestoreInput,
-  CatalogSaveInput,
-} from "../shared/contracts/catalog.shape";
+import { catalogRestoreShape, catalogSaveShape, CatalogRestoreInput, CatalogSaveInput } from "../models/catalog.model";
 import { Roles, RolesGuard, SessionUser, currentUser } from "../common/access";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { CatalogService } from "./catalog.service";

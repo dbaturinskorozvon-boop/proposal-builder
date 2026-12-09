@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from "vue";
 import { createUser, listUsers, resetPassword, unlockUser, updateUser, type UserRole } from "../api/services/users";
-import type { SessionUserJson } from "@shared/contracts/session.shape";
-import { roles } from "@shared/contracts/users.shape";
+import type { SessionUserJson } from "@models/session.model";
+import { roles } from "@models/users.model";
 import { KpBadge, KpButton, KpIconButton, KpModal, KpTable, confirmDialog, notify } from "../ui";
 import { formatDateTime, normalizeEmail } from "../format";
 

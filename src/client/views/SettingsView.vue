@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { getCatalogDoc, listCatalogHistory, restoreCatalog } from "../api/services/catalogdoc";
-import type { CatalogHistory } from "@shared/contracts/catalog.shape";
+import type { CatalogHistory } from "@models/catalog.model";
 import { KpIconButton, KpTable, confirmDialog, notify } from "../ui";
 import { formatDateTime } from "../format";
 

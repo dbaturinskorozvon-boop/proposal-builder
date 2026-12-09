@@ -11,7 +11,7 @@ import { dayLocal, dealKeyOf, nowIso, parseJsonArray } from "../common/utils";
 import { dateTime } from "../common/format";
 import { numberOr, textOrNull } from "../shared/shape";
 import { applyScope } from "./scope";
-import { dealSnapshot, type DealSnapshot, type ProposalInput } from "../shared/contracts/proposals.shape";
+import { dealSnapshot, type DealSnapshot, type ProposalInput } from "../models/proposals.model";
 import { AuditService } from "../audit/audit.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { DEAL_LINK_ERROR, parseDealLink } from "./deal-link";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
 import { listAudit } from "../api/services/audit";
-import type { AuditRow } from "@shared/contracts/audit.shape";
+import type { AuditRow } from "@models/audit.model";
 import { journalActionOptions, journalLabel } from "@shared/audit-labels";
 import { KpButton, KpDateField, KpPagination, KpTable } from "../ui";
 import { formatDateTime } from "../format";
