@@ -1155,18 +1155,25 @@ const printKp = (): void => {
                 <label
                   v-for="module in AI_TRAINER_MODULES"
                   :key="module.id"
-                  class="flex cursor-pointer items-center gap-2 text-sm"
+                  class="flex items-center gap-2 text-sm"
+                  :class="trainerModuleIncluded(module.id) ? '' : 'cursor-pointer'"
                 >
+                  <span
+                    v-if="trainerModuleIncluded(module.id)"
+                    class="inline-flex items-center border border-ink/20 bg-base-200 px-2 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.06em] text-ink-mute"
+                  >
+                    входит
+                  </span>
                   <input
+                    v-else
                     type="checkbox"
                     class="kp-check"
                     :checked="trainerModuleChecked(module.id)"
-                    :disabled="trainerModuleIncluded(module.id)"
                     @change="toggleTrainerModule(module.id, $event)"
                   />
                   {{ module.title }}
-                  <span class="text-xs text-ink-mute">
-                    {{ trainerModuleIncluded(module.id) ? "Входит" : `+ ${formatMoney(module.extraPrice)} ₽` }}
+                  <span v-if="!trainerModuleIncluded(module.id)" class="text-xs text-ink-mute">
+                    + {{ formatMoney(module.extraPrice) }} ₽
                   </span>
                 </label>
               </div>
