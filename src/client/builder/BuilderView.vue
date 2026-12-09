@@ -17,7 +17,7 @@ import {
   totals,
 } from "./state";
 import type { ProposalCard } from "../api/services/proposals";
-import { KpButton, KpDateField, KpLogo, KpModal, KpToastHost, notify } from "../ui";
+import { KpButton, KpDateField, KpModal, KpToastHost, notify } from "../ui";
 import { formatMoney, formatNumber, formatDate } from "../format";
 import logoWhite from "../assets/brand/logo-white.svg";
 
@@ -272,11 +272,12 @@ const printKp = (): void => {
       class="print-hide sticky top-0 flex h-screen w-[380px] shrink-0 flex-col border-r border-base-300 bg-base-100"
     >
       <div class="flex-1 overflow-y-auto px-5 py-5">
-        <KpLogo />
-        <h1 class="mt-4 text-xl font-bold text-ink">Конструктор КП</h1>
-        <p class="mt-1 text-sm text-ink/75">
+        <p class="text-xs uppercase tracking-[0.18em] text-ink-mute">Скорозвон</p>
+        <h1 class="mt-2 text-xl font-black tracking-tight text-ink">Конструктор КП</h1>
+        <p class="mt-1 text-sm text-ink-mute">
           Собери персональное коммерческое предложение для клиента всего за несколько кликов и перевыполняй план продаж
         </p>
+        <div class="mt-5 border-t border-base-300"></div>
         <p v-if="loadError" role="alert" class="mt-4 border border-error/40 bg-error/10 p-3 text-sm text-error">
           {{ loadError }}
         </p>
@@ -804,9 +805,7 @@ const printKp = (): void => {
         <div class="mx-auto max-w-5xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]">
           <div class="relative overflow-hidden bg-gradient-to-br from-ink-deep to-ink p-6 text-base-100">
             <div class="pointer-events-none absolute -right-12 -top-20 size-56 bg-brand/20 blur-3xl"></div>
-            <div
-              class="pointer-events-none absolute -bottom-24 left-1/3 size-48 bg-base-100/10 blur-3xl"
-            ></div>
+            <div class="pointer-events-none absolute -bottom-24 left-1/3 size-48 bg-base-100/10 blur-3xl"></div>
             <span
               aria-hidden="true"
               class="pointer-events-none absolute -bottom-6 right-6 select-none text-7xl font-black tracking-tighter text-base-100/5"
@@ -840,7 +839,7 @@ const printKp = (): void => {
                   <div
                     v-for="card in periodCards"
                     :key="card.period"
-                    class="relative flex flex-col items-start border bg-base-100 p-4 text-left shadow-sm"
+                    class="relative flex flex-col items-start border bg-base-100 p-4 text-left shadow-sm transition-shadow hover:shadow-md"
                     :class="
                       String(builderState.calc.period ?? '') === card.period
                         ? 'border-brand ring-2 ring-brand/30'
@@ -938,6 +937,9 @@ const printKp = (): void => {
                 </div>
               </dl>
             </div>
+            <footer class="border-t border-base-300 pt-4 text-xs text-ink-mute">
+              Скорозвон · коммерческое предложение от {{ formatDate(builderState.meta.createdAt) || "—" }}
+            </footer>
             <p v-if="mismatch" role="alert" class="print-hide border border-error/40 bg-error/10 p-3 text-xs text-ink">
               <i class="fa-solid fa-triangle-exclamation mr-1 text-error" aria-hidden="true"></i>{{ mismatch }}
             </p>
