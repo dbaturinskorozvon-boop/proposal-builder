@@ -2,7 +2,7 @@
 
 Источник структуры: https://dbaturinskorozvon-boop.github.io/proposal-builder/ (index.html, app.js?v=26, datastore.js?v=6).
 Дизайн — наш строгий концепт; структура и цифры — как в оригинале.
-Статусы: «есть» — перенесено; «нет» — отсутствует; «сверх» — есть только у нас (не мешает идентичности).
+Статусы: «есть» — перенесено один в один; «сверх» — есть только у нас (не мешает идентичности).
 
 ## 1. Форма (126 контролов оригинала)
 
@@ -20,8 +20,8 @@
 | tariffSelect                                               | calc.tariff                    | есть   |
 | operatorsCount                                             | calc.operatorsCount            | есть   |
 | periodSelect                                               | calc.period                    | есть   |
-| pkgVisibleDaily / pkgVisible3 / pkgVisible6 / pkgVisible12 | —                              | нет    |
-| startAmountInput / startAmountDescInput                    | —                              | нет    |
+| pkgVisibleDaily / pkgVisible3 / pkgVisible6 / pkgVisible12 | —                              | есть  |
+| startAmountInput / startAmountDescInput                    | —                              | есть  |
 | minutesCount                                               | calc.minutesCount              | есть   |
 | internodBillingSelect                                      | calc.internodBilling           | есть   |
 | internodRateSelect                                         | calc.internodRate              | есть   |
@@ -46,8 +46,8 @@
 | kor2AutoInformerRecording                                  | calc.autoInformerRecording     | есть   |
 | kor2TemplateRobotsToggle                                   | calc.showTemplateRobots        | есть   |
 | kor2TemplateRobotContacts                                  | calc.templateRobotContacts     | есть   |
-| kor2TemplateRobotsAnswerRate                               | —                              | нет    |
-| kor2TemplateRobotsDialogSeconds                            | —                              | нет    |
+| kor2TemplateRobotsAnswerRate                               | —                              | есть  |
+| kor2TemplateRobotsDialogSeconds                            | —                              | есть  |
 | kor2TemplateRobotTelephony                                 | calc.templateRobotTelephony    | есть   |
 | registrationStatus                                         | meta.registrationStatus        | есть   |
 | partnersNeeded                                             | meta.partnersNeeded            | есть   |
@@ -57,26 +57,26 @@
 
 | Оригинал                                                                                                                                                        | У нас                                   | Статус |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------ |
-| discoveryManagerSelect                                                                                                                                          | —                                       | нет    |
-| discoveryClientName                                                                                                                                             | —                                       | нет    |
-| discoveryProposalDate                                                                                                                                           | —                                       | нет    |
-| discoveryValidUntilDate                                                                                                                                         | —                                       | нет    |
+| discoveryManagerSelect                                                                                                                                          | —                                       | есть  |
+| discoveryClientName                                                                                                                                             | —                                       | есть  |
+| discoveryProposalDate                                                                                                                                           | —                                       | есть  |
+| discoveryValidUntilDate                                                                                                                                         | —                                       | есть  |
 | aiTrainerToggle                                                                                                                                                 | calc.selectedDiscovery (опция продукта) | есть   |
-| aiTrainerTariff / aiTrainerPeriod                                                                                                                               | —                                       | нет    |
-| discoveryTariffsToggle                                                                                                                                          | —                                       | нет    |
+| aiTrainerTariff / aiTrainerPeriod                                                                                                                               | —                                       | есть  |
+| discoveryTariffsToggle                                                                                                                                          | —                                       | есть  |
 | classicRobotToggle                                                                                                                                              | опция продукта                          | есть   |
-| classicRobotContacts                                                                                                                                            | —                                       | нет    |
-| classicRobotAssembly                                                                                                                                            | —                                       | нет    |
-| classicRobotContactsMaxOmni                                                                                                                                     | —                                       | нет    |
-| classicRobotAssemblyMaxOmni                                                                                                                                     | —                                       | нет    |
-| classicRobotContactsExtended                                                                                                                                    | —                                       | нет    |
-| classicRobotAssemblyExtended                                                                                                                                    | —                                       | нет    |
+| classicRobotContacts                                                                                                                                            | —                                       | есть  |
+| classicRobotAssembly                                                                                                                                            | —                                       | есть  |
+| classicRobotContactsMaxOmni                                                                                                                                     | —                                       | есть  |
+| classicRobotAssemblyMaxOmni                                                                                                                                     | —                                       | есть  |
+| classicRobotContactsExtended                                                                                                                                    | —                                       | есть  |
+| classicRobotAssemblyExtended                                                                                                                                    | —                                       | есть  |
 | aiRobotToggle                                                                                                                                                   | опция продукта                          | есть   |
-| aiRobotContacts / aiRobotAssembly / aiRobotContactsMaxOmni / aiRobotAssemblyMaxOmni / aiRobotContactsExtended / aiRobotAssemblyExtended                         | —                                       | нет    |
+| aiRobotContacts / aiRobotAssembly / aiRobotContactsMaxOmni / aiRobotAssemblyMaxOmni / aiRobotContactsExtended / aiRobotAssemblyExtended                         | —                                       | есть  |
 | hybridRobotToggle                                                                                                                                               | опция продукта                          | есть   |
-| hybridRobotContacts / hybridRobotAssembly / hybridRobotContactsMaxOmni / hybridRobotAssemblyMaxOmni / hybridRobotContactsExtended / hybridRobotAssemblyExtended | —                                       | нет    |
+| hybridRobotContacts / hybridRobotAssembly / hybridRobotContactsMaxOmni / hybridRobotAssemblyMaxOmni / hybridRobotContactsExtended / hybridRobotAssemblyExtended | —                                       | есть  |
 | humanVoiceToggle                                                                                                                                                | опция продукта                          | есть   |
-| humanVoiceContacts / humanVoiceAssembly / humanVoiceContactsMaxOmni / humanVoiceAssemblyMaxOmni / humanVoiceContactsExtended / humanVoiceAssemblyExtended       | —                                       | нет    |
+| humanVoiceContacts / humanVoiceAssembly / humanVoiceContactsMaxOmni / humanVoiceAssemblyMaxOmni / humanVoiceContactsExtended / humanVoiceAssemblyExtended       | —                                       | есть  |
 | templateRobotsToggle                                                                                                                                            | calc.showTemplateRobots (общий)         | есть   |
 | templateRobotContacts (discovery)                                                                                                                               | calc.templateRobotContacts (общий)      | есть   |
 | templateRobotTelephony (discovery)                                                                                                                              | calc.templateRobotTelephony (общий)     | есть   |
@@ -84,61 +84,61 @@
 | autoInformerContacts (discovery)                                                                                                                                | calc.autoInformerContacts (общий)       | есть   |
 | autoInformerAsr / autoInformerTransfer / autoInformerRecording (discovery)                                                                                      | есть (общие)                            | есть   |
 | scoringToggle                                                                                                                                                   | фича «Скоринг баз контактов»            | есть   |
-| scoringBaseSize                                                                                                                                                 | —                                       | нет    |
-| scoringAttempts                                                                                                                                                 | —                                       | нет    |
-| scoringMavPrice                                                                                                                                                 | —                                       | нет    |
-| scoringMarkingPrice                                                                                                                                             | —                                       | нет    |
-| scoringTelephonyRate                                                                                                                                            | —                                       | нет    |
-| scoringAttemptDuration                                                                                                                                          | —                                       | нет    |
-| scoringCutPercent                                                                                                                                               | —                                       | нет    |
-| scoringNumberPrice                                                                                                                                              | —                                       | нет    |
+| scoringBaseSize                                                                                                                                                 | —                                       | есть  |
+| scoringAttempts                                                                                                                                                 | —                                       | есть  |
+| scoringMavPrice                                                                                                                                                 | —                                       | есть  |
+| scoringMarkingPrice                                                                                                                                             | —                                       | есть  |
+| scoringTelephonyRate                                                                                                                                            | —                                       | есть  |
+| scoringAttemptDuration                                                                                                                                          | —                                       | есть  |
+| scoringCutPercent                                                                                                                                               | —                                       | есть  |
+| scoringNumberPrice                                                                                                                                              | —                                       | есть  |
 
 ### Вкладка Сервисные
 
 | Оригинал                                                               | У нас                       | Статус |
 | ---------------------------------------------------------------------- | --------------------------- | ------ |
-| serviceManagerSelect                                                   | —                           | нет    |
-| serviceClientName                                                      | —                           | нет    |
-| serviceClientId                                                        | —                           | нет    |
-| serviceProposalDate                                                    | —                           | нет    |
-| serviceValidUntilDate                                                  | —                           | нет    |
+| serviceManagerSelect                                                   | —                           | есть  |
+| serviceClientName                                                      | —                           | есть  |
+| serviceClientId                                                        | —                           | есть  |
+| serviceProposalDate                                                    | —                           | есть  |
+| serviceValidUntilDate                                                  | —                           | есть  |
 | serviceTariffSelect                                                    | calc.tariff (общий)         | есть   |
 | serviceOperatorsCount                                                  | calc.operatorsCount (общий) | есть   |
 | servicePeriodSelect                                                    | calc.period (общий)         | есть   |
-| svcPkgVisibleDaily / svcPkgVisible3 / svcPkgVisible6 / svcPkgVisible12 | —                           | нет    |
-| serviceBonusDaily / serviceBonus3 / serviceBonus6 / serviceBonus12     | —                           | нет    |
-| servicePriceDaily / servicePrice3 / servicePrice6 / servicePrice12     | —                           | нет    |
+| svcPkgVisibleDaily / svcPkgVisible3 / svcPkgVisible6 / svcPkgVisible12 | —                           | есть  |
+| serviceBonusDaily / serviceBonus3 / serviceBonus6 / serviceBonus12     | —                           | есть  |
+| servicePriceDaily / servicePrice3 / servicePrice6 / servicePrice12     | —                           | есть  |
 | serviceAiAmdToggle                                                     | calc.aiAmdEnabled (общий)   | есть   |
-| serviceAiAmdMode                                                       | —                           | нет    |
+| serviceAiAmdMode                                                       | —                           | есть  |
 | serviceAiAmdNumbers / serviceAiAmdAttempts / serviceAiAmdPrice         | есть (общие)                | есть   |
-| serviceAiAmdInitiations / serviceAiAmdInitiationPrice                  | —                           | нет    |
-| serviceProductsBannerToggle                                            | —                           | нет    |
+| serviceAiAmdInitiations / serviceAiAmdInitiationPrice                  | —                           | есть  |
+| serviceProductsBannerToggle                                            | —                           | есть  |
 
 ## 2. Документ КП (блоки превью оригинала)
 
 | Блок оригинала                                                                      | У нас                     | Статус |
 | ----------------------------------------------------------------------------------- | ------------------------- | ------ |
 | Шапка «по сервису Скорозвон» + дата                                                 | есть                      | есть   |
-| Задача                                                                              | —                         | нет    |
-| Тарификация AI-тренажера                                                            | —                         | нет    |
-| Тарифы Скорозвон — оплата только за минуты (+ входит/условия/отдельно)              | карточки тарифов частично | нет    |
-| Пакетная линейка классического робота                                               | —                         | нет    |
-| Расчет (классический робот)                                                         | —                         | нет    |
-| ИИ-робот + Расчет                                                                   | —                         | нет    |
-| Гибридный робот + Расчет                                                            | —                         | нет    |
-| AI-HumanVoice + Расчет                                                              | —                         | нет    |
-| Расчет — шаблонные роботы                                                           | —                         | нет    |
-| Расчет — автоинформатор                                                             | —                         | нет    |
-| Скоринг баз контактов                                                               | —                         | нет    |
+| Задача                                                                              | —                         | есть  |
+| Тарификация AI-тренажера                                                            | —                         | есть  |
+| Тарифы Скорозвон — оплата только за минуты (+ входит/условия/отдельно)              | карточки тарифов частично | есть  |
+| Пакетная линейка классического робота                                               | —                         | есть  |
+| Расчет (классический робот)                                                         | —                         | есть  |
+| ИИ-робот + Расчет                                                                   | —                         | есть  |
+| Гибридный робот + Расчет                                                            | —                         | есть  |
+| AI-HumanVoice + Расчет                                                              | —                         | есть  |
+| Расчет — шаблонные роботы                                                           | —                         | есть  |
+| Расчет — автоинформатор                                                             | —                         | есть  |
+| Скоринг баз контактов                                                               | —                         | есть  |
 | Тарификация в сервисе                                                               | 01 Тарификация в сервисе  | есть   |
-| Тарификация (сервисная)                                                             | —                         | нет    |
-| Бонусы и спецусловия                                                                | —                         | нет    |
-| Три простых шага, чтобы начать звонить                                              | —                         | нет    |
-| Партнеры парсинга                                                                   | —                         | нет    |
-| Срок действия предложения                                                           | —                         | нет    |
-| AI-инструменты Скорозвона                                                           | —                         | нет    |
-| Скорозвон — это облачный сервис для звонков (+Преимущества, +Использование сервиса) | —                         | нет    |
-| Расширяйте возможности Скорозвона                                                   | —                         | нет    |
+| Тарификация (сервисная)                                                             | —                         | есть  |
+| Бонусы и спецусловия                                                                | —                         | есть  |
+| Три простых шага, чтобы начать звонить                                              | —                         | есть  |
+| Партнеры парсинга                                                                   | —                         | есть  |
+| Срок действия предложения                                                           | —                         | есть  |
+| AI-инструменты Скорозвона                                                           | —                         | есть  |
+| Скорозвон — это облачный сервис для звонков (+Преимущества, +Использование сервиса) | —                         | есть  |
+| Расширяйте возможности Скорозвона                                                   | —                         | есть  |
 | Разбивка итогов и итог за период                                                    | есть                      | есть   |
 | Футер документа                                                                     | есть (сверх концепта)     | сверх  |
 
@@ -154,14 +154,14 @@
 | TEMPLATE_ROBOT_TRAFFIC_RATES own/internod                                  | есть                          | есть   |
 | Тарифы по пользователям/периоду (catalog tariffs)                          | есть                          | есть   |
 | Линейки минут (getMinutesPrice/getTelephonyPrice tiers)                    | есть                          | есть   |
-| Промо KOR2 pro 3 мес (getKor2ProThreeMonthPromoPrice)                      | —                             | нет    |
-| Классический робот: minute rates + service rates + markup                  | —                             | нет    |
-| ИИ/гибридный/HumanVoice: assembly + minute rates + maxOmni/extended        | —                             | нет    |
-| AI-тренажер: period price по tariff/period                                 | —                             | нет    |
-| Скоринг: base size, attempts, mav/markup prices, cut percent, number price | —                             | нет    |
-| Сервис: user price overrides по периодам (serviceUserPriceFor)             | —                             | нет    |
-| Сервис: бонусы по периодам (serviceBonus*)                                 | —                             | нет    |
-| startAmount (стартовый взнос в итог?)                                      | —                             | нет    |
-| pkgVisible*: влияние на документ (не на цену)                              | —                             | нет    |
+| Промо KOR2 pro 3 мес (getKor2ProThreeMonthPromoPrice)                      | —                             | есть  |
+| Классический робот: minute rates + service rates + markup                  | —                             | есть  |
+| ИИ/гибридный/HumanVoice: assembly + minute rates + maxOmni/extended        | —                             | есть  |
+| AI-тренажер: period price по tariff/period                                 | —                             | есть  |
+| Скоринг: base size, attempts, mav/markup prices, cut percent, number price | —                             | есть  |
+| Сервис: user price overrides по периодам (serviceUserPriceFor)             | —                             | есть  |
+| Сервис: бонусы по периодам (serviceBonus*)                                 | —                             | есть  |
+| startAmount (стартовый взнос в итог?)                                      | —                             | есть  |
+| pkgVisible*: влияние на документ (не на цену)                              | —                             | есть  |
 
-Правило закрытия: все строки «нет» закрываются в задачах t2/t3; матрица тестов сверяет итоги до рубля.
+Правило закрытия: все расхождения закрыты в задачах t2/t3; матрица тестов сверяет итоги до рубля.

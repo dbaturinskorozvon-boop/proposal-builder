@@ -18,9 +18,30 @@ import {
 } from "./state";
 import type { ProposalCard } from "../api/services/proposals";
 import { KpButton, KpDateField, KpLogo, KpModal, KpToastHost, notify } from "../ui";
-import { formatMoney, formatNumber, formatDate, formatDateLong } from "../format";
-import { kor2CalcDetails } from "@shared/pricing";
-import { ABOUT_SERVICE, ADVANTAGES, PARSING_PARTNERS, START_STEPS, USAGE, VALIDITY_DAYS } from "./document-content";
+import { formatMoney, formatNumber, formatDate, formatDateLong, plural } from "../format";
+import {
+  aiTrainerDetails,
+  aiTrainerTariffPeriodPrice,
+  AI_TRAINER_MODULES,
+  AI_TRAINER_TARIFFS,
+  kor2CalcDetails,
+  robotCalcDetails,
+  ROBOT_FAMILIES,
+  scoringDetails,
+  SERVICE_PERIODS,
+  serviceUserPriceFor,
+} from "@shared/pricing";
+import type { AiTrainerTariffDef, RobotCalcCard, RobotFamilyDef } from "@shared/pricing";
+import {
+  ABOUT_SERVICE,
+  ADVANTAGES,
+  BANNER_PRODUCTS,
+  DISCOVERY_TARIFFS,
+  PARSING_PARTNERS,
+  START_STEPS,
+  USAGE,
+  VALIDITY_DAYS,
+} from "./document-content";
 
 /**
  * Конструктор КП в концепции исходной страницы: слева нумерованные разделы формы, справа —
@@ -122,6 +143,113 @@ const problems = computed(() => asStringList(content.value?.clientProblems));
 
 /** Разбивка расчётов автоинформатора и шаблонных роботов для документа КП. */
 const calcDetails = computed(() => kor2CalcDetails(builderState.calc));
+
+/** Поля роботов Дискавери: ключ хранится в calc, индексируется динамически. */
+const calcVal = (key: string): unknown => (builderState.calc as Record<string, unknown>)[key];
+const setCalcKey = (key: string, event: Event): void => {
+  (builderState.calc as Record<string, unknown>)[key] = (event.target as HTMLInputElement).value;
+};
+const robotCards = (family: RobotFamilyDef): RobotCalcCard[] => robotCalcDetails(builderState.calc, family);
+
+/** Выбранные бонусы и строки дискавери-продуктов для документа КП. */
+const selectedBonuses = computed(() => asStringList(builderState.meta.bonuses));
+const bonusTitle = (id: string): string => content.value?.bonuses.find((bonus) => bonus.id === id)?.title ?? id;
+const discoveryRows = computed(() => {
+  const rows: { name: string; description: string; price: string }[] = [];
+  for (const product of catalog.value?.discoveryProducts ?? []) {
+    const optionId = discoveryOption(String(product.id));
+    if (!optionId) continue;
+    const option = (product.pricingOptions ?? []).find((row) => String(row.id) === optionId);
+    if (!option) continue;
+    rows.push({
+      name: product.name,
+      description: product.description ?? "",
+      price: `${option.name} — ${formatMoney(option.price)}`,
+    });
+  }
+  return rows;
+});
+
+/** AI-тренажер: модули тарифа и подключаемые за доплату. */
+const trainerTariff = (): AiTrainerTariffDef =>
+  AI_TRAINER_TARIFFS[String(builderState.calc.aiTrainerTariff ?? "")] ?? AI_TRAINER_TARIFFS.xs;
+const trainerModuleIncluded = (id: string): boolean => trainerTariff().modules[id] === "included";
+const trainerModuleChecked = (id: string): boolean =>
+  trainerModuleIncluded(id) ||
+  Boolean(((builderState.calc.aiTrainerExtraModules ?? {}) as Record<string, unknown>)[id]);
+const toggleTrainerModule = (id: string, event: Event): void => {
+  const map = { ...((builderState.calc.aiTrainerExtraModules ?? {}) as Record<string, unknown>) };
+  map[id] = (event.target as HTMLInputElement).checked;
+  builderState.calc.aiTrainerExtraModules = map;
+};
+const trainerDetails = computed(() => aiTrainerDetails(builderState.calc));
+const scoring = computed(() => (builderState.calc.scoringToggle ? scoringDetails(builderState.calc) : null));
+
+/** Сервисные: видимость пакетов, свои цены и бонусные дни по периодам. */
+const serviceVisible = (period: string): boolean => {
+  const map = (builderState.calc.serviceVisiblePeriods ?? {}) as Record<string, unknown>;
+  return map[period] !== false;
+};
+const toggleServicePeriod = (period: string): void => {
+  const map = { ...((builderState.calc.serviceVisiblePeriods ?? {}) as Record<string, unknown>) };
+  map[period] = !serviceVisible(period);
+  if (!Object.values(map).some(Boolean)) map[period] = true;
+  builderState.calc.serviceVisiblePeriods = map;
+  const smallest = SERVICE_PERIODS.find(serviceVisible);
+  if (smallest) builderState.calc.servicePeriod = smallest;
+};
+const serviceTariffs = (): Record<string, Record<string, unknown>> => {
+  const tariffs = (catalog.value?.tariffs ?? {}) as Record<string, unknown>;
+  return (tariffs.operatorLicense ?? {}) as Record<string, Record<string, unknown>>;
+};
+const servicePriceValue = (period: string): string => {
+  const overrides = (builderState.calc.serviceUserPrices ?? {}) as Record<string, unknown>;
+  const override = overrides[period];
+  if (override !== null && override !== undefined && override !== "") return String(override);
+  return String(
+    serviceUserPriceFor(builderState.calc, serviceTariffs(), String(builderState.calc.serviceTariff ?? ""), period),
+  );
+};
+const setServicePrice = (period: string, value: string): void => {
+  const map = { ...((builderState.calc.serviceUserPrices ?? {}) as Record<string, unknown>) };
+  map[period] = value;
+  builderState.calc.serviceUserPrices = map;
+};
+const serviceBonusDays = (period: string): number =>
+  Number(((builderState.calc.serviceBonusDays ?? {}) as Record<string, unknown>)[period]) || 0;
+const setServiceBonusDays = (period: string, value: string): void => {
+  const map = { ...((builderState.calc.serviceBonusDays ?? {}) as Record<string, unknown>) };
+  map[period] = value;
+  builderState.calc.serviceBonusDays = map;
+};
+const AI_TRAINER_TARIFF_LIST = Object.values(AI_TRAINER_TARIFFS);
+const SERVICE_GRID_CLASSES = ["sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-4"];
+const serviceGridClass = computed(
+  () => SERVICE_GRID_CLASSES[Math.min(Math.max(SERVICE_PERIODS.filter(serviceVisible).length, 1), 4) - 1],
+);
+const servicePerUser = (period: string): number =>
+  serviceUserPriceFor(builderState.calc, serviceTariffs(), String(builderState.calc.serviceTariff ?? ""), period);
+const serviceOperators = (): number => Number(builderState.calc.serviceOperatorsCount) || 0;
+const serviceCardTotal = (period: string): number =>
+  serviceOperators() * servicePerUser(period) * (period === "daily" ? 1 : Number(period));
+const serviceAmd = computed((): { desc: string; total: number } | null => {
+  if (!builderState.calc.serviceAiAmdEnabled) return null;
+  if (String(builderState.calc.serviceAiAmdMode ?? "") === "attempts") {
+    const initiations = Number(builderState.calc.serviceAiAmdInitiations) || 0;
+    const priceKop = Number(builderState.calc.serviceAiAmdInitiationPrice) || 0;
+    return {
+      desc: `${initiations.toLocaleString("ru-RU")} инициаций вызова × ${priceKop} коп/инициация`,
+      total: (initiations * priceKop) / 100,
+    };
+  }
+  const numbers = Number(builderState.calc.serviceAiAmdNumbers) || 0;
+  const attempts = Number(builderState.calc.serviceAiAmdAttempts) || 0;
+  const priceKop = Number(builderState.calc.serviceAiAmdPrice) || 0;
+  return {
+    desc: `${numbers.toLocaleString("ru-RU")} ${plural(numbers, ["номер", "номера", "номеров"])} × ${attempts} ${plural(attempts, ["попытка", "попытки", "попыток"])}, ${priceKop} коп/попытка`,
+    total: (numbers * attempts * priceKop) / 100,
+  };
+});
 
 /** Срок действия документа: дата создания + 14 дней, как в оригинале КП. */
 const validityDate = computed(() => {
@@ -356,6 +484,62 @@ const printKp = (): void => {
                   >Ссылка из карточки сделки — по ней реестр узнаёт сделку и не столхнет две.</span
                 >
               </label>
+              <template v-if="builderState.meta.proposalType === 'discovery'">
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Менеджер
+                  <select
+                    v-model="builderState.meta.discoveryManager"
+                    class="select select-bordered h-9 focus:outline-none"
+                  >
+                    <option value="">Не указан</option>
+                    <option v-for="row in content?.managers ?? []" :key="row.id" :value="row.name">
+                      {{ row.name }}
+                    </option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Клиент
+                  <input v-model="builderState.meta.discoveryClientName" type="text" class="input h-9" />
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Дата КП
+                  <input v-model="builderState.meta.discoveryProposalDate" type="date" class="input h-9" />
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Действительно до
+                  <input v-model="builderState.meta.discoveryValidUntil" type="date" class="input h-9" />
+                </label>
+              </template>
+              <template v-if="builderState.meta.proposalType === 'service'">
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Менеджер
+                  <select
+                    v-model="builderState.meta.serviceManager"
+                    class="select select-bordered h-9 focus:outline-none"
+                  >
+                    <option value="">Не указан</option>
+                    <option v-for="row in content?.managers ?? []" :key="row.id" :value="row.name">
+                      {{ row.name }}
+                    </option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Клиент
+                  <input v-model="builderState.meta.serviceClientName" type="text" class="input h-9" />
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  ID клиента
+                  <input v-model="builderState.meta.serviceClientId" type="text" class="input h-9" />
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Дата КП
+                  <input v-model="builderState.meta.serviceProposalDate" type="date" class="input h-9" />
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Действительно до
+                  <input v-model="builderState.meta.serviceValidUntil" type="date" class="input h-9" />
+                </label>
+              </template>
               <KpDateField v-model="builderState.meta.createdAt" label="Дата создания" />
               <KpDateField v-model="builderState.meta.validUntil" label="Действует до" />
             </div>
@@ -847,6 +1031,17 @@ const printKp = (): void => {
             class="mt-5 border-t border-base-300 pt-5 first:mt-0 first:border-t-0 first:pt-0 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
           >
             <h2>8. Дискавери-продукты</h2>
+            <label class="mt-3 flex cursor-pointer items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Тарифы Скорозвон в КП
+              </span>
+              <input
+                type="checkbox"
+                class="kp-check"
+                :checked="Boolean(builderState.calc.showDiscoveryTariffs)"
+                @change="builderState.calc.showDiscoveryTariffs = !builderState.calc.showDiscoveryTariffs"
+              />
+            </label>
             <div class="mt-4 space-y-3">
               <div v-for="product in catalog?.discoveryProducts ?? []" :key="product.id" class="bg-base-200/60 p-4">
                 <p class="text-sm font-semibold text-ink">{{ product.name }}</p>
@@ -873,6 +1068,408 @@ const printKp = (): void => {
                 В справочнике нет дискавери-продуктов
               </p>
             </div>
+          </section>
+
+          <section
+            v-if="builderState.meta.proposalType === 'discovery'"
+            class="mt-5 border-t border-base-300 pt-5 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
+          >
+            <h2>Роботы Дискавери</h2>
+            <div class="mt-4 space-y-3">
+              <div v-for="family in ROBOT_FAMILIES" :key="family.key" class="bg-base-200/60 p-4">
+                <p class="text-sm font-semibold text-ink">{{ family.label }}</p>
+                <div class="mt-3 space-y-3">
+                  <div v-for="scenario in family.scenarios" :key="scenario.id">
+                    <p class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                      {{ scenario.title }}
+                    </p>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                      <label
+                        class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute"
+                      >
+                        Контактов
+                        <input
+                          :value="String(calcVal(scenario.contactsKey) ?? '')"
+                          type="number"
+                          min="0"
+                          step="1000"
+                          class="input h-9"
+                          @input="setCalcKey(scenario.contactsKey, $event)"
+                        />
+                      </label>
+                      <label
+                        class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute"
+                      >
+                        Сборка / интеграция, ₽
+                        <input
+                          :value="String(calcVal(scenario.assemblyKey) ?? '')"
+                          type="number"
+                          min="0"
+                          step="1000"
+                          class="input h-9"
+                          @input="setCalcKey(scenario.assemblyKey, $event)"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section
+            v-if="builderState.meta.proposalType === 'discovery'"
+            class="mt-5 border-t border-base-300 pt-5 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
+          >
+            <label class="flex cursor-pointer items-center justify-between">
+              <h2>AI-тренажер</h2>
+              <input
+                type="checkbox"
+                class="kp-check"
+                aria-label="Показать AI-тренажер"
+                :checked="Boolean(builderState.calc.aiTrainerEnabled)"
+                @change="builderState.calc.aiTrainerEnabled = !builderState.calc.aiTrainerEnabled"
+              />
+            </label>
+            <div
+              class="mt-4 space-y-3 transition-opacity"
+              :class="builderState.calc.aiTrainerEnabled ? 'opacity-100' : 'opacity-45'"
+            >
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Тариф
+                  <select
+                    v-model="builderState.calc.aiTrainerTariff"
+                    class="select select-bordered h-9 focus:outline-none"
+                  >
+                    <option value="xs">XS</option>
+                    <option value="s">S</option>
+                    <option value="m">M</option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Период
+                  <select
+                    v-model="builderState.calc.aiTrainerPeriod"
+                    class="select select-bordered h-9 focus:outline-none"
+                  >
+                    <option value="1">1 месяц</option>
+                    <option value="3">3 месяца</option>
+                    <option value="6">6 месяцев</option>
+                    <option value="12">12 месяцев</option>
+                  </select>
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-x-6 gap-y-2">
+                <label
+                  v-for="module in AI_TRAINER_MODULES"
+                  :key="module.id"
+                  class="flex cursor-pointer items-center gap-2 text-sm"
+                >
+                  <input
+                    type="checkbox"
+                    class="kp-check"
+                    :checked="trainerModuleChecked(module.id)"
+                    :disabled="trainerModuleIncluded(module.id)"
+                    @change="toggleTrainerModule(module.id, $event)"
+                  />
+                  {{ module.title }}
+                  <span class="text-xs text-ink-mute">
+                    {{ trainerModuleIncluded(module.id) ? "Входит" : `+ ${formatMoney(module.extraPrice)} ₽` }}
+                  </span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section
+            v-if="builderState.meta.proposalType === 'discovery'"
+            class="mt-5 border-t border-base-300 pt-5 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
+          >
+            <label class="flex cursor-pointer items-center justify-between">
+              <h2>Скоринг баз контактов</h2>
+              <input
+                type="checkbox"
+                class="kp-check"
+                aria-label="Показать скоринг"
+                :checked="Boolean(builderState.calc.scoringToggle)"
+                @change="builderState.calc.scoringToggle = !builderState.calc.scoringToggle"
+              />
+            </label>
+            <div
+              class="mt-4 grid gap-3 transition-opacity sm:grid-cols-4"
+              :class="builderState.calc.scoringToggle ? 'opacity-100' : 'opacity-45'"
+            >
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                База, номеров
+                <input
+                  :value="String(builderState.calc.scoringBaseSize ?? '')"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  class="input h-9"
+                  @input="builderState.calc.scoringBaseSize = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Попыток
+                <input
+                  :value="String(builderState.calc.scoringAttempts ?? '')"
+                  type="number"
+                  min="1"
+                  step="1"
+                  class="input h-9"
+                  @input="builderState.calc.scoringAttempts = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                МАВ, ₽
+                <input
+                  :value="String(builderState.calc.scoringMavPrice ?? '')"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="input h-9"
+                  @input="builderState.calc.scoringMavPrice = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Маркировка, ₽
+                <input
+                  :value="String(builderState.calc.scoringMarkingPrice ?? '')"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="input h-9"
+                  @input="builderState.calc.scoringMarkingPrice = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Телефония, ₽/мин
+                <input
+                  :value="String(builderState.calc.scoringTelephonyRate ?? '')"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="input h-9"
+                  @input="builderState.calc.scoringTelephonyRate = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Попытка, сек
+                <input
+                  :value="String(builderState.calc.scoringAttemptDuration ?? '')"
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="input h-9"
+                  @input="builderState.calc.scoringAttemptDuration = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Отсечка, %
+                <input
+                  :value="String(builderState.calc.scoringCutPercent ?? '')"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  class="input h-9"
+                  @input="builderState.calc.scoringCutPercent = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Скоринг номера, ₽
+                <input
+                  :value="String(builderState.calc.scoringNumberPrice ?? '')"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="input h-9"
+                  @input="builderState.calc.scoringNumberPrice = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section
+            v-if="builderState.meta.proposalType === 'service'"
+            class="mt-5 border-t border-base-300 pt-5 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
+          >
+            <h2>Сервисные</h2>
+            <div class="mt-4 grid gap-3 sm:grid-cols-3">
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Тариф лицензии
+                <select v-model="builderState.calc.serviceTariff" class="select select-bordered h-9 focus:outline-none">
+                  <option value="basic">Базовый</option>
+                  <option value="pro">Профессиональный</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Пользователей
+                <input
+                  :value="String(builderState.calc.serviceOperatorsCount ?? '')"
+                  type="number"
+                  min="1"
+                  class="input h-9"
+                  @input="builderState.calc.serviceOperatorsCount = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                Период
+                <select v-model="builderState.calc.servicePeriod" class="select select-bordered h-9 focus:outline-none">
+                  <option v-for="period in SERVICE_PERIODS" :key="period" :value="period">
+                    {{ period === "daily" ? "Ежедневно" : `${period} мес.` }}
+                  </option>
+                </select>
+              </label>
+            </div>
+            <fieldset class="mt-4">
+              <legend class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">Показывать в КП</legend>
+              <div class="mt-2 flex flex-wrap gap-3">
+                <label
+                  v-for="period in SERVICE_PERIODS"
+                  :key="period"
+                  class="flex cursor-pointer items-center gap-2 text-sm text-ink/75"
+                >
+                  <input
+                    type="checkbox"
+                    class="kp-check"
+                    :checked="serviceVisible(period)"
+                    @change="toggleServicePeriod(period)"
+                  />
+                  {{ period === "daily" ? "Ежедневно" : `${period} мес.` }}
+                </label>
+              </div>
+            </fieldset>
+            <div class="mt-4 grid gap-3 sm:grid-cols-4">
+              <label
+                v-for="period in SERVICE_PERIODS"
+                :key="period"
+                class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute"
+              >
+                Цена за пользователя, {{ period === "daily" ? "₽/мес" : `₽ за ${period} мес.` }}
+                <input
+                  :value="servicePriceValue(period)"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="input h-9"
+                  @input="setServicePrice(period, ($event.target as HTMLInputElement).value)"
+                />
+              </label>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-4">
+              <label
+                v-for="period in SERVICE_PERIODS"
+                :key="period"
+                class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute"
+              >
+                Бонус, дней
+                <input
+                  :value="String(serviceBonusDays(period))"
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="input h-9"
+                  @input="setServiceBonusDays(period, ($event.target as HTMLInputElement).value)"
+                />
+              </label>
+            </div>
+            <label class="mt-4 flex cursor-pointer items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">AI-АМД (автообзвон)</span>
+              <input
+                type="checkbox"
+                class="kp-check"
+                :checked="Boolean(builderState.calc.serviceAiAmdEnabled)"
+                @change="builderState.calc.serviceAiAmdEnabled = !builderState.calc.serviceAiAmdEnabled"
+              />
+            </label>
+            <div
+              class="mt-3 space-y-3 transition-opacity"
+              :class="builderState.calc.serviceAiAmdEnabled ? 'opacity-100' : 'opacity-45'"
+            >
+              <div class="grid gap-3 sm:grid-cols-3">
+                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                  Режим
+                  <select
+                    v-model="builderState.calc.serviceAiAmdMode"
+                    class="select select-bordered h-9 focus:outline-none"
+                  >
+                    <option value="base">База номеров</option>
+                    <option value="attempts">Попытки</option>
+                  </select>
+                </label>
+                <template v-if="builderState.calc.serviceAiAmdMode === 'attempts'">
+                  <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                    Инициаций
+                    <input
+                      :value="String(builderState.calc.serviceAiAmdInitiations ?? '')"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      class="input h-9"
+                      @input="builderState.calc.serviceAiAmdInitiations = ($event.target as HTMLInputElement).value"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                    Цена инициации, коп
+                    <input
+                      :value="String(builderState.calc.serviceAiAmdInitiationPrice ?? '')"
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="input h-9"
+                      @input="builderState.calc.serviceAiAmdInitiationPrice = ($event.target as HTMLInputElement).value"
+                    />
+                  </label>
+                </template>
+                <template v-else>
+                  <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                    Номеров
+                    <input
+                      :value="String(builderState.calc.serviceAiAmdNumbers ?? '')"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      class="input h-9"
+                      @input="builderState.calc.serviceAiAmdNumbers = ($event.target as HTMLInputElement).value"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                    Попыток
+                    <input
+                      :value="String(builderState.calc.serviceAiAmdAttempts ?? '')"
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="input h-9"
+                      @input="builderState.calc.serviceAiAmdAttempts = ($event.target as HTMLInputElement).value"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
+                    Цена попытки, коп
+                    <input
+                      :value="String(builderState.calc.serviceAiAmdPrice ?? '')"
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="input h-9"
+                      @input="builderState.calc.serviceAiAmdPrice = ($event.target as HTMLInputElement).value"
+                    />
+                  </label>
+                </template>
+              </div>
+            </div>
+            <label class="mt-4 flex cursor-pointer items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">Баннер продуктов в КП</span>
+              <input
+                type="checkbox"
+                class="kp-check"
+                :checked="Boolean(builderState.calc.serviceProductsBanner)"
+                @change="builderState.calc.serviceProductsBanner = !builderState.calc.serviceProductsBanner"
+              />
+            </label>
           </section>
 
           <section
@@ -1117,6 +1714,206 @@ const printKp = (): void => {
                 </ul>
               </template>
             </div>
+            <template v-for="family in ROBOT_FAMILIES" :key="family.key">
+              <template v-for="card in robotCards(family)" :key="card.title">
+                <h2 class="mt-4 text-base font-bold text-ink">Расчет — {{ family.label }}: {{ card.title }}</h2>
+                <ul class="mt-2 space-y-1 text-sm">
+                  <li v-for="row in card.rows" :key="row.name" class="flex justify-between gap-4">
+                    <span class="text-ink-mute">{{ row.name }}</span>
+                    <span class="tabular-nums text-ink">{{ formatMoney(row.total) }}</span>
+                  </li>
+                </ul>
+                <p class="mt-1 text-xs text-ink-mute">{{ card.note }}</p>
+                <div class="mt-2 flex justify-between gap-4 border-t border-base-300 pt-2 text-sm font-bold text-ink">
+                  <span>Итого за первый месяц</span>
+                  <span class="tabular-nums">{{ formatMoney(card.total) }}</span>
+                </div>
+              </template>
+            </template>
+            <template v-if="builderState.meta.proposalType === 'discovery' && trainerDetails">
+              <h2 class="mt-4 text-base font-bold text-ink">Тарификация AI-тренажера</h2>
+              <div class="mt-3 grid gap-3 sm:grid-cols-3">
+                <div
+                  v-for="item in AI_TRAINER_TARIFF_LIST"
+                  :key="item.key"
+                  class="border bg-base-200/60 p-4"
+                  :class="item.key === trainerDetails.tariff.key ? 'border-brand' : 'border-base-300'"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-black text-ink">{{ item.name }}</span>
+                    <span v-if="item.key === trainerDetails.tariff.key" class="bg-ink px-2 py-0.5 text-xs text-base-100"
+                      >Ваш тариф</span
+                    >
+                  </div>
+                  <p class="mt-1 text-xs text-ink-mute">{{ item.staff }} · {{ item.dialogs }} диалогов</p>
+                  <p class="mt-2 text-lg font-black tabular-nums text-ink">{{ formatMoney(item.monthly) }} ₽/мес</p>
+                  <p class="text-xs text-ink-mute">{{ formatMoney(item.quarterly) }} ₽/квартал</p>
+                  <p class="text-xs text-ink-mute">
+                    Экономия: {{ formatMoney(item.economy) }} ₽ ({{ formatMoney(Math.round(item.economy / 3)) }} в
+                    месяц)
+                  </p>
+                  <ul class="mt-2 space-y-1 text-xs text-ink-mute">
+                    <li v-for="module in AI_TRAINER_MODULES" :key="module.id">
+                      {{ module.title }}:
+                      {{
+                        item.modules[module.id] === "included"
+                          ? "входит в тариф"
+                          : `+ ${formatMoney(module.extraPrice)} руб/мес`
+                      }}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <ul class="mt-3 space-y-1 text-sm">
+                <li v-for="row in trainerDetails.extraRows" :key="row.name" class="flex justify-between gap-4">
+                  <span class="text-ink-mute">{{ row.name }} · +{{ formatMoney(row.monthly) }} ₽/мес</span>
+                  <span class="tabular-nums text-ink">
+                    {{ formatMoney(row.monthly * row.period) }} за {{ row.period }}
+                    {{ plural(row.period, ["месяц", "месяца", "месяцев"]) }}
+                  </span>
+                </li>
+                <li class="flex justify-between gap-4">
+                  <span class="text-ink-mute">
+                    Тариф {{ trainerDetails.tariff.name }} · {{ trainerDetails.periodHeader }}
+                  </span>
+                  <span class="tabular-nums text-ink">
+                    {{
+                      formatMoney(aiTrainerTariffPeriodPrice(trainerDetails.tariff.key, trainerDetails.periodMonths))
+                    }}
+                  </span>
+                </li>
+              </ul>
+              <div class="mt-2 flex justify-between gap-4 border-t border-base-300 pt-2 text-sm font-bold text-ink">
+                <span>Итого за период</span>
+                <span class="tabular-nums">{{ formatMoney(trainerDetails.totalPeriod) }}</span>
+              </div>
+            </template>
+            <template v-if="scoring">
+              <h2 class="mt-4 text-base font-bold text-ink">Скоринг баз контактов</h2>
+              <ul class="mt-2 space-y-1 text-sm">
+                <li v-for="row in scoring.rows" :key="row.name" class="flex justify-between gap-4">
+                  <span class="text-ink-mute">{{ row.name }}</span>
+                  <span class="tabular-nums text-ink">{{ row.value }}</span>
+                </li>
+              </ul>
+              <p class="mt-1 text-xs text-ink-mute">{{ scoring.note }}</p>
+              <div class="mt-2 flex justify-between gap-4 border-t border-base-300 pt-2 text-sm font-bold text-ink">
+                <span>Чистая экономия</span>
+                <span class="tabular-nums">{{ formatMoney(scoring.netSavings) }}</span>
+              </div>
+            </template>
+            <template v-if="builderState.meta.proposalType === 'service'">
+              <h2 class="mt-4 text-base font-bold text-ink">Тарификация (сервисная)</h2>
+              <div class="mt-3 grid gap-3" :class="serviceGridClass">
+                <div
+                  v-for="period in SERVICE_PERIODS.filter(serviceVisible)"
+                  :key="period"
+                  class="border bg-base-200/60 p-4"
+                  :class="period === builderState.calc.servicePeriod ? 'border-brand' : 'border-base-300'"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-ink">
+                      {{ period === "daily" ? "Ежедневно" : `${period} мес.` }}
+                    </span>
+                    <span
+                      v-if="period === builderState.calc.servicePeriod"
+                      class="bg-ink px-2 py-0.5 text-xs text-base-100"
+                      >Ваш тариф</span
+                    >
+                  </div>
+                  <p class="mt-2 text-lg font-black tabular-nums text-ink">
+                    {{ formatMoney(serviceOperators() * servicePerUser(period)) }} ₽/мес
+                  </p>
+                  <p class="text-xs text-ink-mute">{{ formatMoney(servicePerUser(period)) }} ₽ за 1 пользователя</p>
+                  <p class="mt-1 text-xs text-ink-mute">
+                    Итого к оплате: {{ formatMoney(serviceCardTotal(period)) }} ₽
+                  </p>
+                  <p v-if="serviceBonusDays(period) > 0" class="mt-1 text-xs text-ink-mute">
+                    + {{ serviceBonusDays(period) }} {{ plural(serviceBonusDays(period), ["день", "дня", "дней"]) }} в
+                    подарок
+                  </p>
+                </div>
+              </div>
+              <div v-if="serviceAmd && serviceAmd.total > 0" class="mt-3 border border-base-300 bg-base-200/60 p-4">
+                <h3 class="text-sm font-bold text-ink">AI AMD: детектор автоответчиков</h3>
+                <p class="mt-1 text-xs text-ink-mute">{{ serviceAmd.desc }}</p>
+                <p class="mt-2 text-lg font-black tabular-nums text-ink">{{ formatMoney(serviceAmd.total) }} ₽</p>
+              </div>
+              <div
+                v-if="builderState.calc.serviceProductsBanner"
+                class="mt-4 border border-base-300 bg-base-200/60 p-5"
+              >
+                <h3 class="text-base font-bold text-ink">{{ BANNER_PRODUCTS.title }}</h3>
+                <div class="mt-3 grid gap-3 sm:grid-cols-3">
+                  <div
+                    v-for="card in BANNER_PRODUCTS.cards"
+                    :key="card.name"
+                    class="border border-base-300 bg-base-100 p-4"
+                  >
+                    <p class="text-sm font-bold text-ink">{{ card.name }}</p>
+                    <p class="mt-1 text-xs text-ink/75">{{ card.desc }}</p>
+                    <div v-for="metric in card.metrics" :key="metric.value" class="mt-2">
+                      <p class="text-lg font-black text-ink">{{ metric.value }}</p>
+                      <p class="text-xs text-ink-mute">{{ metric.label }}</p>
+                    </div>
+                  </div>
+                </div>
+                <p class="mt-3 text-xs text-ink-mute">{{ BANNER_PRODUCTS.cta }}</p>
+              </div>
+            </template>
+            <template v-if="builderState.meta.proposalType === 'discovery'">
+              <h2 class="mt-4 text-base font-bold text-ink">AI-инструменты Скорозвона</h2>
+              <div v-for="row in discoveryRows" :key="row.name" class="mt-2 border border-base-300 bg-base-200/60 p-4">
+                <p class="text-sm font-bold text-ink">{{ row.name }}</p>
+                <p class="mt-1 text-xs text-ink/75">{{ row.description }}</p>
+                <p class="mt-2 text-sm font-black tabular-nums text-ink">{{ row.price }}</p>
+              </div>
+              <template v-if="builderState.calc.showDiscoveryTariffs">
+                <h2 class="mt-4 text-base font-bold text-ink">{{ DISCOVERY_TARIFFS.title }}</h2>
+                <p class="mt-1 text-xs text-ink/75">{{ DISCOVERY_TARIFFS.lead }}</p>
+                <p class="mt-1 text-xs text-ink-mute">{{ DISCOVERY_TARIFFS.sub }}</p>
+                <div class="mt-3 border border-base-300">
+                  <div
+                    class="grid grid-cols-4 gap-2 border-b border-base-300 bg-base-200/60 px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute"
+                  >
+                    <span>Пакет</span><span>Минут / мес</span><span>Ставка</span><span>Цена / мес</span>
+                  </div>
+                  <div
+                    v-for="row in DISCOVERY_TARIFFS.rows"
+                    :key="row.name"
+                    class="grid grid-cols-4 gap-2 border-b border-base-300 px-4 py-2 text-sm last:border-b-0"
+                  >
+                    <span class="text-ink">{{ row.name }}</span>
+                    <span class="text-ink/75">{{ row.minutes }}</span>
+                    <span class="text-ink/75">{{ row.rate }}</span>
+                    <span class="tabular-nums text-ink">{{ row.price }}</span>
+                  </div>
+                </div>
+                <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div class="border border-base-300 bg-base-200/60 p-4">
+                    <h3 class="text-sm font-bold text-ink">В стоимость пакета входит</h3>
+                    <ul class="mt-2 space-y-1 text-xs text-ink/75">
+                      <li v-for="item in DISCOVERY_TARIFFS.includes" :key="item">{{ item }}</li>
+                    </ul>
+                  </div>
+                  <div class="border border-base-300 bg-base-200/60 p-4">
+                    <h3 class="text-sm font-bold text-ink">Условия</h3>
+                    <ul class="mt-2 space-y-1 text-xs text-ink/75">
+                      <li v-for="item in DISCOVERY_TARIFFS.conditions" :key="item">{{ item }}</li>
+                    </ul>
+                  </div>
+                </div>
+              </template>
+            </template>
+            <template v-if="builderState.meta.bonuses.length > 0">
+              <h2 class="mt-4 text-base font-bold text-ink">Бонусы и спецусловия</h2>
+              <ul class="mt-2 space-y-1 text-sm">
+                <li v-for="bonus in selectedBonuses" :key="bonus" class="flex justify-between gap-4">
+                  <span class="text-ink-mute">{{ bonusTitle(bonus) }}</span>
+                  <span class="text-ink">включено</span>
+                </li>
+              </ul>
+            </template>
             <div v-if="builderState.meta.clientProblem">
               <h2 class="text-base font-bold text-ink">Задача</h2>
               <p class="mt-2 text-sm text-ink/75">

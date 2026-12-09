@@ -8,6 +8,7 @@ import {
   formatDateLong,
   maskPhone,
   normalizeEmail,
+  plural,
 } from "./format";
 
 // Intl в ru-RU ставит неразрывные пробелы в разрядах — сравниваем после нормализации
@@ -44,6 +45,16 @@ describe("маски полей", () => {
 
   it("normalizeEmail убирает края и регистр", () => {
     expect(normalizeEmail("  Admin@Skorozvon.RU ")).toBe("admin@skorozvon.ru");
+  });
+});
+
+describe("склонение числительных", () => {
+  it("plural подбирает форму по числу", () => {
+    expect(plural(1, ["номер", "номера", "номеров"])).toBe("номер");
+    expect(plural(3, ["номер", "номера", "номеров"])).toBe("номера");
+    expect(plural(5, ["номер", "номера", "номеров"])).toBe("номеров");
+    expect(plural(11, ["номер", "номера", "номеров"])).toBe("номеров");
+    expect(plural(21, ["номер", "номера", "номеров"])).toBe("номер");
   });
 });
 

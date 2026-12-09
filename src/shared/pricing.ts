@@ -62,9 +62,61 @@ export const calcInputShape = shape({
   templateRobotContacts: unknownT(),
   templateRobotsAnswerRate: unknownT(),
   templateRobotsDialogSeconds: unknownT(),
+  classicRobotContacts: unknownT(),
+  classicRobotAssembly: unknownT(),
+  classicRobotContactsMaxOmni: unknownT(),
+  classicRobotAssemblyMaxOmni: unknownT(),
+  classicRobotContactsExtended: unknownT(),
+  classicRobotAssemblyExtended: unknownT(),
+  aiRobotContacts: unknownT(),
+  aiRobotAssembly: unknownT(),
+  aiRobotContactsMaxOmni: unknownT(),
+  aiRobotAssemblyMaxOmni: unknownT(),
+  aiRobotContactsExtended: unknownT(),
+  aiRobotAssemblyExtended: unknownT(),
+  hybridRobotContacts: unknownT(),
+  hybridRobotAssembly: unknownT(),
+  hybridRobotContactsMaxOmni: unknownT(),
+  hybridRobotAssemblyMaxOmni: unknownT(),
+  hybridRobotContactsExtended: unknownT(),
+  hybridRobotAssemblyExtended: unknownT(),
+  humanVoiceContacts: unknownT(),
+  humanVoiceAssembly: unknownT(),
+  humanVoiceContactsMaxOmni: unknownT(),
+  humanVoiceAssemblyMaxOmni: unknownT(),
+  humanVoiceContactsExtended: unknownT(),
+  humanVoiceAssemblyExtended: unknownT(),
   visiblePeriods: unknownT(),
   startAmount: unknownT(),
   startAmountDesc: unknownT(),
+  aiTrainerEnabled: unknownT(),
+  aiTrainerTariff: unknownT(),
+  aiTrainerPeriod: unknownT(),
+  aiTrainerExtraModules: unknownT(),
+  scoringToggle: unknownT(),
+  scoringBaseSize: unknownT(),
+  scoringAttempts: unknownT(),
+  scoringMavPrice: unknownT(),
+  scoringMarkingPrice: unknownT(),
+  scoringTelephonyRate: unknownT(),
+  scoringAttemptDuration: unknownT(),
+  scoringCutPercent: unknownT(),
+  scoringNumberPrice: unknownT(),
+  serviceTariff: unknownT(),
+  serviceOperatorsCount: unknownT(),
+  servicePeriod: unknownT(),
+  serviceVisiblePeriods: unknownT(),
+  serviceUserPrices: unknownT(),
+  serviceBonusDays: unknownT(),
+  serviceAiAmdEnabled: unknownT(),
+  serviceAiAmdMode: unknownT(),
+  serviceAiAmdNumbers: unknownT(),
+  serviceAiAmdAttempts: unknownT(),
+  serviceAiAmdPrice: unknownT(),
+  serviceAiAmdInitiations: unknownT(),
+  serviceAiAmdInitiationPrice: unknownT(),
+  serviceProductsBanner: unknownT(),
+  showDiscoveryTariffs: unknownT(),
   templateRobotsSelected: unknownT(),
   templateRobotTelephony: unknownT(),
 });
@@ -231,6 +283,393 @@ export function kor2CalcDetails(calc: CalcInput): Kor2CalcDetails {
     };
   }
   return { ai, tr };
+}
+
+/* --- Роботы Дискавери: классический, AI, гибридный, HumanVoice — формулы оригинала. --- */
+
+const CLASSIC_ROBOT_CALC = {
+  answerRate: 0.5,
+  dialogMinutes: 0.5,
+  ownTelephonyRate: 1.25,
+  contactsPerNumber: 500,
+  numberPrice: 10,
+  licenseMonthly: 4500,
+};
+
+const CLASSIC_ROBOT_MINUTE_RATES: { max: number; rate: number }[] = [
+  { max: 2000, rate: 6 },
+  { max: 5000, rate: 5.5 },
+  { max: 7000, rate: 5 },
+  { max: 10000, rate: 4.5 },
+  { max: 15000, rate: 4 },
+  { max: 20000, rate: 3.67 },
+  { max: 30000, rate: 3.33 },
+  { max: 40000, rate: 3 },
+  { max: 60000, rate: 2.67 },
+  { max: 100000, rate: 2.33 },
+  { max: Infinity, rate: 2.33 },
+];
+
+const CLASSIC_ROBOT_SERVICE_RATES = {
+  ownAtcReg: [{ max: Infinity, rate: 0.27 }],
+  ownAtcNoRegMax: [
+    { max: 2000, rate: 3.5 },
+    { max: 5000, rate: 2.5 },
+    { max: 7000, rate: 2.5 },
+    { max: 10000, rate: 2 },
+    { max: 15000, rate: 2 },
+    { max: 20000, rate: 2 },
+    { max: 30000, rate: 2 },
+    { max: 40000, rate: 2 },
+    { max: 60000, rate: 1.6 },
+    { max: 100000, rate: 1.5 },
+    { max: Infinity, rate: 1 },
+  ],
+  ownAtcNoRegExtended: [
+    { max: 2000, rate: 3.2 },
+    { max: 5000, rate: 2.2 },
+    { max: 7000, rate: 2.2 },
+    { max: 10000, rate: 1.7 },
+    { max: 15000, rate: 1.7 },
+    { max: 20000, rate: 1.7 },
+    { max: 30000, rate: 1.7 },
+    { max: 40000, rate: 1.7 },
+    { max: 60000, rate: 1.4 },
+    { max: 100000, rate: 1.3 },
+    { max: Infinity, rate: 0.8 },
+  ],
+};
+
+const CLASSIC_ROBOT_PACKAGES: { minutes: number; name: string }[] = [
+  { minutes: 2000, name: "Старт" },
+  { minutes: 5000, name: "XS" },
+  { minutes: 7000, name: "" },
+  { minutes: 10000, name: "S" },
+  { minutes: 15000, name: "" },
+  { minutes: 20000, name: "M" },
+  { minutes: 30000, name: "" },
+  { minutes: 40000, name: "L" },
+  { minutes: 60000, name: "" },
+  { minutes: 100000, name: "Enterprise" },
+  { minutes: 200000, name: "" },
+];
+
+interface RobotScenarioDef {
+  id: string;
+  title: string;
+  contactsKey: string;
+  assemblyKey: string;
+  serviceName: string;
+  serviceRates: { max: number; rate: number }[];
+  trunkOneTime: number;
+}
+
+const robotScenarios = (prefix: string): RobotScenarioDef[] => [
+  {
+    id: "ownAtcReg",
+    title: "СВОЯ АТС +регистрация",
+    contactsKey: `${prefix}Contacts`,
+    assemblyKey: `${prefix}Assembly`,
+    serviceName: "СВОЯ АТС + модуль дозвона (25 коп + запись 2 коп)",
+    serviceRates: CLASSIC_ROBOT_SERVICE_RATES.ownAtcReg,
+    trunkOneTime: 2000,
+  },
+  {
+    id: "ownAtcNoRegMax",
+    title: "СВОЯ АТС БЕЗ регистрации (Максимальный с Омни)",
+    contactsKey: `${prefix}ContactsMaxOmni`,
+    assemblyKey: `${prefix}AssemblyMaxOmni`,
+    serviceName: "СВОЯ АТС + модуль дозвона максимальный (Омни)",
+    serviceRates: CLASSIC_ROBOT_SERVICE_RATES.ownAtcNoRegMax,
+    trunkOneTime: 30000,
+  },
+  {
+    id: "ownAtcNoRegExtended",
+    title: "СВОЯ АТС БЕЗ регистрации (Расширенный без Омни)",
+    contactsKey: `${prefix}ContactsExtended`,
+    assemblyKey: `${prefix}AssemblyExtended`,
+    serviceName: "СВОЯ АТС + модуль дозвона расширенный (без Омни)",
+    serviceRates: CLASSIC_ROBOT_SERVICE_RATES.ownAtcNoRegExtended,
+    trunkOneTime: 10000,
+  },
+];
+
+export interface RobotFamilyDef {
+  key: string;
+  label: string;
+  markup: number;
+  scenarios: RobotScenarioDef[];
+}
+
+export const ROBOT_FAMILIES: RobotFamilyDef[] = [
+  { key: "classic", label: "Классический робот", markup: 0, scenarios: robotScenarios("classicRobot") },
+  { key: "ai", label: "ИИ-робот", markup: 2.5, scenarios: robotScenarios("aiRobot") },
+  { key: "hybrid", label: "Гибридный робот", markup: 2.5, scenarios: robotScenarios("hybridRobot") },
+  { key: "humanVoice", label: "AI-HumanVoice", markup: 2.5, scenarios: robotScenarios("humanVoice") },
+];
+
+export interface RobotCalcRow {
+  name: string;
+  desc: string;
+  total: number;
+}
+
+export interface RobotCalcCard {
+  title: string;
+  rows: RobotCalcRow[];
+  note: string;
+  total: number;
+}
+
+const tierRate = (rates: { max: number; rate: number }[], minutes: number): number =>
+  (rates.find((tier) => minutes <= tier.max) ?? rates[rates.length - 1]).rate;
+
+/** Карточки расчёта роботов: минуты, сервис, телефония, номера, лицензия, транк, сборка — как в оригинале. */
+export function robotCalcDetails(calc: CalcInput, family: RobotFamilyDef): RobotCalcCard[] {
+  const cards: RobotCalcCard[] = [];
+  const calcRec = calc as Record<string, unknown>;
+  for (const scenario of family.scenarios) {
+    const contacts = asInt(calcRec[scenario.contactsKey]);
+    if (contacts <= 0) continue;
+    const requiredMinutes = Math.ceil(contacts * CLASSIC_ROBOT_CALC.answerRate * CLASSIC_ROBOT_CALC.dialogMinutes);
+    const robotPackage = CLASSIC_ROBOT_PACKAGES.find((item) => requiredMinutes <= item.minutes) ?? null;
+    const billedMinutes = robotPackage ? robotPackage.minutes : requiredMinutes;
+    const minuteRate = tierRate(CLASSIC_ROBOT_MINUTE_RATES, billedMinutes) + family.markup;
+    const serviceRate = tierRate(scenario.serviceRates, billedMinutes);
+    const packageTotal = Math.ceil(billedMinutes * minuteRate);
+    const serviceTotal = Math.ceil(billedMinutes * serviceRate);
+    const numbersCount = Math.ceil(contacts / CLASSIC_ROBOT_CALC.contactsPerNumber);
+    const telephonyTotal = Math.ceil(requiredMinutes * CLASSIC_ROBOT_CALC.ownTelephonyRate);
+    const numbersTotal = numbersCount * CLASSIC_ROBOT_CALC.numberPrice;
+    const assemblyOneTime = asInt(calcRec[scenario.assemblyKey]);
+    const total =
+      packageTotal +
+      serviceTotal +
+      telephonyTotal +
+      numbersTotal +
+      CLASSIC_ROBOT_CALC.licenseMonthly +
+      scenario.trunkOneTime +
+      assemblyOneTime;
+    const packageLabel = robotPackage && robotPackage.name ? `«${robotPackage.name}» ` : "";
+    const packageNote =
+      robotPackage && billedMinutes !== requiredMinutes
+        ? `пакет ${packageLabel}${billedMinutes} мин к оплате`
+        : `минут к оплате: ${billedMinutes}`;
+    cards.push({
+      title: scenario.title,
+      rows: [
+        { name: `Минуты (${billedMinutes} мин × ${minuteRate})`, desc: "", total: packageTotal },
+        {
+          name: `${scenario.serviceName} (${billedMinutes} мин × ${serviceRate})`,
+          desc: "",
+          total: serviceTotal,
+        },
+        {
+          name: `Телефония клиента (своя, ${requiredMinutes} мин × 1,25)`,
+          desc: "",
+          total: telephonyTotal,
+        },
+        { name: `Номера (${numbersCount} шт × 10 руб)`, desc: "", total: numbersTotal },
+        { name: "Лицензия сервиса (месяц)", desc: "", total: CLASSIC_ROBOT_CALC.licenseMonthly },
+        {
+          name: scenario.trunkOneTime === 30000 ? "Транки (3 шт, разово)" : "Транк (разово)",
+          desc: "",
+          total: scenario.trunkOneTime,
+        },
+        { name: "Сборка / интеграция (разово)", desc: "", total: assemblyOneTime },
+      ],
+      note: `дозвон 50%, диалог 30 сек; расчёт: ${requiredMinutes} мин → ${packageNote}`,
+      total,
+    });
+  }
+  return cards;
+}
+
+/* --- AI-тренажер: тарифы, модули, цена за период — формулы оригинала. --- */
+
+export interface AiTrainerTariffDef {
+  key: string;
+  name: string;
+  staff: string;
+  feature: string;
+  monthly: number;
+  quarterly: number;
+  economy: number;
+  dialogs: number;
+  modules: Record<string, "included" | "extra">;
+}
+
+export const AI_TRAINER_TARIFFS: Record<string, AiTrainerTariffDef> = {
+  xs: {
+    key: "xs",
+    name: "XS",
+    staff: "до 10 сотрудников",
+    feature: "Безлимитные сценарии",
+    monthly: 23000,
+    quarterly: 58500,
+    economy: 10350,
+    dialogs: 100,
+    modules: { managerReport: "included", customParams: "extra", dashboard360: "extra" },
+  },
+  s: {
+    key: "s",
+    name: "S",
+    staff: "до 30 сотрудников",
+    feature: "Безлимитные сценарии",
+    monthly: 45500,
+    quarterly: 116000,
+    economy: 20475,
+    dialogs: 300,
+    modules: { managerReport: "included", customParams: "included", dashboard360: "extra" },
+  },
+  m: {
+    key: "m",
+    name: "M",
+    staff: "до 70 сотрудников",
+    feature: "Безлимитные сценарии",
+    monthly: 80500,
+    quarterly: 205500,
+    economy: 36225,
+    dialogs: 700,
+    modules: { managerReport: "included", customParams: "included", dashboard360: "included" },
+  },
+};
+
+export const AI_TRAINER_MODULES = [
+  {
+    id: "managerReport",
+    title: "Отчетность руководителя",
+    desc: "Отслеживание средних баллов сотрудников",
+    extraPrice: 5000,
+  },
+  {
+    id: "customParams",
+    title: "Кастомные параметры оценки",
+    desc: "Проверка менеджеров по кастомным оценкам",
+    extraPrice: 5000,
+  },
+  {
+    id: "dashboard360",
+    title: "Дашборд 360",
+    desc: "Аналитика отдела и процесс показателей в разрезе сценариев и навыков сотрудников",
+    extraPrice: 5000,
+  },
+];
+
+const AI_TRAINER_PERIOD_MONTHS: Record<string, number> = { "1": 1, "3": 3, "6": 6, "12": 12 };
+
+export const aiTrainerPeriodMonths = (period: string): number => AI_TRAINER_PERIOD_MONTHS[period] ?? 1;
+
+export function aiTrainerTariffPeriodPrice(tariffKey: string, periodMonths: number): number {
+  const tariff = AI_TRAINER_TARIFFS[tariffKey] ?? AI_TRAINER_TARIFFS.xs;
+  if (periodMonths === 1) return tariff.monthly;
+  return tariff.quarterly * (periodMonths / 3);
+}
+
+export interface AiTrainerDetails {
+  periodMonths: number;
+  periodHeader: string;
+  tariff: AiTrainerTariffDef;
+  extraMonthly: number;
+  extraRows: { name: string; monthly: number; period: number }[];
+  totalMonthly: number;
+  totalPeriod: number;
+}
+
+/** Расчёт AI-тренажера: тариф + подключаемые модули за период — как в документе оригинала. */
+export function aiTrainerDetails(calc: CalcInput): AiTrainerDetails | null {
+  if (!asFlag(calc.aiTrainerEnabled)) return null;
+  const tariff = AI_TRAINER_TARIFFS[String(calc.aiTrainerTariff ?? "")] ?? AI_TRAINER_TARIFFS.xs;
+  const periodMonths = aiTrainerPeriodMonths(String(calc.aiTrainerPeriod ?? ""));
+  const extras = (calc.aiTrainerExtraModules ?? {}) as Record<string, unknown>;
+  let extraMonthly = 0;
+  const extraRows: AiTrainerDetails["extraRows"] = [];
+  for (const module of AI_TRAINER_MODULES) {
+    if (tariff.modules[module.id] === "included") continue;
+    if (!extras[module.id]) continue;
+    extraMonthly += module.extraPrice;
+    extraRows.push({ name: module.title, monthly: module.extraPrice, period: periodMonths });
+  }
+  const tariffPeriodPrice = aiTrainerTariffPeriodPrice(tariff.key, periodMonths);
+  return {
+    periodMonths,
+    periodHeader: `за ${periodMonths} ${periodMonths === 1 ? "месяц" : periodMonths < 5 ? "месяца" : "месяцев"}`,
+    tariff,
+    extraMonthly,
+    extraRows,
+    totalMonthly: tariff.monthly + extraMonthly,
+    totalPeriod: tariffPeriodPrice + extraMonthly * periodMonths,
+  };
+}
+
+/* --- Скоринг базы контактов: формулы оригинала. --- */
+
+export interface ScoringRow {
+  name: string;
+  value: string;
+}
+
+export interface ScoringDetails {
+  rows: ScoringRow[];
+  note: string;
+  netSavings: number;
+}
+
+export function scoringDetails(calc: CalcInput): ScoringDetails | null {
+  const base = asInt(calc.scoringBaseSize);
+  if (base <= 0) return null;
+  const attempts = num(calc.scoringAttempts);
+  const regulatoryPerAttempt = num(calc.scoringMavPrice) + num(calc.scoringMarkingPrice);
+  const attemptMinutes = num(calc.scoringAttemptDuration) / 60;
+  const telephonyPerAttempt = num(calc.scoringTelephonyRate) * attemptMinutes;
+  const attemptCost = regulatoryPerAttempt + telephonyPerAttempt;
+  const numberCost = attempts * attemptCost;
+  const cutPercent = num(calc.scoringCutPercent);
+  const cutNumbers = Math.round((base * cutPercent) / 100);
+  const savings = cutNumbers * numberCost;
+  const numberPrice = num(calc.scoringNumberPrice);
+  const scoringCost = base * numberPrice;
+  const netSavings = savings - scoringCost;
+  const roi = scoringCost > 0 ? netSavings / scoringCost : 0;
+  const round2 = (value: number): string => (Math.round(value * 100) / 100).toFixed(2);
+  return {
+    rows: [
+      {
+        name: `Стоимость 1 попытки (МАВ + маркировка ${round2(regulatoryPerAttempt)} ₽ + телефония ${round2(telephonyPerAttempt)} ₽)`,
+        value: `${round2(attemptCost)} ₽`,
+      },
+      { name: `Обработка 1 номера без скоринга (${attempts} попытки)`, value: `${round2(numberCost)} ₽` },
+      { name: `Отсечено номеров (${cutPercent}% от ${base})`, value: String(cutNumbers) },
+      { name: "Экономия на недозвонах", value: String(savings) },
+      { name: `Затраты на скоринг базы (${base} × ${numberPrice} ₽)`, value: String(scoringCost) },
+    ],
+    note: `ROI скоринга: ${round2(roi)} — рублей чистой экономии на 1 ₽ затрат`,
+    netSavings,
+  };
+}
+
+/* --- Сервисная вкладка: свои цены за пользователя по периодам и бонусные дни. --- */
+
+export const SERVICE_PERIODS = ["daily", "3", "6", "12"];
+
+export function serviceDefaultUserPrice(tariff: Record<string, unknown> | undefined, period: string): number {
+  if (period === "daily") return Number(tariff?.daily ?? 0) * 30;
+  return Number(tariff?.[period] ?? 0);
+}
+
+/** Цена за пользователя: override из формы, иначе дефолт тарифа — как serviceUserPriceFor в оригинале. */
+export function serviceUserPriceFor(
+  calc: CalcInput,
+  tariffs: Record<string, Record<string, unknown>> | undefined,
+  tariffKey: string,
+  period: string,
+): number {
+  const tariff = tariffs?.[tariffKey];
+  const overrides = (calc.serviceUserPrices ?? {}) as Record<string, unknown>;
+  const override = overrides[period];
+  const hasOverride = override !== null && override !== undefined && override !== "";
+  const value = hasOverride ? Number(override) : serviceDefaultUserPrice(tariff, period);
+  return Number.isNaN(value) ? 0 : value;
 }
 
 const asInt = (value: unknown): number => {
