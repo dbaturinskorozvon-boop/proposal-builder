@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Раздел 5: телефония и возможности — пакеты минут, показ в КП, старт, Интернод, АИ-АMD, входящие и АТС, доп. услуги. */
-import { computed } from "vue";
+import { computed, reactive } from "vue";
+import { formatMoney } from "../../format";
 import {
   PERIOD_CARDS,
   asNumberRecord,
@@ -41,6 +42,50 @@ const setFeatureQuantity = (id: string, value: string): void => {
     ...asNumberRecord(builderState.calc.featureQuantities),
     [id]: Number(value) || 1,
   };
+};
+
+const setFeatureCustomPrice = (id: string, value: string): void => {
+  builderState.calc.featureQuantities = {
+    ...asNumberRecord(builderState.calc.featureQuantities),
+    [id]: Number(value) || 0,
+  };
+};
+
+interface FeatureLike {
+  id: string;
+  name: string;
+  price: number | null;
+  period: string;
+  defaultMonths?: number;
+}
+
+const featureExtraKind = (feature: FeatureLike): "guest" | "admin" | "dedicated" | "custom" | null => {
+  if (feature.price === null || feature.price === undefined) return "custom";
+  if (feature.period === "monthly_per_guest") return "guest";
+  if (feature.period === "monthly_per_admin") return "admin";
+  if (feature.period === "dedicated") return "dedicated";
+  return null;
+};
+
+const featurePriceLabel = (feature: FeatureLike): string => {
+  if (feature.price === null || feature.price === undefined) return "по запросу";
+  if (feature.period === "monthly_per_guest") return `${formatMoney(feature.price)}/мес за гостя`;
+  if (feature.period === "monthly_per_admin") return `${formatMoney(feature.price)}/мес за админ`;
+  if (feature.period === "dedicated") return `${formatMoney(feature.price)} за ${feature.defaultMonths ?? 6} мес`;
+  return `${formatMoney(feature.price)}/мес`;
+};
+
+const featureCustomValue = (feature: FeatureLike): string => {
+  const stored = asNumberRecord(builderState.calc.featureQuantities)[feature.id];
+  if (stored !== undefined) return String(stored);
+  if (feature.period === "dedicated") return String(feature.price ?? 0);
+  return "";
+};
+
+const featureMonths = reactive<Record<string, number>>({});
+const monthsOf = (feature: FeatureLike): number => featureMonths[feature.id] ?? feature.defaultMonths ?? 6;
+const setFeatureMonths = (id: string, value: string): void => {
+  featureMonths[id] = Number(value) || 1;
 };
 
 const atcOptions = computed(() => {
@@ -252,8 +297,8 @@ const atcOptions = computed(() => {
     </div>
     <div class="mt-4 space-y-2">
       <p class="text-sm font-semibold text-ink">Дополнительные услуги</p>
-      <div v-for="feature in catalog?.features ?? []" :key="feature.id" class="flex items-center gap-3 text-sm">
-        <label class="flex flex-1 cursor-pointer items-center gap-3">
+      <div v-for="feature in catalog?.features ?? []" :key="feature.id" class="text-sm">
+        <label class="flex cursor-pointer items-center gap-3">
           <input
             type="checkbox"
             class="kp-check"
@@ -261,16 +306,63 @@ const atcOptions = computed(() => {
             @change="toggleFeature(feature.id)"
           />
           <span class="flex-1">{{ feature.name }}</span>
+          <span class="shrink-0 tabular-nums text-ink-mute">{{ featurePriceLabel(feature) }}</span>
         </label>
-        <input
-          v-if="featureSelected(feature.id)"
-          :value="String(featureQuantity(feature.id))"
-          type="number"
-          min="1"
-          class="input w-24"
-          :aria-label="`Количество: ${feature.id}`"
-          @input="setFeatureQuantity(feature.id, ($event.target as HTMLInputElement).value)"
-        />
+        <div v-if="featureSelected(feature.id) && featureExtraKind(feature)" class="mt-2 ml-7 space-y-2">
+          <label
+            v-if="featureExtraKind(feature) === 'guest' || featureExtraKind(feature) === 'admin'"
+            class="flex flex-col gap-1"
+          >
+            <span class="text-xs text-ink-mute">
+              {{
+                featureExtraKind(feature) === "guest" ? "Количество гостевых доступов" : "Количество администраторов"
+              }}
+            </span>
+            <input
+              :value="String(featureQuantity(feature.id))"
+              type="number"
+              min="1"
+              class="input h-9 w-40"
+              @input="setFeatureQuantity(feature.id, ($event.target as HTMLInputElement).value)"
+            />
+          </label>
+          <template v-if="featureExtraKind(feature) === 'dedicated'">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-ink-mute">Стоимость, ₽</span>
+              <input
+                :value="featureCustomValue(feature)"
+                type="number"
+                min="0"
+                step="1000"
+                class="input h-9 w-40"
+                @input="setFeatureCustomPrice(feature.id, ($event.target as HTMLInputElement).value)"
+              />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-ink-mute">Количество месяцев</span>
+              <input
+                :value="String(monthsOf(feature))"
+                type="number"
+                min="1"
+                step="1"
+                class="input h-9 w-40"
+                @input="setFeatureMonths(feature.id, ($event.target as HTMLInputElement).value)"
+              />
+            </label>
+          </template>
+          <label v-if="featureExtraKind(feature) === 'custom'" class="flex flex-col gap-1">
+            <span class="text-xs text-ink-mute">Стоимость, ₽</span>
+            <input
+              :value="featureCustomValue(feature)"
+              type="number"
+              min="0"
+              step="1000"
+              placeholder="Укажите стоимость"
+              class="input h-9 w-40"
+              @input="setFeatureCustomPrice(feature.id, ($event.target as HTMLInputElement).value)"
+            />
+          </label>
+        </div>
       </div>
     </div>
   </section>

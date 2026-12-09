@@ -38,7 +38,11 @@ export const catalogViewShape = shape({
       atc: maybe(recordT(stringT(), shape({ price: number(0) }))),
     }),
   ),
-  features: maybe(list(shape({ id: text(""), name: text(""), price: priceOrNull(), period: text("") }))),
+  features: maybe(
+    list(
+      shape({ id: text(""), name: text(""), price: priceOrNull(), period: text(""), defaultMonths: maybe(number(0)) }),
+    ),
+  ),
   discoveryProducts: maybe(
     list(
       shape({
