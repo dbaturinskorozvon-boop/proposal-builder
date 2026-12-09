@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Документ КП (превью): только чтение — итоги, разбивка расчётов и текстовые блоки; контрольные элементы живут в сайдбаре. */
 import { computed } from "vue";
+import { serviceTotals } from "@shared/pricing";
 import { session } from "../api/session";
 import {
   PERIOD_CARDS,
@@ -10,6 +11,7 @@ import {
   content,
   featureQuantity,
   offers,
+  serviceFeatureQuantity,
   totals,
   visiblePeriod,
 } from "./state";
@@ -35,6 +37,28 @@ const selectedFeatures = computed(() =>
     quantity: featureQuantity(id),
   })),
 );
+/** Сервисный режим: список услуг и итоги берём из сервисных полей (serviceTotal оригинала). */
+const isService = computed(() => builderState.meta.proposalType === "service");
+const serviceDoc = computed(() => (catalog.value ? serviceTotals(catalog.value, builderState.calc) : null));
+const serviceDocFeatures = computed(() =>
+  asStringList(builderState.calc.serviceSelectedFeatures).map((id) => ({
+    id,
+    name: catalog.value?.features?.find((feature) => feature.id === id)?.name ?? id,
+    quantity: serviceFeatureQuantity(id),
+  })),
+);
+const docFeatures = computed(() => (isService.value ? serviceDocFeatures.value : selectedFeatures.value));
+const docLicense = computed(() =>
+  isService.value && serviceDoc.value ? serviceDoc.value.licenseTotal : (totals.value?.licenseTotal ?? 0),
+);
+const docFeaturesTotal = computed(() =>
+  isService.value && serviceDoc.value ? serviceDoc.value.additionalTotal : (totals.value?.featuresTotal ?? 0),
+);
+const docAmd = computed(() => (isService.value && serviceDoc.value ? serviceDoc.value.aiAmdTotal : 0));
+const docTotal = computed(() =>
+  isService.value && serviceDoc.value ? serviceDoc.value.total : (totals.value?.total ?? 0),
+);
+const docMonthly = computed(() => (isService.value ? 0 : (totals.value?.monthlyTotal ?? 0)));
 
 const periodLabel = computed(() => {
   const period = String(builderState.calc.period ?? "");
@@ -169,8 +193,8 @@ const validityDate = computed(() => {
               </h2>
               <p class="text-xs text-ink-mute normal-case tracking-normal">в месяц · за {{ periodLabel }}</p>
             </div>
-            <ul v-if="selectedFeatures.length" class="mt-3 space-y-1 text-sm">
-              <li v-for="feature in selectedFeatures" :key="feature.id" class="flex justify-between gap-4">
+            <ul v-if="docFeatures.length" class="mt-3 space-y-1 text-sm">
+              <li v-for="feature in docFeatures" :key="feature.id" class="flex justify-between gap-4">
                 <span class="text-ink-mute">{{ feature.name }}</span>
                 <span class="tabular-nums text-ink-mute">×{{ formatNumber(feature.quantity) }}</span>
               </li>
@@ -199,15 +223,19 @@ const validityDate = computed(() => {
             <dl class="space-y-2 text-sm">
               <div class="flex justify-between gap-4">
                 <dt class="text-ink-mute">Тариф «{{ tariffLabel }}»</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.licenseTotal) }}</dd>
+                <dd class="tabular-nums">{{ formatMoney(docLicense) }}</dd>
               </div>
               <div v-if="totals.telephonyTotal" class="flex justify-between gap-4">
                 <dt class="text-ink-mute">Телефония и входящие</dt>
                 <dd class="tabular-nums">{{ formatMoney(totals.telephonyTotal) }}</dd>
               </div>
-              <div v-if="totals.featuresTotal" class="flex justify-between gap-4">
+              <div v-if="docFeaturesTotal" class="flex justify-between gap-4">
                 <dt class="text-ink-mute">Дополнительные услуги</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.featuresTotal) }}</dd>
+                <dd class="tabular-nums">{{ formatMoney(docFeaturesTotal) }}</dd>
+              </div>
+              <div v-if="docAmd" class="flex justify-between gap-4">
+                <dt class="text-ink-mute">AI AMD</dt>
+                <dd class="tabular-nums">{{ formatMoney(docAmd) }}</dd>
               </div>
               <div v-if="totals.discoveryTotal" class="flex justify-between gap-4">
                 <dt class="text-ink-mute">Дискавери</dt>
@@ -223,11 +251,11 @@ const validityDate = computed(() => {
               </div>
               <div class="mt-4 flex justify-between gap-4 border-t-2 border-ink pt-4 text-base font-bold">
                 <dt>Итого за {{ periodLabel }}</dt>
-                <dd class="text-2xl font-extrabold tabular-nums text-brand-dark">{{ formatMoney(totals.total) }}</dd>
+                <dd class="text-2xl font-extrabold tabular-nums text-brand-dark">{{ formatMoney(docTotal) }}</dd>
               </div>
-              <div class="flex justify-between gap-4 text-xs text-ink-mute">
+              <div v-if="!isService" class="flex justify-between gap-4 text-xs text-ink-mute">
                 <dt>В месяц</dt>
-                <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
+                <dd class="tabular-nums">{{ formatMoney(docMonthly) }}</dd>
               </div>
             </dl>
           </div>
