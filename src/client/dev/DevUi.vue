@@ -91,7 +91,7 @@ const submitModal = (): void => {
         <KpMetricCard label="Средний чек" value="84 500 ₽" />
       </section>
 
-      <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
+      <section class="rounded-none border border-base-300 bg-base-100 p-5">
         <h2 class="text-lg font-medium text-ink">Спарклайн</h2>
         <KpSparkline :points="[0, 1, 0, 2, 1, 3, 0, 2]" caption="период · максимум 3 в день" />
       </section>

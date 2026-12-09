@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Карточка метрики обзора: rounded-2xl из темы; вариант own — «наша» колонка бренда
+ * Карточка метрики обзора: прямая плоскость; вариант own — «наша» колонка бренда
  * (оранжевая рамка и цифра), как в скиле skorozvon-design.
  */
 const props = withDefaults(defineProps<{ label: string; value: string; hint?: string; own?: boolean }>(), {

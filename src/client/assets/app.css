@@ -34,7 +34,7 @@
   --color-warning-content: #ffffff;
   --color-error: #f93a19;
 
-  /* канон скила: кнопки и поля — «таблетка», карточки — rounded-2xl */
+  /* сквозной концепт: прямые углы у всех плоскостей, акцент — только цвет и обводка */
   --radius-selector: 0px;
   --radius-field: 0px;
   --radius-box: 0px;
@@ -118,6 +118,6 @@
     @apply text-right tabular-nums;
   }
   .kp-skeleton {
-    @apply rounded-full bg-[linear-gradient(100deg,var(--color-base-200)_30%,var(--color-base-300)_48%,var(--color-base-200)_65%)] bg-size-[300%_100%] animate-kp-shimmer;
+    @apply rounded-none bg-[linear-gradient(100deg,var(--color-base-200)_30%,var(--color-base-300)_48%,var(--color-base-200)_65%)] bg-size-[300%_100%] animate-kp-shimmer;
   }
 }

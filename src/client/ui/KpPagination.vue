@@ -11,7 +11,7 @@ const emit = defineEmits<{ more: [] }>();
 
 <template>
   <div class="mt-4 flex items-center gap-4">
-    <span class="text-sm text-ink/70">Показано {{ props.shown }} из {{ props.total }}</span>
+    <span class="text-sm text-ink-mute">Показано {{ props.shown }} из {{ props.total }}</span>
     <KpButton
       v-if="props.shown < props.total"
       variant="secondary"

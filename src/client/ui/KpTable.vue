@@ -10,7 +10,7 @@ const props = withDefaults(defineProps<{ loading?: boolean }>(), { loading: fals
 
 <template>
   <div
-    class="max-h-[70vh] overflow-auto rounded-2xl border border-base-300 bg-base-100"
+    class="max-h-[70vh] overflow-auto border border-base-300 bg-base-100"
     tabindex="0"
     :aria-busy="props.loading || undefined"
   >

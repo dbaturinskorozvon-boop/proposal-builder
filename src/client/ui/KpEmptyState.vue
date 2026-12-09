@@ -7,7 +7,7 @@ const props = defineProps<{ title: string; text: string; linkHref?: string; link
 </script>
 
 <template>
-  <div class="rounded-2xl border border-dashed border-base-300 bg-base-200/50 p-8 text-center">
+  <div class="rounded-none border border-dashed border-base-300 bg-base-200/50 p-8 text-center">
     <p class="text-base font-semibold text-ink">{{ props.title }}</p>
     <p class="mt-2 text-sm text-ink/70">{{ props.text }}</p>
     <a

@@ -61,7 +61,7 @@ const signOut = async (): Promise<void> => {
           <KpButton variant="secondary" size="small" @click="signOut">Выйти</KpButton>
         </div>
       </header>
-      <main class="flex-1 space-y-6 p-8">
+      <main class="flex-1 space-y-8 p-10">
         <router-view />
       </main>
     </div>

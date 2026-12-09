@@ -37,7 +37,7 @@ const submit = async (): Promise<void> => {
   <div class="flex min-h-screen items-center justify-center bg-ink-deep p-6">
     <form class="w-full max-w-sm bg-base-100 p-8 shadow-xl" @submit.prevent="submit">
       <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-40" />
-      <h1 class="mt-3 text-xl font-semibold text-ink">Вход в админку КП</h1>
+      <h1 class="mt-3 text-2xl font-black tracking-tight text-ink">Вход в админку КП</h1>
       <div class="mt-6 space-y-4">
         <KpInput v-model="email" label="Почта" type="email" placeholder="name@skorozvon.ru" />
         <KpInput v-model="password" label="Пароль" type="password" />
