@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
- * Кнопка-иконка для действий в строках таблиц: одинаковый размер и волосяная обводка во
- * всех разделах, смысл — в label (aria-label + title). Деструктивное действие — красная
- * иконка и обводка через переменную daisyUI --btn-color. При наведении плоскость подсвечивается
- * base-200 без смены цвета иконки — у daisyUI hover-состояние залило бы квадрат цветом кнопки.
+ * Кнопка-иконка для действий в строках таблиц: тихий ghost без обводки — иконка приглушена,
+ * плоскость проявляется только при наведении, смысл — в label (aria-label + title).
+ * Деструктивное действие — иконка цвета error и мягкая подсветка плоскости при наведении.
  */
 const props = withDefaults(defineProps<{ label: string; icon: string; danger?: boolean }>(), { danger: false });
 defineEmits<{ click: [] }>();
@@ -13,10 +12,8 @@ defineEmits<{ click: [] }>();
   <button
     type="button"
     :class="[
-      'btn btn-square btn-outline h-8 w-8',
-      props.danger
-        ? '[--btn-color:var(--color-error)] hover:text-base-100'
-        : '[--btn-color:var(--color-ink-mute)] hover:bg-ink hover:text-base-100',
+      'flex size-8 cursor-pointer items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+      props.danger ? 'text-error hover:bg-error/10' : 'text-ink-mute hover:bg-base-200 hover:text-ink',
     ]"
     :title="props.label"
     :aria-label="props.label"

@@ -63,11 +63,24 @@ if (!after || after.color !== "rgb(255, 255, 255)" || !isDark(after.bg) || after
 
 await page.goto(`${base}/admin-vue/managers`, { waitUntil: "networkidle" });
 await page.waitForSelector("table.kp-table");
-const icon = "table.kp-table button.btn-square:not(.btn-error)";
+const icon = "table.kp-table button[title]";
 const iconBefore = await read(icon);
 const iconAfter = await hoverAndRead(icon);
-if (!iconAfter || iconAfter.color !== "rgb(255, 255, 255)" || !isDark(iconAfter.bg)) {
-  failures.push(`Иконка-действие hover: ${JSON.stringify(iconAfter)} (ожидали тёмную подложку и белый значок)`);
+const borderWidth = await page.evaluate((s) => {
+  const el = document.querySelector(s);
+  return el ? getComputedStyle(el).borderTopWidth : null;
+}, icon);
+if (borderWidth !== "0px") failures.push(`Иконка-действие: обводка ${borderWidth} (ожидали тихий ghost без рамки)`);
+if (!iconAfter || iconAfter.bg === iconBefore?.bg || isDark(iconAfter.bg)) {
+  failures.push(`Иконка-действие hover: ${JSON.stringify(iconAfter)} (ожидали мягкую светлую подложку base-200)`);
+}
+const danger = "table.kp-table button.text-error";
+const dangerBefore = await read(danger);
+const dangerAfter = await hoverAndRead(danger);
+if (!dangerBefore || dangerAfter?.color !== dangerBefore.color || isDark(dangerAfter?.bg ?? "")) {
+  failures.push(
+    `Деструктивная иконка hover: ${JSON.stringify(dangerAfter)} (ожидали мягкую подсветку без смены цвета иконки)`,
+  );
 }
 
 await browser.close();
