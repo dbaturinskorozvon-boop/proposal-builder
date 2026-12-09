@@ -9,11 +9,7 @@ const props = withDefaults(defineProps<{ loading?: boolean }>(), { loading: fals
 </script>
 
 <template>
-  <div
-    class="max-h-[70vh] overflow-auto border border-base-300 bg-base-100"
-    tabindex="0"
-    :aria-busy="props.loading || undefined"
-  >
+  <div class="overflow-x-auto border border-base-300 bg-base-100" tabindex="0" :aria-busy="props.loading || undefined">
     <table class="table kp-table">
       <slot />
       <tbody v-if="props.loading">

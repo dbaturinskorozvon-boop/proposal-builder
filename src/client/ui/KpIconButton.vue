@@ -13,7 +13,7 @@ defineEmits<{ click: [] }>();
   <button
     type="button"
     :class="[
-      'btn btn-square btn-outline h-9 w-9 hover:bg-base-200',
+      'btn btn-square btn-outline h-8 w-8 hover:bg-base-200',
       props.danger
         ? '[--btn-color:var(--color-error)] hover:text-error'
         : '[--btn-color:var(--color-ink)] hover:text-ink',
@@ -22,6 +22,6 @@ defineEmits<{ click: [] }>();
     :aria-label="props.label"
     @click="$emit('click')"
   >
-    <i class="fa-solid text-base" :class="props.icon" aria-hidden="true"></i>
+    <i class="fa-solid text-sm" :class="props.icon" aria-hidden="true"></i>
   </button>
 </template>

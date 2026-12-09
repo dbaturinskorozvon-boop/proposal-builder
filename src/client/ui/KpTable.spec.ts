@@ -11,8 +11,8 @@ describe("KpTable", () => {
           <tbody><tr><td>ООО «Пример»</td></tr></tbody>`,
       },
     });
-    expect(wrapper.find("div").classes()).toContain("overflow-auto");
-    expect(wrapper.find("div").classes()).toContain("max-h-[70vh]");
+    expect(wrapper.find("div").classes()).toContain("overflow-x-auto");
+    expect(wrapper.find("div").classes()).not.toContain("max-h-[70vh]");
     expect(wrapper.find("table").classes()).toContain("kp-table");
     expect(wrapper.text()).toContain("ООО «Пример»");
   });

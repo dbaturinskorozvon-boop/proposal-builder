@@ -99,7 +99,7 @@
     @apply inline-flex items-center gap-1.5 rounded-none px-3 py-1 text-xs font-semibold whitespace-nowrap;
   }
   .kp-table thead th {
-    @apply sticky top-0 z-10 bg-base-100 py-3 text-[0.72rem] font-bold tracking-[0.06em] text-ink-mute uppercase shadow-[inset_0-1px_0_var(--color-base-300)];
+    @apply sticky top-0 z-10 bg-base-100 py-2.5 text-[0.72rem] font-bold tracking-[0.06em] text-ink-mute uppercase shadow-[inset_0-1px_0_var(--color-base-300)];
   }
   .kp-table tbody td:first-child,
   .kp-table tbody th:first-child {
@@ -109,7 +109,7 @@
     @apply z-20;
   }
   .kp-table tbody td {
-    @apply border-t border-ink/7 px-4 py-3 align-middle;
+    @apply border-t border-ink/7 px-4 py-2.5 align-middle;
   }
   .kp-table tbody tr:hover td {
     @apply bg-brand-soft/70;
