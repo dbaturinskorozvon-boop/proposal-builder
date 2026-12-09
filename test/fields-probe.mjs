@@ -22,7 +22,7 @@ const PAGES = [
 
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox"] });
 const page = await browser.newPage({ viewport: { width: 2168, height: 1360 } });
-await page.goto(`${base}/admin-vue/login`);
+await page.goto(`${base}/login`);
 await page.fill('input[type="email"]', email);
 await page.fill('input[type="password"]', password);
 await page.click('button[type="submit"]');
@@ -30,7 +30,7 @@ await page.waitForTimeout(1200);
 
 const problems = [];
 for (const p of PAGES) {
-  await page.goto(`${base}/admin-vue/${p}`);
+  await page.goto(`${base}/admin/${p}`);
   await page.waitForTimeout(1200);
 
   // 1. геометрия всех полей страницы

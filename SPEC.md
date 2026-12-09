@@ -97,21 +97,21 @@ PDF для клиента; каждая выдача попадает в рее�
 ## Архитектура (этап 6: Vue вместо hbs + vanilla)
 
 - Разметку рисует Vue 3 + Vite (`src/client/`), сборка — `npm run build:web` в `public/vue`
-  (gitignore); Nest отдаёт оболочку на `/admin-vue` и ассеты на `/admin-vue/assets`
+  (gitignore); Nest отдаёт оболочку на `/` и `/admin/*`, ассеты на `/assets`
   (хэшированные — immutable 365d, `index.html` — no-store).
-- Серверные страницы остались только редиректами: `/` и `/admin/<раздел>` → `/admin-vue/…`,
-  `/admin.html` → `/admin`, несуществующий раздел — 404; публичные файлы (иконки, robots.txt)
+- Старые адреса уезжают 301: `/admin-vue/…` → `/` и `/admin/…` (конструктор — в корень),
+  `/admin.html` → `/admin`; несуществующий раздел — 404; публичные файлы (иконки, robots.txt)
   раздаёт `src/pages/pages.controller.ts`. hbs-шаблоны (`views/`, `src/views/`) и vanilla
   (`public/app.js`, `public/admin.js`, `public/index.html`, `public/styles.css`) удалены;
   возвращение сторожит `test/structure_check.mjs`.
 - Вход, принудительная смена пароля и роли показываются клиентом (гарды роутера
   `src/client/router/index.ts`); API при этом закрыт серверно: 401 анониму, 423 до смены
   пароля, 403 чужой роли.
-- Конструктор (`/admin-vue/builder`) повторяет концепт исходной страницы:controls слева,
+- Конструктор (`/` — корень сайта) повторяет концепт исходной страницы:controls слева,
   документ-превью справа (read-only), печать в PDF через `window.print()` + `@media print`
   (см. `src/client/builder/SPEC.md`).
 - Контракты — superstruct в `src/shared/contracts/`, типы через `Infer`; расчёт цен
-  `src/shared/pricing.ts` один на сервер и клиент, серверный пересчёт сверяется в конструкторе.
+  `src/shared/pricing/` (модули по блокам расчёта) один на сервер и клиент, серверный пересчёт сверяется в конструкторе.
 - Гейты: `npm run lint` → `npx tsc --noEmit` → `npm run build` → `npm run typecheck:web` →
   `npm run test:unit` (Vitest) → `npx jest -c test/jest-e2e.json` → `./test/checks.sh all`
   (structure, web, acceptance, amocrm, shape, robust, pages, layout+axe+бейслайны).

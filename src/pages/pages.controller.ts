@@ -1,13 +1,15 @@
 import { Controller, Get, Param, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { PUBLIC_ROOT } from "../project-root";
+import { join } from "path";
+import { PROJECT_ROOT, PUBLIC_ROOT } from "../project-root";
 import { sendPublicFile } from "./static-files";
 import { ADMIN_ROOT, sectionByPath } from "./sections";
 
 /**
  * Страницы отдаёт это приложение: один контейнер, один порт. Разметку рисует Vue-бандл из
- * public/vue, поэтому серверные контроллеры страниц остались только как редиректы старых
- * адресов и раздача публичных файлов (иконки, robots.txt). hbs-шаблоны удалены на этапе 6.
+ * public/vue на настоящих адресах: / — конструктор КП, /admin/* — разделы админки, /login и
+ * /password — формы входа. Старые адреса (/admin-vue/*, /admin.html) уезжают 301 на новые.
+ * hbs-шаблоны удалены на этапе 6.
  *
  * Порядок маршрутов важен: /api/* и /data.json зарегистрированы в своих контроллерах раньше,
  * сюда попадают только адреса страниц и файлов фронтенда.
@@ -19,28 +21,31 @@ export class PagesController {
     return PUBLIC_ROOT;
   }
 
-  /**
-   * Конструктор доступен вошедшим (ТЗ 3.2): автор записи берётся из сессии, поэтому анонимный
-   * вход означал бы реестр, где менеджеры — те, чью фамилию выбрали в форме. Адрес ведёт на
-   * Vue-конструктор: гард приложения сам уводит анонимного на вход, а с выданным паролем —
-   * на страницу смены.
-   */
-  @Get()
-  constructorPage(@Res() res: Response): void {
-    res.redirect(302, "/admin-vue/builder");
+  /** Оболочка Vue: index.html без кэша — после деплоя браузер обязан увидеть новые хэши ассетов. */
+  private sendShell(res: Response): void {
+    res.setHeader("Cache-Control", "no-store");
+    res.sendFile(join(PROJECT_ROOT, "public", "vue", "index.html"));
   }
 
-  @Get(`${ADMIN_ROOT.slice(1)}.html`)
+  /** Корень — конструктор КП: главная команда менеджера, открывается сразу, без цепочки редиректов. */
+  @Get()
+  builderPage(@Res() res: Response): void {
+    this.sendShell(res);
+  }
+
+  /** /admin.html — старый адрес мог остаться в закладках */
+  @Get("admin.html")
   adminOldAddress(@Res() res: Response): void {
-    // старый адрес мог остаться в закладках
     res.redirect(301, ADMIN_ROOT);
   }
 
+  /** /admin — вход в админку; Vue-гард сам уводит на обзор или на форму входа */
   @Get(ADMIN_ROOT.slice(1))
   adminHome(@Res() res: Response): void {
-    res.redirect(302, "/admin-vue/dashboard");
+    this.sendShell(res);
   }
 
+  /** /admin/<section> — настоящие адреса разделов: перезагрузка страницы держит адрес */
   @Get(`${ADMIN_ROOT.slice(1)}/:section`)
   adminSection(@Param("section") section: string, @Res() res: Response): void {
     // адреса, которого нет в списке разделов, не существует: 404, а не тихий показ обзора
@@ -48,7 +53,36 @@ export class PagesController {
       res.status(404).send("Такого раздела админки нет.");
       return;
     }
-    res.redirect(302, `/admin-vue/${section}`);
+    this.sendShell(res);
+  }
+
+  /** /login и /password — формы входа и принудительной смены пароля */
+  @Get(["login", "password"])
+  authPages(@Res() res: Response): void {
+    this.sendShell(res);
+  }
+
+  /** /dev/ui — демонстрация ui-kit: тот же бандл, отдельный корневой компонент */
+  @Get("dev/ui")
+  devUiPage(@Res() res: Response): void {
+    this.sendShell(res);
+  }
+
+  /**
+   * /admin-vue/* — старый Vue-адрес: одна таблица редиректов на новые. Пустой хвост и
+   * неизвестный раздел уезжают в /admin, конструктор — в корень, assets — на /assets
+   * (хэш в имени файла не меняется).
+   */
+  @Get(["admin-vue", "admin-vue/*"])
+  adminVueOld(@Req() request: Request, @Res() res: Response): void {
+    const tail = request.path.replace(/^\/admin-vue\/?/, "");
+    let target = ADMIN_ROOT;
+    if (tail === "builder") target = "/";
+    else if (tail === "login" || tail === "password") target = `/${tail}`;
+    else if (tail === "dev/ui") target = "/dev/ui";
+    else if (tail.startsWith("assets/")) target = `/${tail}`;
+    else if (tail && sectionByPath(tail)) target = `${ADMIN_ROOT}/${tail}`;
+    res.redirect(301, target);
   }
 
   /**

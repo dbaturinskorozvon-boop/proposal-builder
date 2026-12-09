@@ -5,8 +5,9 @@ import { loadSession, session } from "../api/session";
 import LayoutView from "../views/LayoutView.vue";
 
 /**
- * Роуты Vue-приложения: ленивые разделы из общей таблицы ADMIN_SECTIONS, гард сессии и роли.
- * Базар /admin-vue/ совпадает с маршрутом Nest; история — history API, catch-all отдаёт контроллер.
+ * Роуты Vue-приложения: корень — конструктор КП, /admin/* — разделы админки из общей таблицы
+ * ADMIN_SECTIONS, /login и /password — формы входа. База истории — корень сайта: адрес в
+ * браузере совпадает с адресом на сервере, catch-all уводит на конструктор.
  */
 const sectionViews: Record<string, () => Promise<unknown>> = {
   dashboard: () => import("../views/DashboardView.vue"),
@@ -21,20 +22,20 @@ const sectionViews: Record<string, () => Promise<unknown>> = {
 };
 
 const sectionRoutes = ADMIN_SECTIONS.map((section) => ({
-  path: `/${section.path}`,
+  path: `/admin/${section.path}`,
   name: section.id,
   component: sectionViews[section.id],
   meta: { sectionId: section.id, roles: section.roles ?? [] },
 }));
 
 export const router = createRouter({
-  history: createWebHistory("/admin-vue/"),
+  history: createWebHistory("/"),
   routes: [
-    { path: "/", component: LayoutView, children: [{ path: "", redirect: "/dashboard" }, ...sectionRoutes] },
+    { path: "/", name: "builder", component: () => import("../builder/BuilderView.vue") },
     {
-      path: "/builder",
-      name: "builder",
-      component: () => import("../builder/BuilderView.vue"),
+      path: "/admin",
+      component: LayoutView,
+      children: [{ path: "", redirect: "/admin/dashboard" }, ...sectionRoutes],
     },
     {
       path: "/login",
@@ -47,7 +48,7 @@ export const router = createRouter({
       name: "password",
       component: () => import("../views/PasswordView.vue"),
     },
-    { path: "/:pathMatch(.*)*", redirect: "/dashboard" },
+    { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
 });
 
@@ -61,11 +62,12 @@ router.beforeEach(async (to) => {
   // походом в сеть, а 401-хук в середине навигации ломал бы переход на /login
   if (!session.checked) await loadSession();
   const user = session.user;
-  if (to.meta.public) return user ? { path: "/dashboard" } : true;
+  if (to.meta.public) return user ? { path: "/admin/dashboard" } : true;
   if (!user) return { path: "/login", query: { next: to.fullPath } };
   if (user.mustChangePassword) return to.path === "/password" ? true : { path: "/password" };
-  if (to.path === "/password") return { path: "/dashboard" };
+  if (to.path === "/password") return { path: "/admin/dashboard" };
   const roles = (to.meta.roles as Role[] | undefined) ?? [];
-  if (roles.length > 0 && !roles.includes(user.role as Role)) return { path: "/dashboard", query: { denied: to.path } };
+  if (roles.length > 0 && !roles.includes(user.role as Role))
+    return { path: "/admin/dashboard", query: { denied: to.path } };
   return true;
 });

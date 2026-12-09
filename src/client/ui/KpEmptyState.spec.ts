@@ -5,12 +5,12 @@ import KpEmptyState from "./KpEmptyState.vue";
 describe("KpEmptyState", () => {
   it("заголовок, текст и ссылка", () => {
     const wrapper = mount(KpEmptyState, {
-      props: { title: "Пусто", text: "Данных нет", linkHref: "/admin-vue/report", linkLabel: "Реестр" },
+      props: { title: "Пусто", text: "Данных нет", linkHref: "/admin/report", linkLabel: "Реестр" },
     });
     expect(wrapper.text()).toContain("Пусто");
     expect(wrapper.text()).toContain("Данных нет");
     const link = wrapper.find("a");
-    expect(link.attributes("href")).toBe("/admin-vue/report");
+    expect(link.attributes("href")).toBe("/admin/report");
     expect(link.text()).toBe("Реестр");
   });
 

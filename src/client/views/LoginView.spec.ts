@@ -5,7 +5,7 @@ import { Blank, mountView, reply, stubFetch, userJson } from "../api/spec-suppor
 
 const loginRoutes = () => [
   { path: "/", component: LoginView },
-  { path: "/dashboard", component: Blank },
+  { path: "/admin/dashboard", component: Blank },
   { path: "/here", component: Blank },
 ];
 

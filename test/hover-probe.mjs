@@ -44,7 +44,7 @@ const hoverAndRead = async (sel) => {
   return read(sel);
 };
 
-await page.goto(`${base}/admin-vue/report`, { waitUntil: "networkidle" });
+await page.goto(`${base}/admin/report`, { waitUntil: "networkidle" });
 await page.waitForSelector("text=Отчёт по выставленным КП");
 
 /** Тёмная подложка: суммарная яркость rgb ниже 0.25 — иначе текст белым не читается. */
@@ -61,7 +61,7 @@ if (!after || after.color !== "rgb(255, 255, 255)" || !isDark(after.bg) || after
   failures.push(`Скачать CSV hover: ${JSON.stringify(after)} (ожидали тёмную подложку и белый текст)`);
 }
 
-await page.goto(`${base}/admin-vue/managers`, { waitUntil: "networkidle" });
+await page.goto(`${base}/admin/managers`, { waitUntil: "networkidle" });
 await page.waitForSelector("table.kp-table");
 const icon = "table.kp-table button[title]";
 const iconBefore = await read(icon);

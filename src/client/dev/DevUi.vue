@@ -22,15 +22,15 @@ const demoGroups: NavGroup[] = [
   {
     title: "Обзор",
     items: [
-      { id: "dashboard", label: "Обзор", href: "/admin-vue/dashboard" },
-      { id: "report", label: "Отчёт", href: "/admin-vue/report" },
+      { id: "dashboard", label: "Обзор", href: "/admin/dashboard" },
+      { id: "report", label: "Отчёт", href: "/admin/report" },
     ],
   },
   {
     title: "Каталог",
     items: [
-      { id: "managers", label: "Менеджеры", href: "/admin-vue/managers" },
-      { id: "offers", label: "Спецпредложения", href: "/admin-vue/special-offers" },
+      { id: "managers", label: "Менеджеры", href: "/admin/managers" },
+      { id: "offers", label: "Спецпредложения", href: "/admin/special-offers" },
     ],
   },
 ];
@@ -127,7 +127,7 @@ const submitModal = (): void => {
         <KpEmptyState
           title="Рейтинг позиций пуст"
           text="Все КП реестра созданы через API без сохранённого состава."
-          link-href="/admin-vue/report"
+          link-href="/admin/report"
           link-label="Открыть реестр"
         />
         <div class="flex gap-3">

@@ -24,33 +24,33 @@ describe("гард роутера", () => {
 
   it("аноним на раздел — вход с адресом возврата", async () => {
     setMe(null);
-    await router.push("/dashboard");
+    await router.push("/admin/dashboard");
     expect(router.currentRoute.value.path).toBe("/login");
-    expect(router.currentRoute.value.query.next).toBe("/dashboard");
+    expect(router.currentRoute.value.query.next).toBe("/admin/dashboard");
   });
 
   it("суперадмин на свой раздел — пускает", async () => {
     setMe(userJson({ role: "superadmin" }));
-    await router.push("/managers");
-    expect(router.currentRoute.value.path).toBe("/managers");
+    await router.push("/admin/managers");
+    expect(router.currentRoute.value.path).toBe("/admin/managers");
   });
 
   it("менеджер на чужой раздел — обзор с пометкой denied", async () => {
     setMe(userJson({ role: "manager" }));
-    await router.push("/users");
-    expect(router.currentRoute.value.path).toBe("/dashboard");
-    expect(router.currentRoute.value.query.denied).toBe("/users");
+    await router.push("/admin/users");
+    expect(router.currentRoute.value.path).toBe("/admin/dashboard");
+    expect(router.currentRoute.value.query.denied).toBe("/admin/users");
   });
 
   it("выданный пароль — сразу страница смены, раздел не показать", async () => {
     setMe(userJson({ mustChangePassword: true }));
-    await router.push("/dashboard");
+    await router.push("/admin/dashboard");
     expect(router.currentRoute.value.path).toBe("/password");
   });
 
   it("вошедшему /login — обзор вместо формы", async () => {
     setMe(userJson());
     await router.push("/login");
-    expect(router.currentRoute.value.path).toBe("/dashboard");
+    expect(router.currentRoute.value.path).toBe("/admin/dashboard");
   });
 });

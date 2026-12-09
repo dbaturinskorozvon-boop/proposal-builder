@@ -6,10 +6,10 @@
 
 - `/login`, `/password` — вне каркаса; гард сессии: анонимный — на login, с выданным паролем —
   на password.
-- `/admin-vue/*` под `LayoutView`: dashboard, report, journal, users, managers, offers, bonuses,
+- `/admin/*` под `LayoutView`: dashboard, report, journal, users, managers, offers, bonuses,
   directions, settings — ленивые чанки; гард роли по `ADMIN_SECTIONS.roles` (чужой раздел —
-  редирект на dashboard с `?denied=`).
-- `/builder` — конструктор КП (вне админного каркаса, свой сайдбар и превью).
+  редирект на обзор `/admin/dashboard` с `?denied=`).
+- `/` — конструктор КП (корень сайта, вне админного каркаса, свой сайдбар и превью).
 - `/dev/ui` — демо ui-kit тем же бандлом (отдельный корневой компонент в `main.ts`).
 
 ## Комposables

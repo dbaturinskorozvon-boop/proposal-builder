@@ -19,16 +19,16 @@ const height = 1360;
 
 // разделы админки и содержимое, по которому видно, что раздел дорисовался
 const CASES = [
-  { path: "/admin-vue/dashboard", content: "main h1, main h2, main .kp-card" },
-  { path: "/admin-vue/report", content: "main h1, main h2, main .kp-table, main form" },
-  { path: "/admin-vue/managers", content: "main .kp-table, main h2" },
-  { path: "/admin-vue/special-offers", content: "main .kp-table, main section" },
-  { path: "/admin-vue/bonuses", content: "main section" },
-  { path: "/admin-vue/directions", content: "main section" },
-  { path: "/admin-vue/journal", content: "main h2, main .kp-table, main form" },
-  { path: "/admin-vue/users", content: "main .kp-table, main h2" },
-  { path: "/admin-vue/settings", content: "main section" },
-  { path: "/admin-vue/builder", content: "text=Коммерческое предложение" },
+  { path: "/admin/dashboard", content: "main h1, main h2, main .kp-card" },
+  { path: "/admin/report", content: "main h1, main h2, main .kp-table, main form" },
+  { path: "/admin/managers", content: "main .kp-table, main h2" },
+  { path: "/admin/special-offers", content: "main .kp-table, main section" },
+  { path: "/admin/bonuses", content: "main section" },
+  { path: "/admin/directions", content: "main section" },
+  { path: "/admin/journal", content: "main h2, main .kp-table, main form" },
+  { path: "/admin/users", content: "main .kp-table, main h2" },
+  { path: "/admin/settings", content: "main section" },
+  { path: "/", content: "text=Коммерческое предложение" },
 ];
 
 let fails = 0;

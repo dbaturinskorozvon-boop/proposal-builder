@@ -8,7 +8,7 @@ export type Role = "superadmin" | "rop" | "manager";
 export interface AdminSection {
   /** ключ раздела: он же data-section в разметке legacy и имя роута Vue */
   id: string;
-  /** часть адреса: /admin/managers на сервере, /admin-vue/managers в Vue */
+  /** часть адреса: /admin/managers — и серверный контроллер, и роут Vue */
   path: string;
   /** заголовок в <title> и в шапке раздела */
   title: string;
@@ -99,7 +99,7 @@ export function navGroups(role: Role): { title: string; items: { id: string; lab
       group = { title: section.group, items: [] };
       groups.push(group);
     }
-    group.items.push({ id: section.id, label: section.nav, href: `/admin-vue/${section.path}` });
+    group.items.push({ id: section.id, label: section.nav, href: `/admin/${section.path}` });
   }
   return groups;
 }

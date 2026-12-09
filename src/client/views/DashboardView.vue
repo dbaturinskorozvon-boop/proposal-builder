@@ -39,7 +39,7 @@ const windowQuery = computed(() => {
 });
 
 const openReport = (): void => {
-  void router.push(`/report${windowQuery.value}`);
+  void router.push(`/admin/report${windowQuery.value}`);
 };
 
 const points = computed(() => stats.value?.daily.map((row) => row.count) ?? []);

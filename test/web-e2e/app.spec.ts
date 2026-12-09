@@ -13,7 +13,7 @@ const ROP_PASS = process.env.KP_ROP_PASS ?? "";
 const ROP_NEW = process.env.KP_ROP_NEW ?? "";
 
 const signIn = async (page: import("@playwright/test").Page, email: string, password: string): Promise<void> => {
-  await page.goto("/admin-vue/login");
+  await page.goto("/login");
   await page.getByLabel("Почта").fill(email);
   await page.getByLabel("Пароль").fill(password);
   await page.getByRole("button", { name: "Войти" }).click();
@@ -36,7 +36,7 @@ const signInAndChange = async (
 };
 
 test("аноним на раздел — форма входа с адресом возврата", async ({ page }) => {
-  await page.goto("/admin-vue/dashboard");
+  await page.goto("/admin/dashboard");
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByLabel("Почта")).toBeVisible();
   await expect(page.getByRole("button", { name: "Войти" })).toBeVisible();
@@ -47,11 +47,11 @@ test("выданный пароль: смена через форму, зате�
   await signInAndChange(page, ADMIN, ADMIN_PASS, ADMIN_NEW);
   await expect(page.getByRole("heading", { name: "Обзор" })).toBeVisible();
 
-  await page.goto("/admin-vue/users");
+  await page.goto("/admin/users");
   await expect(page.getByRole("heading", { name: /Пользователи и доступы/ })).toBeVisible();
   await expect(page.locator("main").getByText(/Учёт/)).toBeVisible();
 
-  await page.goto("/admin-vue/builder");
+  await page.goto("/");
   await expect(page.getByText("Тарификация в сервисе")).toBeVisible();
   await expect(page.getByRole("button", { name: /Сохранить в PDF|Скачать PDF/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "по сервису Скорозвон" })).toBeVisible();
@@ -62,8 +62,8 @@ test("РОП: чужой раздел за гардом, пользовател�
   await signInAndChange(page, ROP, ROP_PASS, ROP_NEW);
   await expect(page.getByRole("heading", { name: "Обзор" })).toBeVisible();
 
-  await page.goto("/admin-vue/users");
-  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto("/admin/users");
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
   await expect(page.locator("aside").getByText("Пользователи")).toHaveCount(0);
   await expect(page.locator("aside").getByText("Менеджеры")).toBeVisible();
 });
@@ -73,6 +73,6 @@ test("выход гасит сессию и возвращает на вход",
   await signIn(page, ADMIN, ADMIN_NEW);
   await page.getByRole("button", { name: "Выйти" }).click();
   await expect(page).toHaveURL(/\/login/);
-  await page.goto("/admin-vue/dashboard");
+  await page.goto("/admin/dashboard");
   await expect(page).toHaveURL(/\/login/);
 });

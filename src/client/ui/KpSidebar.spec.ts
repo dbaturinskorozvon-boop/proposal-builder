@@ -4,8 +4,8 @@ import KpSidebar from "./KpSidebar.vue";
 import type { NavGroup } from "./KpSidebar.vue";
 
 const groups: NavGroup[] = [
-  { title: "Обзор", items: [{ id: "dashboard", label: "Обзор", href: "/admin-vue/dashboard" }] },
-  { title: "Каталог", items: [{ id: "managers", label: "Менеджеры", href: "/admin-vue/managers" }] },
+  { title: "Обзор", items: [{ id: "dashboard", label: "Обзор", href: "/admin/dashboard" }] },
+  { title: "Каталог", items: [{ id: "managers", label: "Менеджеры", href: "/admin/managers" }] },
 ];
 
 describe("KpSidebar", () => {
@@ -14,8 +14,8 @@ describe("KpSidebar", () => {
     expect(wrapper.text()).toContain("Обзор");
     expect(wrapper.text()).toContain("Каталог");
     const links = wrapper.findAll("a[href]");
-    expect(links.map((link) => link.attributes("href"))).toContain("/admin-vue/dashboard");
-    expect(links.map((link) => link.attributes("href"))).toContain("/admin-vue/managers");
+    expect(links.map((link) => link.attributes("href"))).toContain("/admin/dashboard");
+    expect(links.map((link) => link.attributes("href"))).toContain("/admin/managers");
   });
 
   it("активный пункт помечен aria-current", () => {

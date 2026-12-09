@@ -5,10 +5,10 @@ import { fileURLToPath } from "node:url";
 
 // Vue-приложение живёт внутри бэкенд-проекта: исходники в src/client, общие изоморфные
 // модули — src/shared (их импортируют и Nest, и клиент). Сборка — в public/vue,
-// откуда Nest раздаёт её на /admin-vue; base обязан совпадать с маршрутом.
+// откуда Nest раздаёт ассеты на /assets; base — корень сайта.
 export default defineConfig({
   root: "src/client",
-  base: "/admin-vue/",
+  base: "/",
   plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {

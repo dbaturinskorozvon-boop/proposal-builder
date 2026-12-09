@@ -27,7 +27,7 @@ const SECTION_ICONS: Record<string, string> = {
 
 <template>
   <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-y-auto bg-ink py-6 text-base-100">
-    <a href="/admin-vue/" class="px-6">
+    <a href="/admin" class="px-6">
       <KpLogo on-dark />
     </a>
     <nav aria-label="Разделы" class="mt-6 flex flex-col">

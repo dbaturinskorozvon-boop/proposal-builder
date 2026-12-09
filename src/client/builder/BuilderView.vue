@@ -189,7 +189,7 @@ const printKp = (): void => {
         <KpButton class="w-full" variant="secondary" @click="printKp">
           <i class="fa-solid fa-file-pdf mr-2" aria-hidden="true"></i>Скачать PDF
         </KpButton>
-        <a href="/admin-vue/dashboard" class="link link-neutral block text-center text-sm">В админку</a>
+        <a href="/admin/dashboard" class="link link-neutral block text-center text-sm">В админку</a>
       </div>
     </aside>
     <!-- Превью: только чтение, контрольные элементы живут в сайдбаре слева -->

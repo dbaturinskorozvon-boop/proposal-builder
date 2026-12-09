@@ -22,14 +22,13 @@ async function bootstrap(): Promise<void> {
   app.useGlobalFilters(new AllExceptionsFilter());
   app.enableShutdownHooks();
 
-  // Vue-приложение (public/vue): ассеты на /admin-vue/assets, index — контроллером;
-  // index: false, чтобы статика не подменяла index.html до того, как контроллер его отдаст;
-  // хэшированные ассеты живут год (immutable), а index.html всегда свежий (no-store в контроллере)
+  // Vue-приложение (public/vue): хэшированные ассеты на /assets, index.html отдаёт контроллер
+  // страниц на / и /admin/*; immutable на год (хэш в имени файла), а index.html всегда свежий
+  // (no-store в контроллере) — поэтому статикой раздаём только assets
   expressApp.use(
-    "/admin-vue/assets",
+    "/assets",
     express.static(join(PROJECT_ROOT, "public", "vue", "assets"), { immutable: true, maxAge: "365d" }),
   );
-  expressApp.use("/admin-vue", express.static(join(PROJECT_ROOT, "public", "vue"), { index: false }));
 
   const port = Number(process.env.PORT || 8080);
   await app.listen(port, "0.0.0.0");

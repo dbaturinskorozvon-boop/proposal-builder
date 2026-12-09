@@ -9,7 +9,7 @@ import type { Response } from "express";
  */
 
 /** эти адреса принадлежат API или не являются страницами — на диск за ними не идём */
-const RESERVED_TOP = new Set(["api", "admin", "admin.html", "data.json"]);
+const RESERVED_TOP = new Set(["api", "admin", "admin.html", "data.json", "assets"]);
 
 /**
  * Служебные каталоги проекта. Наружу отдаётся только public/, поэтому этот список — вторая

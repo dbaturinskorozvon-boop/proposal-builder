@@ -78,7 +78,7 @@ for (const role of ROLES) {
   await context.addCookies([{ name: "kp_session", value: cookie.slice("kp_session=".length), url: base }]);
   const page = await context.newPage();
   for (const section of role.pages) {
-    await page.goto(`${base}/admin-vue/${section}`);
+    await page.goto(`${base}/admin/${section}`);
     const file = `${out}/${role.name}-${section}.jpg`;
     try {
       await page

@@ -25,7 +25,7 @@ const submit = async (): Promise<void> => {
   try {
     session.user = await login(normalizeEmail(email.value), password.value);
     const next = route.query.next;
-    await router.replace(typeof next === "string" && next ? next : "/dashboard");
+    await router.replace(typeof next === "string" && next ? next : "/admin/dashboard");
   } catch (cause) {
     error.value = cause instanceof KpApiError ? cause.message : "Не удалось войти";
   } finally {

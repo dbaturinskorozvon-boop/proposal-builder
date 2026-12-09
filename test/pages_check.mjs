@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Разделы админки по адресам: сервер решает, что показать, и не показывает чужое.
+// Разделы админки по адресам: сервер отдаёт оболочку Vue на настоящие адреса и не показывает чужое.
 // Экземпляр для проверки — свой, на базе в /tmp (test/run-instance.sh), порт 18082.
 //
 //   cd tests && ./checks.sh pages        # поднимает экземпляр сам
@@ -40,10 +40,7 @@ function check(label, condition, detail = "") {
 }
 
 const login = async (email, password) => (await call("POST", "/api/login", { email, password })).status;
-const activeSection = (html) => (html.match(/window\.__ADMIN_SECTION__ = "([\w-]+)"/) || [])[1] || null;
-const navItems = (html) =>
-  ((html.match(/<nav class="admin-nav">([\s\S]*?)<\/nav>/) || [])[1] || "").match(/data-section="([\w-]+)"/g) || [];
-const tableRows = (html) => (html.match(/<tr>\s*<td>/g) || []).length;
+const isShell = (page) => page.status === 200 && page.body.includes('id="app"');
 
 function initialPassword(email) {
   const line = readFileSync(ACCESS_FILE, "utf8")
@@ -54,29 +51,26 @@ function initialPassword(email) {
 }
 
 console.log("--- адреса без входа ---");
-// Сервер больше не рисует hbs-страницы: старые адреса — редиректы в Vue-оболочку, а вход и
+// Сервер больше не рисует hbs-страницы: разметку отдаёт Vue-бандл на настоящих адресах —
+// / (конструктор) и /admin/* (разделы); старые /admin-vue/* уезжают 301 на новые. Вход и
 // принудительную смену пароля показывает само приложение (гарды роутера). API для анонима
 // закрыт отдельной проверкой ниже — оболочка без сессии данных не отдаёт.
 let page = await call("GET", "/admin", undefined, { redirect: "manual" });
+check("анонимный /admin — оболочка Vue", isShell(page), `${page.status} ${page.location}`);
+page = await call("GET", "/admin/managers", undefined, { redirect: "manual" });
+check("анонимный раздел — та же оболочка", isShell(page), String(page.status));
+check("несуществующий раздел — 404", (await call("GET", "/admin/kompas")).status === 404);
+page = await call("GET", "/admin-vue/dashboard", undefined, { redirect: "manual" });
 check(
-  "анонимный /admin ведёт в Vue-оболочку",
-  page.status === 302 && (page.location ?? "").includes("/admin-vue/"),
+  "старый /admin-vue/dashboard → 301 на /admin/dashboard",
+  page.status === 301 && page.location === "/admin/dashboard",
   `${page.status} ${page.location}`,
 );
-page = await call("GET", "/admin/managers", undefined, { redirect: "manual" });
-check("анонимный раздел тоже за Vue-оболочкой", page.status === 302, String(page.status));
-check("несуществующий раздел — 404", (await call("GET", "/admin/kompas")).status === 404);
-page = await call("GET", "/admin-vue/dashboard");
-check("Vue-оболочка отвечает анониму", page.status === 200 && page.body.includes('id="app"'), String(page.status));
 check("API без входа закрыт", (await call("GET", "/api/me")).status === 401);
 
-// конструктор тоже за входом: без сессии реестр не знает, кто выставил КП
+// конструктор и без входа получает оболочку: реестр и запись — за API-сессией (ТЗ 3.2)
 page = await call("GET", "/", undefined, { redirect: "manual" });
-check(
-  "конструктор без входа ведёт в Vue",
-  page.status === 302 && (page.location ?? "").includes("/admin-vue/builder"),
-  `${page.status} ${page.location}`,
-);
+check("корень — конструктор, без цепочки редиректов", isShell(page), `${page.status} ${page.location}`);
 check("старый index.html конструктора удалён", (await call("GET", "/index.html")).status === 404);
 check("старый адрес редиректит", (await call("GET", "/admin.html", undefined, { redirect: "manual" })).status === 301);
 check("справочник доступен конструктору", (await call("GET", "/data.json")).status === 200);
@@ -103,9 +97,9 @@ const initial = initialPassword("admin@skorozvon.ru");
 check("вход", (await login("admin@skorozvon.ru", initial)) === 200);
 
 // выданный пароль ещё не заменён своим: API отвечает 423, страницы сервер не отдаёт —
-// вход в админку делает Vue-гард на /admin-vue/password
+// вход в админку делает Vue-гард на /password
 page = await call("GET", "/admin/managers", undefined, { redirect: "manual" });
-check("выданный пароль: раздел за редиректом в Vue", page.status === 302, String(page.status));
+check("выданный пароль: раздел — оболочка, гард на клиенте", isShell(page), String(page.status));
 check("выданный пароль: API держит под 423", (await call("GET", "/api/users")).status === 423);
 
 await call("POST", "/api/password", { current: initial, next: "Super-Test-2026" });
@@ -113,35 +107,27 @@ check("смена пароля закрывает сессию", (await call("GE
 jar.clear();
 check("вход после смены пароля", (await login("admin@skorozvon.ru", "Super-Test-2026")) === 200);
 page = await call("GET", "/", undefined, { redirect: "manual" });
-check(
-  "вошедшему конструктор живёт за Vue-адресом",
-  page.status === 302 && (page.location ?? "").includes("/admin-vue/builder"),
-  `${page.status} ${page.location}`,
-);
+check("вошедшему корень — конструктор", isShell(page), `${page.status} ${page.location}`);
 
-const expect = {
-  dashboard: "dashboard",
-  managers: "managers",
-  "special-offers": "special-offers",
-  bonuses: "bonuses",
-  report: "report",
-  journal: "journal",
-  users: "users",
-  directions: "directions",
-  settings: "settings",
-};
-for (const [path, vuePath] of Object.entries(expect)) {
+const sections = [
+  "dashboard",
+  "managers",
+  "special-offers",
+  "bonuses",
+  "report",
+  "journal",
+  "users",
+  "directions",
+  "settings",
+];
+for (const path of sections) {
   const result = await call("GET", `/admin/${path}`, undefined, { redirect: "manual" });
+  check(`/admin/${path}: настоящий адрес — оболочка`, isShell(result), `${result.status} ${result.location}`);
+  const old = await call("GET", `/admin-vue/${path}`, undefined, { redirect: "manual" });
   check(
-    `/admin/${path}: старый адрес ведёт в Vue`,
-    result.status === 302 && (result.location ?? "").includes(`/admin-vue/${vuePath}`),
-    `${result.status} ${result.location}`,
-  );
-  const vue = await call("GET", `/admin-vue/${vuePath}`);
-  check(
-    `/admin-vue/${vuePath}: оболочка отвечает`,
-    vue.status === 200 && vue.body.includes('id="app"'),
-    String(vue.status),
+    `/admin-vue/${path}: старый адрес → 301`,
+    old.status === 301 && old.location === `/admin/${path}`,
+    `${old.status} ${old.location}`,
   );
 }
 
@@ -163,8 +149,8 @@ await call("POST", "/api/password", { current: "rop12345", next: "Rop-Test-2026"
 jar.clear();
 check("вход после смены пароля", (await login("rop.kor2@skorozvon.ru", "Rop-Test-2026")) === 200);
 // меню рисует Vue по роли; сервер гарантирует сам API: чужие данные РОПу не отдаются
-const usersRedirect = await call("GET", "/admin/users", undefined, { redirect: "manual" });
-check("старый адрес чужого раздела ведёт в Vue", usersRedirect.status === 302, String(usersRedirect.status));
+const usersPage = await call("GET", "/admin/users", undefined, { redirect: "manual" });
+check("чужой раздел: оболочка отвечает, данные за API", usersPage.status === 200, String(usersPage.status));
 check("API пользователей РОПу закрыт", (await call("GET", "/api/users")).status === 403);
 check("журнал руководителю доступен", (await call("GET", "/api/audit?page=1")).status === 200);
 

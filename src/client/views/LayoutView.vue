@@ -19,7 +19,7 @@ const groups = computed(() =>
         // возврат из админки в конструктор: главная команда менеджера живёт там
         {
           title: "Коммерческое предложение",
-          items: [{ id: "builder", label: "Конструктор КП", href: "/admin-vue/builder" }],
+          items: [{ id: "builder", label: "Конструктор КП", href: "/" }],
         },
         ...navGroups(session.user.role as Role),
       ]
