@@ -51,10 +51,10 @@ const ADMIN = {
 
 type State = Record<string, unknown>;
 
-const int = (value: unknown): number => parseInt(String(value ?? ""), 10) || 0;
+const origInt = (value: unknown): number => parseInt(String(value ?? ""), 10) || 0;
 const float = (value: unknown): number => parseFloat(String(value ?? "")) || 0;
-const flag = (value: unknown): boolean => value === true;
-const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+const origFlag = (value: unknown): boolean => value === true;
+const origList = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
 const minutesPrice = (minutes: number): number => {
   const tiers = ADMIN.tariffs.minutes.tiers;
@@ -109,7 +109,7 @@ const telephonyPrice = (state: State, type: string, minutes: number): number => 
 };
 
 const licensePrice = (state: State, tariff: string, period: string): number => {
-  const operators = int(state.operatorsCount);
+  const operators = origInt(state.operatorsCount);
   const base = Number((ADMIN.tariffs.operatorLicense as Record<string, Record<string, number>>)[tariff]?.[period] ?? 0);
   if (period === "12" && tariff === "pro" && operators >= 99) return 1600;
   if (period === "3" && tariff === "pro" && operators < 99) {
@@ -122,18 +122,18 @@ const licensePrice = (state: State, tariff: string, period: string): number => {
 const requiredMinutes = (contacts: number, answerRatePercent: unknown, dialogSeconds: unknown): number =>
   Math.ceil(contacts * ((float(answerRatePercent) || 0) / 100) * ((float(dialogSeconds) || 0) / 60));
 
-const kor2Totals = (state: State): { aiTotal: number; trTotal: number } => {
-  const aiContacts = int(state.autoInformerContacts);
+const origKor2Totals = (state: State): { aiTotal: number; trTotal: number } => {
+  const aiContacts = origInt(state.autoInformerContacts);
   let aiTotal = 0;
-  if (flag(state.showAutoInformer) && aiContacts > 0) {
+  if (origFlag(state.showAutoInformer) && aiContacts > 0) {
     const minutes = requiredMinutes(aiContacts, state.autoInformerAnswerRate, state.autoInformerDialogSeconds);
     aiTotal = Math.ceil(minutes * 2.4);
-    if (flag(state.autoInformerAsr)) aiTotal += Math.ceil(minutes * 1.6);
-    if (flag(state.autoInformerTransfer)) aiTotal += Math.ceil(minutes * 0.25);
-    if (flag(state.autoInformerRecording))
+    if (origFlag(state.autoInformerAsr)) aiTotal += Math.ceil(minutes * 1.6);
+    if (origFlag(state.autoInformerTransfer)) aiTotal += Math.ceil(minutes * 0.25);
+    if (origFlag(state.autoInformerRecording))
       aiTotal += Math.ceil(aiContacts * ((float(state.autoInformerAnswerRate) || 0) / 100) * 0.02);
   }
-  const trContacts = int(state.templateRobotContacts);
+  const trContacts = origInt(state.templateRobotContacts);
   const prices: Record<string, number> = {
     informer: 10000,
     question: 15000,
@@ -141,9 +141,9 @@ const kor2Totals = (state: State): { aiTotal: number; trTotal: number } => {
     leadgen: 30000,
     warmPro: 35000,
   };
-  const selected = list(state.templateRobotsSelected);
+  const selected = origList(state.templateRobotsSelected);
   let trTotal = 0;
-  if (flag(state.showTemplateRobots) && (selected.length > 0 || trContacts > 0)) {
+  if (origFlag(state.showTemplateRobots) && (selected.length > 0 || trContacts > 0)) {
     const minutes = requiredMinutes(trContacts, state.templateRobotsAnswerRate, state.templateRobotsDialogSeconds);
     const rate = String(state.templateRobotTelephony ?? "") === "internod" ? 2.6 : 2.5;
     trTotal = selected.reduce((sum, id) => sum + (prices[id] ?? 0), 0) + Math.ceil(minutes * rate);
@@ -153,10 +153,10 @@ const kor2Totals = (state: State): { aiTotal: number; trTotal: number } => {
 
 /** Формула calculate() оригинала, транскрибированная из app.js. */
 const originalTotals = (state: State) => {
-  const operators = int(state.operatorsCount);
-  const minutes = int(state.minutesCount);
-  const incomingNumbers = int(state.incomingNumbers);
-  const atcCount = int(state.atcCount);
+  const operators = origInt(state.operatorsCount);
+  const minutes = origInt(state.minutesCount);
+  const incomingNumbers = origInt(state.incomingNumbers);
+  const atcCount = origInt(state.atcCount);
   const isDaily = state.period === "daily";
   const periodMonths = isDaily ? 1 : parseInt(String(state.period));
   const licensePricePerPeriod = licensePrice(state, String(state.tariff ?? ""), String(state.period ?? ""));
@@ -170,25 +170,25 @@ const originalTotals = (state: State) => {
   const licenseMonthly = easyStartActive ? operators * 3600 : baseLicenseMonthly;
   const licensePeriod = licenseMonthly * periodMonths;
   const minutesMonthly = minutes * minutesPrice(minutes);
-  const telephonyMonthly = list(state.telephonyTypes).reduce(
+  const telephonyMonthly = origList(state.telephonyTypes).reduce(
     (sum, type) => sum + telephonyPrice(state, type, minutes),
     0,
   );
-  const hasInternod = list(state.telephonyTypes).includes("internod");
-  const internodMavMonthly = hasInternod ? int(state.internodMavAttempts) * 0.7 : 0;
-  const internodCarouselMonthly = hasInternod && flag(state.internodCarousel) ? 3000 : 0;
+  const hasInternod = origList(state.telephonyTypes).includes("internod");
+  const internodMavMonthly = hasInternod ? origInt(state.internodMavAttempts) * 0.7 : 0;
+  const internodCarouselMonthly = hasInternod && origFlag(state.internodCarousel) ? 3000 : 0;
   const internodNumbersMonthly =
-    hasInternod && flag(state.internodNumbers) ? (int(state.internodNumbersCount) || 1) * 300 : 0;
+    hasInternod && origFlag(state.internodNumbers) ? (origInt(state.internodNumbersCount) || 1) * 300 : 0;
   const internodCityNumberOneTime =
-    hasInternod && flag(state.internodNumbers) && flag(state.internodCityNumber)
-      ? (int(state.internodNumbersCount) || 1) * 990
+    hasInternod && origFlag(state.internodNumbers) && origFlag(state.internodCityNumber)
+      ? (origInt(state.internodNumbersCount) || 1) * 990
       : 0;
   const aiAmdActive =
-    list(state.telephonyTypes).some((type) =>
+    origList(state.telephonyTypes).some((type) =>
       ["md_extended", "md_extended_fix", "md_basic", "md_basic_second", "internod"].includes(type),
-    ) && flag(state.aiAmdEnabled);
+    ) && origFlag(state.aiAmdEnabled);
   const aiAmdMonthly = aiAmdActive
-    ? (int(state.aiAmdNumbers) * int(state.aiAmdAttempts) * float(state.aiAmdPrice)) / 100
+    ? (origInt(state.aiAmdNumbers) * origInt(state.aiAmdAttempts) * float(state.aiAmdPrice)) / 100
     : 0;
   const moduleMonthly =
     telephonyMonthly + internodMavMonthly + internodCarouselMonthly + internodNumbersMonthly + aiAmdMonthly;
@@ -206,14 +206,14 @@ const originalTotals = (state: State) => {
   }
   let featuresMonthly = 0;
   let featuresOneTime = 0;
-  list(state.selectedFeatures).forEach((id) => {
+  origList(state.selectedFeatures).forEach((id) => {
     const feature = ADMIN.features.find((item) => item.id === id);
     if (!feature) return;
     const quantities = (state.featureQuantities ?? {}) as Record<string, unknown>;
-    if (feature.price === null) featuresMonthly += int(quantities[id]);
+    if (feature.price === null) featuresMonthly += origInt(quantities[id]);
     else if (feature.period === "monthly_per_guest" || feature.period === "monthly_per_admin")
-      featuresMonthly += feature.price * (int(quantities[id]) || 1);
-    else if (feature.period === "dedicated") featuresOneTime += int(quantities[id]) || feature.price;
+      featuresMonthly += feature.price * (origInt(quantities[id]) || 1);
+    else if (feature.period === "dedicated") featuresOneTime += origInt(quantities[id]) || feature.price;
     else featuresMonthly += feature.price;
   });
   let discoveryMonthly = 0;
@@ -226,7 +226,7 @@ const originalTotals = (state: State) => {
     if (product.period === "per_contact") discoveryOneTime += option.price;
     else discoveryMonthly += option.price;
   });
-  const kor2 = kor2Totals(state);
+  const kor2 = origKor2Totals(state);
   const monthlyTotal =
     licenseMonthly + moduleMonthly + incomingMonthly + incomingAtcMonthly + featuresMonthly + discoveryMonthly;
   const periodTotal =
