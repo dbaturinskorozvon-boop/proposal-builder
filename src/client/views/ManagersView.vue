@@ -2,6 +2,7 @@
 import { reactive, ref } from "vue";
 import { useCatalog } from "../composables/use-catalog";
 import { KpButton, KpIconButton, KpModal, KpTable, confirmDialog } from "../ui";
+import { maskPhone, normalizeEmail } from "../format";
 
 /**
  * Каталог менеджеров: таблица и правка в модалке, сохранение — целиком справочник с sha версии.
@@ -141,11 +142,22 @@ const remove = async (index: number): Promise<void> => {
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Почта
-          <input v-model="editor.email" type="email" class="input input-bordered h-10" />
+          <input
+            v-model="editor.email"
+            type="email"
+            class="input input-bordered h-10"
+            @blur="editor.email = normalizeEmail(editor.email)"
+          />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Телефон
-          <input v-model="editor.phone" type="text" class="input input-bordered h-10" />
+          <input
+            :value="editor.phone"
+            type="text"
+            inputmode="tel"
+            class="input input-bordered h-10"
+            @input="editor.phone = maskPhone(($event.target as HTMLInputElement).value)"
+          />
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Telegram
@@ -153,8 +165,13 @@ const remove = async (index: number): Promise<void> => {
         </label>
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Направления</legend>
-          <label v-for="row in content?.directions ?? []" :key="row.id" class="flex items-center gap-2 text-sm">
-            <input type="checkbox" class="size-4.5 accent-brand cursor-pointer" :checked="editor.directions.includes(row.id)" @change="toggleDirection(row.id)" />
+          <label v-for="row in content?.directions ?? []" :key="row.id" class="flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              class="kp-check"
+              :checked="editor.directions.includes(row.id)"
+              @change="toggleDirection(row.id)"
+            />
             {{ row.name }}
           </label>
         </fieldset>

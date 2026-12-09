@@ -92,6 +92,14 @@
   .kp-card {
     @apply rounded-none border border-base-300 bg-base-100 p-6 shadow-card;
   }
+  /* Чекбокс концепта: прямая рамка, при выборе — галочка brand внутри, без заливки */
+  .kp-check {
+    @apply size-4 cursor-pointer appearance-none border border-ink/30 bg-base-100 transition-colors checked:border-brand;
+  }
+  .kp-check:checked {
+    @apply bg-center bg-no-repeat;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' stroke='%23FF5F42' stroke-width='2.2' fill='none'/%3E%3C/svg%3E");
+  }
   .kp-card > h2 {
     @apply text-base font-bold text-ink;
   }

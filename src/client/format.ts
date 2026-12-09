@@ -29,3 +29,24 @@ export const formatDateTime = (iso: string): string => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? iso : dateTimeFormatter.format(date);
 };
+
+/** Маска телефона +7 (999) 123-45-67: цифры набираются как есть, остальное добирается само. */
+export function maskPhone(raw: string): string {
+  let digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits[0] === "8") digits = `7${digits.slice(1)}`;
+  if (digits[0] !== "7") digits = `7${digits}`;
+  const p = digits.slice(1, 11);
+  const [a, b, c, e] = [p.slice(0, 3), p.slice(3, 6), p.slice(6, 8), p.slice(8, 10)];
+  let out = "+7";
+  if (a) out += ` (${a}`;
+  if (b) out += `) ${b}`;
+  if (c) out += `-${c}`;
+  if (e) out += `-${e}`;
+  return out;
+}
+
+/** Почта без мусора по краям и без регистра — единая для всех форм нормализация. */
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}

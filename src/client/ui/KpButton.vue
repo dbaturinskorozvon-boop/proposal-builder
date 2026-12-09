@@ -20,11 +20,11 @@ const props = withDefaults(
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 
-const INK_OUTLINE = "btn-outline [--btn-color:var(--color-ink)]";
+const INK_OUTLINE = "btn-outline [--btn-color:var(--color-ink)] hover:text-base-100";
 const variantClass = (): string => {
-  if (props.variant === "danger") return `btn-outline [--btn-color:var(--color-error)]`;
+  if (props.variant === "danger") return `btn-outline [--btn-color:var(--color-error)] hover:text-base-100`;
   if (props.variant === "secondary") return INK_OUTLINE;
-  return "btn-primary";
+  return "btn [--btn-color:var(--color-brand)] text-base-100 hover:[--btn-color:var(--color-brand-dark)] hover:text-base-100";
 };
 </script>
 

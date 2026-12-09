@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatMoney, formatNumber, formatPercent } from "./format";
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  maskPhone,
+  normalizeEmail,
+} from "./format";
 
 // Intl в ru-RU ставит неразрывные пробелы в разрядах — сравниваем после нормализации
 const norm = (value: string): string => value.replace(/[\u00A0\u202F]/g, " ");
@@ -20,5 +28,20 @@ describe("формат чисел и дат", () => {
     expect(formatDate("не дата")).toBe("не дата");
     expect(formatDateTime("2026-12-08T16:29:00")).toMatch(/16:29/);
     expect(formatDateTime("")).toBe("");
+  });
+});
+
+describe("маски полей", () => {
+  it("maskPhone собирает +7 (999) 123-45-67 из набранных цифр", () => {
+    expect(maskPhone("")).toBe("");
+    expect(maskPhone("9")).toBe("+7 (9");
+    expect(maskPhone("912")).toBe("+7 (912");
+    expect(maskPhone("9123456789")).toBe("+7 (912) 345-67-89");
+    expect(maskPhone("89123456789")).toBe("+7 (912) 345-67-89");
+    expect(maskPhone("9123456789012")).toBe("+7 (912) 345-67-89");
+  });
+
+  it("normalizeEmail убирает края и регистр", () => {
+    expect(normalizeEmail("  Admin@Skorozvon.RU ")).toBe("admin@skorozvon.ru");
   });
 });

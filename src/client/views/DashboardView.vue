@@ -65,14 +65,14 @@ const points = computed(() => stats.value?.daily.map((row) => row.count) ?? []);
     </template>
     <template v-else-if="stats">
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <button type="button" class="text-left" @click="openReport">
+        <button type="button" class="cursor-pointer text-left" @click="openReport">
           <KpMetricCard
             label="Генераций КП"
             :value="formatNumber(stats.totals.generations)"
             :hint="`выдано сделок: ${formatNumber(stats.totals.dealsIssued)}`"
           />
         </button>
-        <button type="button" class="text-left" @click="openReport">
+        <button type="button" class="cursor-pointer text-left" @click="openReport">
           <KpMetricCard
             label="Сумма КП"
             :value="formatMoney(stats.totals.sumTotal)"
@@ -80,14 +80,14 @@ const points = computed(() => stats.value?.daily.map((row) => row.count) ?? []);
             own
           />
         </button>
-        <button type="button" class="text-left" @click="openReport">
+        <button type="button" class="cursor-pointer text-left" @click="openReport">
           <KpMetricCard
             label="Средний чек"
             :value="formatMoney(stats.totals.avgCheck)"
             :hint="`доп. услуги ${formatMoney(stats.totals.sumExtras)}`"
           />
         </button>
-        <button type="button" class="text-left" @click="openReport">
+        <button type="button" class="cursor-pointer text-left" @click="openReport">
           <KpMetricCard
             label="Конверсия в оплату"
             :value="formatPercent(stats.totals.conversionPercent)"

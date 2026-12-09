@@ -6,7 +6,8 @@ describe("KpButton", () => {
   it("основная кнопка несёт класс бренда", () => {
     const wrapper = mount(KpButton, { slots: { default: "Создать" } });
     expect(wrapper.classes()).toContain("btn");
-    expect(wrapper.classes()).toContain("btn-primary");
+    expect(wrapper.classes()).toContain("[--btn-color:var(--color-brand)]");
+    expect(wrapper.classes()).toContain("text-base-100");
     expect(wrapper.text()).toBe("Создать");
   });
 

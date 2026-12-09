@@ -74,7 +74,7 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
     >
       <label class="flex w-44 flex-col gap-1 text-sm">
         Действие
-        <select v-model="filters.action" class="select select-bordered h-10 w-full">
+        <select v-model="filters.action" class="select select-bordered h-10 focus:outline-none w-full">
           <option v-for="option in actionOptions" :key="option.value" :value="option.value">
             {{ option.label }}
           </option>

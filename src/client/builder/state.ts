@@ -9,7 +9,17 @@ import { calcInputShape, catalogViewShape, recalcTotals, type CalcInput, type Ca
  */
 // Дефолты конструктора: тариф «Профессиональный», 3 оператора, период 3 месяца —
 // как в исходном концепте, чтобы превью сразу показывало цены.
-export const emptyCalc = (): CalcInput => calcInputShape.create({ tariff: "pro", period: "3", operatorsCount: 3 });
+export const emptyCalc = (): CalcInput =>
+  calcInputShape.create({
+    tariff: "pro",
+    period: "3",
+    operatorsCount: 3,
+    selectedSpecialOffer: "",
+    incomingAtcType: "",
+    atcType: "none",
+    internodBilling: "per_minute",
+    templateRobotTelephony: "own",
+  });
 
 export const builderState = reactive({
   meta: {

@@ -6,6 +6,7 @@ import { KpButton, KpInput } from "../ui";
 import { login } from "../api/services/auth";
 import { session } from "../api/session";
 import { KpApiError } from "../api/core";
+import { normalizeEmail } from "../format";
 
 /**
  * Вход: одна форма без нативных диалогов — ошибка под кнопкой (role=alert), после входа
@@ -22,7 +23,7 @@ const submit = async (): Promise<void> => {
   error.value = "";
   busy.value = true;
   try {
-    session.user = await login(email.value, password.value);
+    session.user = await login(normalizeEmail(email.value), password.value);
     const next = route.query.next;
     await router.replace(typeof next === "string" && next ? next : "/dashboard");
   } catch (cause) {

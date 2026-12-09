@@ -79,10 +79,7 @@ const csvHref = computed(() => exportCsvHref(filters));
 
 <template>
   <section class="space-y-4">
-    <form
-      class="flex flex-wrap items-end gap-3 border border-base-300 bg-base-100 p-4"
-      @submit.prevent="reload"
-    >
+    <form class="flex flex-wrap items-end gap-3 border border-base-300 bg-base-100 p-4" @submit.prevent="reload">
       <div class="w-44">
         <KpDateField v-model="filters.from" label="С даты" />
       </div>
@@ -91,13 +88,13 @@ const csvHref = computed(() => exportCsvHref(filters));
       </div>
       <label class="flex w-44 flex-col gap-1 text-sm">
         Менеджер
-        <select v-model="filters.manager" class="select select-bordered h-10 w-full">
+        <select v-model="filters.manager" class="select select-bordered h-10 focus:outline-none w-full">
           <option value="">Все</option>
           <option v-for="row in managers" :key="row.id" :value="row.name">{{ row.name }}</option>
         </select>
       </label>
       <KpButton type="submit" :disabled="loading">Применить</KpButton>
-      <a :href="csvHref" class="btn btn-outline [--btn-color:var(--color-ink)] text-sm"
+      <a :href="csvHref" class="btn btn-outline [--btn-color:var(--color-ink)] text-sm hover:text-base-100"
         ><i class="fa-solid fa-file-arrow-down mr-2" aria-hidden="true"></i>Скачать CSV</a
       >
     </form>

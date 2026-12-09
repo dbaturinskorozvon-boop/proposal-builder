@@ -13,10 +13,10 @@ defineEmits<{ click: [] }>();
   <button
     type="button"
     :class="[
-      'btn btn-square btn-outline h-8 w-8 hover:bg-base-200',
+      'btn btn-square btn-outline h-8 w-8',
       props.danger
-        ? '[--btn-color:var(--color-error)] hover:text-error'
-        : '[--btn-color:var(--color-ink-mute)] hover:text-ink',
+        ? '[--btn-color:var(--color-error)] hover:text-base-100'
+        : '[--btn-color:var(--color-ink-mute)] hover:bg-ink hover:text-base-100',
     ]"
     :title="props.label"
     :aria-label="props.label"

@@ -4,7 +4,7 @@ import { createUser, listUsers, resetPassword, unlockUser, updateUser, type User
 import type { SessionUserJson } from "@shared/contracts/session.shape";
 import { roles } from "@shared/contracts/users.shape";
 import { KpBadge, KpButton, KpIconButton, KpModal, KpTable, confirmDialog, notify } from "../ui";
-import { formatDateTime } from "../format";
+import { formatDateTime, normalizeEmail } from "../format";
 
 /**
  * Учётки: список, создание и правка в модалках, сброс пароля с однократным показом и копированием,
@@ -223,6 +223,7 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
             required
             :disabled="editingId !== null"
             class="input input-bordered h-10"
+            @blur="editor.email = normalizeEmail(editor.email)"
           />
         </label>
         <label class="flex flex-col gap-1 text-sm">
@@ -231,14 +232,19 @@ const toggleActive = async (row: SessionUserJson): Promise<void> => {
         </label>
         <label class="flex flex-col gap-1 text-sm">
           Роль
-          <select v-model="editor.role" class="select select-bordered h-10">
+          <select v-model="editor.role" class="select select-bordered h-10 focus:outline-none">
             <option v-for="role in roles" :key="role" :value="role">{{ roleLabels[role] ?? role }}</option>
           </select>
         </label>
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Отделы</legend>
-          <label v-for="(name, key) in departmentNames" :key="key" class="flex items-center gap-2 text-sm">
-            <input type="checkbox" class="size-4.5 accent-brand cursor-pointer" :checked="editor.departments.includes(key)" @change="toggleDepartment(key)" />
+          <label v-for="(name, key) in departmentNames" :key="key" class="flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              class="kp-check"
+              :checked="editor.departments.includes(key)"
+              @change="toggleDepartment(key)"
+            />
             {{ name }}
           </label>
         </fieldset>

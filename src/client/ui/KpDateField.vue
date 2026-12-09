@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
 
 <template>
   <label ref="root" class="relative block">
-    <span v-if="props.label" class="mb-1 block text-sm text-ink/75">{{ props.label }}</span>
+    <span v-if="props.label" class="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">{{ props.label }}</span>
     <span ref="anchor" class="relative block cursor-pointer" @click="open = true">
       <input
         readonly
