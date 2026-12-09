@@ -149,13 +149,15 @@ onBeforeUnmount(() => {
 
 <template>
   <label ref="root" class="relative block">
-    <span v-if="props.label" class="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">{{ props.label }}</span>
+    <span v-if="props.label" class="mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">{{
+      props.label
+    }}</span>
     <span ref="anchor" class="relative block cursor-pointer" @click="open = true">
       <input
         readonly
         :value="shown || props.placeholder"
         :class="[
-          'input h-10 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:border-brand',
+          'input h-10 w-full pr-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:border-brand',
           shown ? 'text-ink' : 'text-ink-mute',
         ]"
         :aria-label="props.label || 'Дата'"

@@ -193,10 +193,10 @@ const serviceVisible = (period: string): boolean => {
 const toggleServicePeriod = (period: string): void => {
   const map = { ...((builderState.calc.serviceVisiblePeriods ?? {}) as Record<string, unknown>) };
   map[period] = !serviceVisible(period);
-  if (!Object.values(map).some(Boolean)) map[period] = true;
   builderState.calc.serviceVisiblePeriods = map;
   const smallest = SERVICE_PERIODS.find(serviceVisible);
-  if (smallest) builderState.calc.servicePeriod = smallest;
+  if (smallest && !serviceVisible(String(builderState.calc.servicePeriod ?? "")))
+    builderState.calc.servicePeriod = smallest;
 };
 const serviceTariffs = (): Record<string, Record<string, unknown>> => {
   const tariffs = (catalog.value?.tariffs ?? {}) as Record<string, unknown>;
@@ -303,10 +303,9 @@ const visiblePeriodList = computed(() => PERIOD_CARDS.filter(visiblePeriod));
 const togglePeriod = (period: string): void => {
   const map = { ...((builderState.calc.visiblePeriods ?? {}) as Record<string, unknown>) };
   map[period] = !visiblePeriod(period);
-  if (!Object.values(map).some(Boolean)) map[period] = true;
   builderState.calc.visiblePeriods = map;
   const smallest = PERIOD_CARDS.find(visiblePeriod);
-  if (smallest) builderState.calc.period = smallest;
+  if (smallest && !visiblePeriod(String(builderState.calc.period ?? ""))) builderState.calc.period = smallest;
 };
 const periodCards = computed(() => {
   const tariffs = (catalog.value?.tariffs ?? {}) as Record<string, unknown>;
@@ -470,9 +469,7 @@ const printKp = (): void => {
                 Клиент
                 <input v-model="builderState.meta.company" type="text" placeholder="ИП Василек" class="input h-9" />
               </label>
-              <label
-                class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute sm:col-span-2"
-              >
+              <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Сделка в amoCRM (ссылка)
                 <input
                   v-model="builderState.meta.dealUrl"
@@ -586,7 +583,7 @@ const printKp = (): void => {
             class="mt-5 border-t border-base-300 pt-5 first:mt-0 first:border-t-0 first:pt-0 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
           >
             <h2>4. Тарификация</h2>
-            <div class="mt-4 grid gap-3 grid-cols-2">
+            <div class="mt-4 grid gap-3 grid-cols-1">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Тариф лицензии
                 <select v-model="builderState.calc.tariff" class="select select-bordered h-9 focus:outline-none">
@@ -674,7 +671,7 @@ const printKp = (): void => {
                 пакетов.
               </p>
             </fieldset>
-            <div class="mt-4 grid gap-3 grid-cols-2">
+            <div class="mt-4 grid gap-3 grid-cols-1">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Для старта работы, ₽
                 <input
@@ -689,12 +686,12 @@ const printKp = (): void => {
               </label>
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Пояснение к старту
-                <input
+                <textarea
                   :value="String(builderState.calc.startAmountDesc ?? '')"
-                  type="text"
-                  class="input h-9"
-                  @input="builderState.calc.startAmountDesc = ($event.target as HTMLInputElement).value"
-                />
+                  rows="2"
+                  class="textarea w-full"
+                  @input="builderState.calc.startAmountDesc = ($event.target as HTMLTextAreaElement).value"
+                ></textarea>
               </label>
             </div>
             <div v-if="internodShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4">
@@ -759,7 +756,7 @@ const printKp = (): void => {
               </label>
             </div>
             <div v-if="aiAmdShown()" class="mt-4 grid gap-3 bg-base-200/60 p-4">
-              <label class="flex items-center gap-2 text-sm sm:col-span-2">
+              <label class="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   class="kp-check"
@@ -911,7 +908,7 @@ const printKp = (): void => {
                   @input="builderState.calc.autoInformerDialogSeconds = ($event.target as HTMLInputElement).value"
                 />
               </label>
-              <div class="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
+              <div class="flex flex-wrap gap-x-6 gap-y-2">
                 <label class="flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -975,7 +972,7 @@ const printKp = (): void => {
                   {{ label }}
                 </label>
               </div>
-              <div class="grid gap-3 grid-cols-2">
+              <div class="grid gap-3 grid-cols-1">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Контактов
                   <input
