@@ -2,7 +2,7 @@
 import { reactive, ref } from "vue";
 import { useCatalog } from "../composables/use-catalog";
 import { KpButton, KpIconButton, KpModal, KpTable, confirmDialog } from "../ui";
-import { bonusGlyph } from "../ui/bonus-icons";
+import { BONUS_ICON_CHOICES, bonusGlyph } from "../ui/bonus-icons";
 
 /**
  * Бонусы справочника: иконка, заголовок, описание и направления. Правка — модалка поверх
@@ -124,18 +124,29 @@ const remove = async (index: number): Promise<void> => {
       @close="editorOpen = false"
     >
       <form class="space-y-4" @submit.prevent="submit">
-        <label class="flex flex-col gap-1 text-sm">
-          Иконка бонуса
-          <input
-            v-model="editor.icon"
-            type="text"
-            placeholder="🎁"
-            class="input input-bordered h-10 w-full placeholder:text-ink-mute"
-          />
-          <span class="text-xs text-ink-mute"
-            >Эмодзи из каталога (🎁 📞 🤝 🎯 💡 ️ 🚀): в списке и конструкторе он показывается фирменным значком</span
-          >
-        </label>
+        <div class="flex flex-col gap-2">
+          <p class="text-sm">Иконка бонуса</p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="icon in BONUS_ICON_CHOICES"
+              :key="icon"
+              type="button"
+              :aria-label="icon"
+              class="flex size-9 cursor-pointer items-center justify-center border text-sm transition-colors"
+              :class="
+                editor.icon === icon
+                  ? 'border-brand bg-brand/10 text-brand'
+                  : 'border-base-300 text-ink-mute hover:border-ink/40 hover:text-ink'
+              "
+              @click="editor.icon = icon"
+            >
+              <i class="fa-solid" :class="icon" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p class="text-xs text-ink-mute">
+            Глифы FontAwesome — в списке и в КП бонус рисуется тем же значком; выбранная иконка подсвечена.
+          </p>
+        </div>
         <label class="flex flex-col gap-1 text-sm">
           Заголовок
           <input v-model="editor.title" type="text" required class="input input-bordered h-10" />
@@ -149,7 +160,7 @@ const remove = async (index: number): Promise<void> => {
           <label v-for="row in content?.directions ?? []" :key="row.id" class="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
-              class="size-4.5 accent-brand cursor-pointer"
+              class="kp-check cursor-pointer"
               :checked="editor.directions.includes(row.id)"
               @change="toggleDirection(row.id)"
             />

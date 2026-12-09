@@ -22,5 +22,29 @@ const BONUS_GLYPHS: { match: string; icon: string }[] = [
   { match: "💰", icon: "fa-coins" },
 ];
 
-export const bonusGlyph = (icon: string | null): string =>
-  BONUS_GLYPHS.find((row) => row.match && Boolean(icon) && (icon ?? "").includes(row.match))?.icon ?? "fa-star";
+/** Каталог глифов для выбора в админке: редактор бонуса ставит иконку отсюда. */
+export const BONUS_ICON_CHOICES = [
+  "fa-gift",
+  "fa-phone",
+  "fa-handshake",
+  "fa-bullseye",
+  "fa-lightbulb",
+  "fa-shield-halved",
+  "fa-rocket",
+  "fa-bolt",
+  "fa-chart-line",
+  "fa-gem",
+  "fa-puzzle-piece",
+  "fa-gear",
+  "fa-circle-check",
+  "fa-fire",
+  "fa-robot",
+  "fa-coins",
+  "fa-star",
+];
+
+export const bonusGlyph = (icon: string | null): string => {
+  const value = (icon ?? "").trim();
+  if (value.startsWith("fa-")) return value;
+  return BONUS_GLYPHS.find((row) => row.match && Boolean(icon) && (icon ?? "").includes(row.match))?.icon ?? "fa-star";
+};

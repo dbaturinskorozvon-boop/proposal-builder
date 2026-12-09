@@ -163,17 +163,18 @@ const parseItems = (text: string): string[] =>
         <fieldset class="flex flex-wrap gap-3">
           <legend class="text-sm text-ink/70">Направления</legend>
           <label v-for="row in content?.directions ?? []" :key="row.id" class="flex items-center gap-2 text-sm">
-            <input type="checkbox" class="size-4.5 accent-brand cursor-pointer" :checked="editor.directions.includes(row.id)" @change="toggleDirection(row.id)" />
+            <input
+              type="checkbox"
+              class="kp-check cursor-pointer"
+              :checked="editor.directions.includes(row.id)"
+              @change="toggleDirection(row.id)"
+            />
             {{ row.name }}
           </label>
         </fieldset>
         <div class="space-y-3">
           <p class="text-sm font-semibold text-ink">Бонусы</p>
-          <div
-            v-for="(bonus, bonusIndex) in editor.bonuses"
-            :key="bonusIndex"
-            class="space-y-2 bg-base-200 p-3"
-          >
+          <div v-for="(bonus, bonusIndex) in editor.bonuses" :key="bonusIndex" class="space-y-2 bg-base-200 p-3">
             <input
               v-model="bonus.title"
               type="text"
