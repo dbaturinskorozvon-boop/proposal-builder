@@ -18,7 +18,8 @@ import {
 } from "./state";
 import type { ProposalCard } from "../api/services/proposals";
 import { KpButton, KpDateField, KpLogo, KpModal, KpToastHost, notify } from "../ui";
-import { formatMoney, formatNumber, formatDate } from "../format";
+import { formatMoney, formatNumber, formatDate, formatDateLong } from "../format";
+import { ABOUT_SERVICE, ADVANTAGES, PARSING_PARTNERS, START_STEPS, USAGE, VALIDITY_DAYS } from "./document-content";
 
 /**
  * Конструктор КП в концепции исходной страницы: слева нумерованные разделы формы, справа —
@@ -119,6 +120,14 @@ const pickManager = (name: string): void => {
 };
 
 const problems = computed(() => asStringList(content.value?.clientProblems));
+
+/** Срок действия документа: дата создания + 14 дней, как в оригинале КП. */
+const validityDate = computed(() => {
+  const base = builderState.meta.createdAt ? new Date(builderState.meta.createdAt) : null;
+  if (!base || Number.isNaN(base.getTime())) return "—";
+  base.setDate(base.getDate() + VALIDITY_DAYS);
+  return formatDateLong(base.toISOString().slice(0, 10));
+});
 const offers = computed(() => content.value?.specialOffers ?? []);
 const selectedOffer = computed(() => offers.value.find((offer) => offer.id === builderState.calc.selectedSpecialOffer));
 const bonuses = computed(() =>
@@ -986,6 +995,63 @@ const printKp = (): void => {
                   <dd class="tabular-nums">{{ formatMoney(totals.monthlyTotal) }}</dd>
                 </div>
               </dl>
+            </div>
+            <div v-if="builderState.meta.clientProblem">
+              <h2 class="text-base font-bold text-ink">Задача</h2>
+              <p class="mt-2 text-sm text-ink/75">
+                {{
+                  builderState.meta.clientProblem === "custom"
+                    ? builderState.meta.customProblem
+                    : builderState.meta.clientProblem
+                }}
+              </p>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-ink">{{ ABOUT_SERVICE.title }}</h2>
+              <p v-for="paragraph in ABOUT_SERVICE.paragraphs" :key="paragraph" class="mt-2 text-sm text-ink/75">
+                {{ paragraph }}
+              </p>
+              <div class="mt-4 grid gap-4 md:grid-cols-2">
+                <div class="bg-base-200 p-5">
+                  <h3 class="text-sm font-bold text-ink">{{ ADVANTAGES.title }}</h3>
+                  <ul class="mt-3 space-y-2 text-sm text-ink/75">
+                    <li v-for="item in ADVANTAGES.items" :key="item" class="flex gap-2">
+                      <span class="text-brand" aria-hidden="true">•</span>{{ item }}
+                    </li>
+                  </ul>
+                </div>
+                <div class="bg-base-200 p-5">
+                  <h3 class="text-sm font-bold text-ink">{{ USAGE.title }}</h3>
+                  <ul class="mt-3 space-y-2 text-sm text-ink/75">
+                    <li v-for="item in USAGE.items" :key="item" class="flex gap-2">
+                      <span class="text-brand" aria-hidden="true">•</span>{{ item }}
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-ink">{{ START_STEPS.title }}</h2>
+              <ol class="mt-3 space-y-2 text-sm text-ink/75">
+                <li v-for="(step, index) in START_STEPS.steps" :key="step" class="flex gap-2">
+                  <span class="font-black text-ink tabular-nums">{{ index + 1 }}.</span>{{ step }}
+                </li>
+              </ol>
+              <p class="mt-2 text-xs text-ink-mute">{{ START_STEPS.note }}</p>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-ink">{{ PARSING_PARTNERS.title }}</h2>
+              <ul class="mt-3 grid gap-2 text-sm text-ink/75 md:grid-cols-2">
+                <li v-for="item in PARSING_PARTNERS.items" :key="item" class="flex gap-2">
+                  <span class="text-brand" aria-hidden="true">•</span>{{ item }}
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-ink">Срок действия предложения</h2>
+              <p class="mt-2 text-sm text-ink/75">
+                Предложение действительно {{ VALIDITY_DAYS }} дней — до {{ validityDate }} г.
+              </p>
             </div>
             <footer class="border-t border-base-300 pt-4 text-xs text-ink-mute">
               Скорозвон · коммерческое предложение от {{ formatDate(builderState.meta.createdAt) || "—" }}

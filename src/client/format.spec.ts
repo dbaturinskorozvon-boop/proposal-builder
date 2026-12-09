@@ -5,6 +5,7 @@ import {
   formatMoney,
   formatNumber,
   formatPercent,
+  formatDateLong,
   maskPhone,
   normalizeEmail,
 } from "./format";
@@ -43,5 +44,12 @@ describe("маски полей", () => {
 
   it("normalizeEmail убирает края и регистр", () => {
     expect(normalizeEmail("  Admin@Skorozvon.RU ")).toBe("admin@skorozvon.ru");
+  });
+});
+
+describe("длинная дата документа", () => {
+  it("formatDateLong пишет «9 декабря 2026 г.» без года в строке", () => {
+    expect(formatDateLong("2026-12-09")).toBe("9 декабря 2026");
+    expect(formatDateLong("")).toBe("—");
   });
 });

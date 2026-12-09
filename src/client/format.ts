@@ -50,3 +50,10 @@ export function maskPhone(raw: string): string {
 export function normalizeEmail(raw: string): string {
   return raw.trim().toLowerCase();
 }
+
+/** Длинная дата для документа: «9 декабря 2026 г.», как в оригинале КП. */
+export function formatDateLong(iso: string): string {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(date).replace(/\sг\.$/, "");
+}
