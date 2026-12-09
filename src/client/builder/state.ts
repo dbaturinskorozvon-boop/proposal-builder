@@ -1,5 +1,15 @@
 import { computed, reactive, ref } from "vue";
-import { calcInputShape, catalogViewShape, recalcTotals, type CalcInput, type CatalogView } from "@shared/pricing";
+import {
+  calcInputShape,
+  catalogViewShape,
+  recalcTotals,
+  SERVICE_PERIODS,
+  serviceUserPriceFor,
+  type CalcInput,
+  type CatalogView,
+} from "@shared/pricing";
+import type { CatalogContent } from "../api/services/catalogdoc";
+import { plural } from "../format";
 
 /**
  * Состояние конструктора: поля расчёта живут в одной реактивной группе и приводятся схемой
@@ -141,3 +151,84 @@ export const clientTotals = () => {
 };
 
 export const parseCatalogView = (json: unknown): CatalogView => catalogViewShape.create(json);
+
+/** Справочник-контент (менеджеры, задачи, спецпредложения, бонусы): загружается конструктором при монтировании. */
+export const content = ref<CatalogContent | null>(null);
+
+/** Спецпредложения справочника: список для формы и выбранный для документа. */
+export const offers = computed(() => content.value?.specialOffers ?? []);
+
+/** Флаги и списки CalcInput приезжают как unknown; в шаблоне спрашиваем состояние хелперами. */
+export const toggleInList = (list: unknown, id: string): string[] => {
+  const current = [...asStringList(list)];
+  const index = current.indexOf(id);
+  if (index === -1) current.push(id);
+  else current.splice(index, 1);
+  return current;
+};
+
+export const featureQuantity = (id: string): number => asNumberRecord(builderState.calc.featureQuantities)[id] ?? 1;
+
+export const discoveryOption = (productId: string): string => {
+  const value = (builderState.calc.selectedDiscovery ?? {}) as Record<string, unknown>;
+  return String(value[productId] ?? "");
+};
+
+/** Сервисные: видимость пакетов, свои цены и бонусные дни по периодам. */
+export const serviceVisible = (period: string): boolean => {
+  const map = (builderState.calc.serviceVisiblePeriods ?? {}) as Record<string, unknown>;
+  return map[period] !== false;
+};
+
+export const serviceTariffs = (): Record<string, Record<string, unknown>> => {
+  const tariffs = (catalog.value?.tariffs ?? {}) as Record<string, unknown>;
+  return (tariffs.operatorLicense ?? {}) as Record<string, Record<string, unknown>>;
+};
+
+export const serviceBonusDays = (period: string): number =>
+  Number(((builderState.calc.serviceBonusDays ?? {}) as Record<string, unknown>)[period]) || 0;
+
+const SERVICE_GRID_CLASSES = ["sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3", "sm:grid-cols-4"];
+export const serviceGridClass = computed(
+  () => SERVICE_GRID_CLASSES[Math.min(Math.max(SERVICE_PERIODS.filter(serviceVisible).length, 1), 4) - 1],
+);
+export const servicePerUser = (period: string): number =>
+  serviceUserPriceFor(builderState.calc, serviceTariffs(), String(builderState.calc.serviceTariff ?? ""), period);
+export const serviceOperators = (): number => Number(builderState.calc.serviceOperatorsCount) || 0;
+export const serviceCardTotal = (period: string): number =>
+  serviceOperators() * servicePerUser(period) * (period === "daily" ? 1 : Number(period));
+
+export const serviceAmd = computed((): { desc: string; total: number } | null => {
+  if (!builderState.calc.serviceAiAmdEnabled) return null;
+  if (String(builderState.calc.serviceAiAmdMode ?? "") === "attempts") {
+    const initiations = Number(builderState.calc.serviceAiAmdInitiations) || 0;
+    const priceKop = Number(builderState.calc.serviceAiAmdInitiationPrice) || 0;
+    return {
+      desc: `${initiations.toLocaleString("ru-RU")} инициаций вызова × ${priceKop} коп/инициация`,
+      total: (initiations * priceKop) / 100,
+    };
+  }
+  const numbers = Number(builderState.calc.serviceAiAmdNumbers) || 0;
+  const attempts = Number(builderState.calc.serviceAiAmdAttempts) || 0;
+  const priceKop = Number(builderState.calc.serviceAiAmdPrice) || 0;
+  return {
+    desc: `${numbers.toLocaleString("ru-RU")} ${plural(numbers, ["номер", "номера", "номеров"])} × ${attempts} ${plural(attempts, ["попытка", "попытки", "попыток"])}, ${priceKop} коп/попытка`,
+    total: (numbers * attempts * priceKop) / 100,
+  };
+});
+
+export const PERIOD_CARDS = ["daily", "3", "6", "12"];
+
+/** Пакеты, которые показываем клиенту: галочки как в оригинале (pkgVisible*), период — самый младший из видимых. */
+export const visiblePeriod = (period: string): boolean => {
+  const map = (builderState.calc.visiblePeriods ?? {}) as Record<string, unknown>;
+  return map[period] !== false;
+};
+
+export const togglePeriod = (period: string): void => {
+  const map = { ...((builderState.calc.visiblePeriods ?? {}) as Record<string, unknown>) };
+  map[period] = !visiblePeriod(period);
+  builderState.calc.visiblePeriods = map;
+  const smallest = PERIOD_CARDS.find(visiblePeriod);
+  if (smallest && !visiblePeriod(String(builderState.calc.period ?? ""))) builderState.calc.period = smallest;
+};

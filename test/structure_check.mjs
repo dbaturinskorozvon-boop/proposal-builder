@@ -42,12 +42,15 @@ const walk = (dir, out = []) => {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) walk(full, out);
-    else if (/\.(ts|js|mjs|hbs)$/.test(entry)) out.push(full);
+    else if (/\.(ts|js|mjs|hbs|vue)$/.test(entry)) out.push(full);
   }
   return out;
 };
 
 const files = walk(join(ROOT, "src"));
+
+// .vue сканируем только по длине: область скрипта SFC своя у каждого компонента, повторы emit/props не «двойники».
+const codeFiles = files.filter((file) => !file.endsWith(".vue"));
 const rel = (file) => relative(ROOT, file).split("\\").join("/");
 const linesOf = (file) => readFileSync(file, "utf8").split("\n").length;
 
@@ -59,7 +62,7 @@ if (tooLong.length === 0) ok(`файлы src/ не длиннее ${MAX_FILE_LIN
 else for (const { file, lines } of tooLong) fail(`${file}: ${lines} строк — файл делает две работы, делить`);
 
 // 2. Имена общих мест: папка называется тем, что в ней лежит.
-const vague = files
+const vague = codeFiles
   .map(rel)
   .flatMap((file) => {
     const parts = file.split("/");
@@ -83,7 +86,7 @@ else for (const file of vague) fail(`${file}: имя не говорит, что
 
 // 3. Один дом у функции: одно имя не может жить в двух файлах.
 const homes = new Map();
-for (const file of files) {
+for (const file of codeFiles) {
   const source = readFileSync(file, "utf8");
   for (const match of source.matchAll(/^(?:export\s+)?(?:async\s+)?(?:const|function|class)\s+([A-Za-z_$][\w$]*)/gm)) {
     const name = match[1];
