@@ -448,7 +448,7 @@ const printKp = (): void => {
             {{ tab.label }}
           </button>
         </div>
-        <div class="mt-5 pb-10">
+        <div class="kp-form mt-5 pb-10">
           <section
             class="mt-5 border-t border-base-300 pt-5 first:mt-0 first:border-t-0 first:pt-0 [&>h2]:text-base [&>h2]:font-bold [&>h2]:text-ink"
           >
@@ -526,7 +526,12 @@ const printKp = (): void => {
                 </label>
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   ID клиента
-                  <input v-model="builderState.meta.serviceClientId" type="text" class="input h-9" />
+                  <input
+                    v-model="builderState.meta.serviceClientId"
+                    type="text"
+                    placeholder="например, 12345"
+                    class="input h-9"
+                  />
                 </label>
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Дата КП
@@ -875,7 +880,7 @@ const printKp = (): void => {
                 @change="builderState.calc.showAutoInformer = !builderState.calc.showAutoInformer"
               />
             </label>
-            <div class="mt-4 grid gap-3 transition-opacity" :class="builderState.calc.showAutoInformer ? '' : 'kp-dim'">
+            <div v-if="builderState.calc.showAutoInformer" class="mt-4 grid gap-3">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Контактов
                 <input
@@ -883,6 +888,7 @@ const printKp = (): void => {
                   type="number"
                   min="0"
                   step="1000"
+                  placeholder="10000"
                   class="input h-9"
                   @input="builderState.calc.autoInformerContacts = ($event.target as HTMLInputElement).value"
                 />
@@ -894,6 +900,7 @@ const printKp = (): void => {
                   type="number"
                   min="0"
                   max="100"
+                  placeholder="50"
                   class="input h-9"
                   @input="builderState.calc.autoInformerAnswerRate = ($event.target as HTMLInputElement).value"
                 />
@@ -903,6 +910,7 @@ const printKp = (): void => {
                 <input
                   :value="String(builderState.calc.autoInformerDialogSeconds ?? '')"
                   type="number"
+                  placeholder="60"
                   min="0"
                   step="5"
                   class="input h-9"
@@ -954,10 +962,7 @@ const printKp = (): void => {
                 @change="builderState.calc.showTemplateRobots = !builderState.calc.showTemplateRobots"
               />
             </label>
-            <div
-              class="mt-4 space-y-3 transition-opacity"
-              :class="builderState.calc.showTemplateRobots ? '' : 'kp-dim'"
-            >
+            <div v-if="builderState.calc.showTemplateRobots" class="mt-4 space-y-3">
               <div class="flex flex-wrap gap-x-6 gap-y-2">
                 <label
                   v-for="(label, id) in TEMPLATE_ROBOT_LABELS"
@@ -1126,7 +1131,7 @@ const printKp = (): void => {
                 @change="builderState.calc.aiTrainerEnabled = !builderState.calc.aiTrainerEnabled"
               />
             </label>
-            <div class="mt-4 space-y-3 transition-opacity" :class="builderState.calc.aiTrainerEnabled ? '' : 'kp-dim'">
+            <div v-if="builderState.calc.aiTrainerEnabled" class="mt-4 space-y-3">
               <div class="grid gap-3 grid-cols-2">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Тариф
@@ -1195,7 +1200,7 @@ const printKp = (): void => {
                 @change="builderState.calc.scoringToggle = !builderState.calc.scoringToggle"
               />
             </label>
-            <div class="mt-4 grid gap-3 transition-opacity" :class="builderState.calc.scoringToggle ? '' : 'kp-dim'">
+            <div v-if="builderState.calc.scoringToggle" class="mt-4 grid gap-3">
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 База, номеров
                 <input
@@ -1376,10 +1381,7 @@ const printKp = (): void => {
                 @change="builderState.calc.serviceAiAmdEnabled = !builderState.calc.serviceAiAmdEnabled"
               />
             </label>
-            <div
-              class="mt-3 space-y-3 transition-opacity"
-              :class="builderState.calc.serviceAiAmdEnabled ? '' : 'kp-dim'"
-            >
+            <div v-if="builderState.calc.serviceAiAmdEnabled" class="mt-3 space-y-3">
               <div class="grid gap-3 grid-cols-2">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Режим

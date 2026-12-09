@@ -88,13 +88,20 @@
   .select,
   .input,
   .textarea {
-    @apply text-ink normal-case tracking-normal;
+    @apply text-ink normal-case tracking-normal font-normal;
   }
   h1,
   h2,
   h3 {
     @apply tracking-[-0.015em];
   }
+}
+/* Ширина контролов формы — вне слоёв: daisyUI пишет width у .select вне слоя
+   и каскад отдаёт приоритет нему; здесь боремся на равных, только @apply. */
+.kp-form .select,
+.kp-form .input,
+.kp-form .textarea {
+  @apply w-full;
 }
 
 /* Компонентные классы бренда — только через @apply (производные Tailwind):
