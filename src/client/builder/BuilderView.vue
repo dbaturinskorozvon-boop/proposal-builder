@@ -879,7 +879,7 @@ const printKp = (): void => {
             </label>
             <div
               class="mt-4 grid gap-3 sm:grid-cols-2 transition-opacity"
-              :class="builderState.calc.showAutoInformer ? 'opacity-100' : 'opacity-45'"
+              :class="builderState.calc.showAutoInformer ? '' : 'kp-dim'"
             >
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 Контактов
@@ -961,7 +961,7 @@ const printKp = (): void => {
             </label>
             <div
               class="mt-4 space-y-3 transition-opacity"
-              :class="builderState.calc.showTemplateRobots ? 'opacity-100' : 'opacity-45'"
+              :class="builderState.calc.showTemplateRobots ? '' : 'kp-dim'"
             >
               <div class="flex flex-wrap gap-x-6 gap-y-2">
                 <label
@@ -1131,10 +1131,7 @@ const printKp = (): void => {
                 @change="builderState.calc.aiTrainerEnabled = !builderState.calc.aiTrainerEnabled"
               />
             </label>
-            <div
-              class="mt-4 space-y-3 transition-opacity"
-              :class="builderState.calc.aiTrainerEnabled ? 'opacity-100' : 'opacity-45'"
-            >
+            <div class="mt-4 space-y-3 transition-opacity" :class="builderState.calc.aiTrainerEnabled ? '' : 'kp-dim'">
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                   Тариф
@@ -1198,7 +1195,7 @@ const printKp = (): void => {
             </label>
             <div
               class="mt-4 grid gap-3 transition-opacity sm:grid-cols-4"
-              :class="builderState.calc.scoringToggle ? 'opacity-100' : 'opacity-45'"
+              :class="builderState.calc.scoringToggle ? '' : 'kp-dim'"
             >
               <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
                 База, номеров
@@ -1387,7 +1384,7 @@ const printKp = (): void => {
             </label>
             <div
               class="mt-3 space-y-3 transition-opacity"
-              :class="builderState.calc.serviceAiAmdEnabled ? 'opacity-100' : 'opacity-45'"
+              :class="builderState.calc.serviceAiAmdEnabled ? '' : 'kp-dim'"
             >
               <div class="grid gap-3 sm:grid-cols-3">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
@@ -1788,7 +1785,7 @@ const printKp = (): void => {
                 <span class="tabular-nums">{{ formatMoney(trainerDetails.totalPeriod) }}</span>
               </div>
             </template>
-            <template v-if="scoring">
+            <template v-if="scoring && builderState.meta.proposalType === 'discovery'">
               <h2 class="mt-4 text-base font-bold text-ink">Скоринг баз контактов</h2>
               <ul class="mt-2 space-y-1 text-sm">
                 <li v-for="row in scoring.rows" :key="row.name" class="flex justify-between gap-4">

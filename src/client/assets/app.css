@@ -100,6 +100,15 @@
     @apply bg-center bg-no-repeat;
     background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' stroke='%23FF5F42' stroke-width='2.2' fill='none'/%3E%3C/svg%3E");
   }
+  /* Приглушение выключенных блоков: псевдооверлей затемняет содержимое, но текст полей
+     держит контраст (axe color-contrast не видит opacity-родителя). */
+  .kp-dim {
+    @apply relative;
+  }
+  .kp-dim::after {
+    content: "";
+    @apply pointer-events-none absolute inset-0 bg-base-100/60;
+  }
   .kp-card > h2 {
     @apply text-base font-bold text-ink;
   }
