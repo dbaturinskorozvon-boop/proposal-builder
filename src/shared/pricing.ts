@@ -873,7 +873,8 @@ export function recalcTotals(catalog: CatalogView, calc: CalcInput): RecalcTotal
     else discoveryMonthly += num(option.price);
   });
 
-  const monthlyTotal = licenseMonthly + moduleMonthly + incomingMonthly + featuresMonthly + discoveryMonthly;
+  const monthlyTotal =
+    licenseMonthly + moduleMonthly + incomingMonthly + incomingAtcMonthly + featuresMonthly + discoveryMonthly;
   const kor2 = kor2Totals(calc);
   const periodTotal =
     licensePeriod +
