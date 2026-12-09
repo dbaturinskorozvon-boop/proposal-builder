@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "nest build",
+    "postbuild": "test -f dist/main.js || { echo 'ОШИБКА: dist/main.js не создан — проверь exclude в tsconfig.build.json'; exit 1; }",
     "build:web": "vite build",
     "typecheck:web": "vue-tsc --noEmit -p src/client/tsconfig.json",
     "dev:web": "vite",
