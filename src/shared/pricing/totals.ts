@@ -5,6 +5,7 @@
 import type { CalcInput, RecalcTotals } from "./calc-input";
 import type { CatalogView } from "./catalog-view";
 import { kor2Totals } from "./kor2";
+import { serviceUserPriceFor } from "./service";
 import { asFlag, asInt, asList, num, round } from "./parse";
 const EASY_START_OFFER_ID = "so-easy-start";
 const EASY_START_DAILY_MONTHLY_PRICE = 3600;
@@ -209,5 +210,60 @@ export function recalcTotals(catalog: CatalogView, calc: CalcInput): RecalcTotal
     discoveryTotal: round(discoveryMonthly * periodMonths + discoveryOneTime),
     autoInformerTotal: round(kor2.aiTotal),
     robotsTotal: round(kor2.trTotal),
+  };
+}
+
+export interface ServiceTotals {
+  licenseTotal: number;
+  additionalTotal: number;
+  aiAmdTotal: number;
+  total: number;
+}
+
+/** Итоги вкладки «Сервисные»: licenseTotal + additionalTotal (доп. услуги) + aiAmdTotal — как serviceTotal в оригинале. */
+export function serviceTotals(catalog: CatalogView, calc: CalcInput): ServiceTotals {
+  const operators = asInt(calc.serviceOperatorsCount);
+  const period = String(calc.servicePeriod ?? "");
+  const selectedMonths = period === "daily" ? 1 : asInt(period) || 1;
+  const tariffs = (catalog.tariffs?.operatorLicense ?? {}) as Record<string, Record<string, unknown>>;
+  const perLicenseMonthly = serviceUserPriceFor(calc, tariffs, String(calc.serviceTariff ?? ""), period);
+  const licenseTotal = operators * perLicenseMonthly * selectedMonths;
+
+  let additionalTotal = 0;
+  const quantities = (calc.serviceFeatureQuantities || {}) as Record<string, unknown>;
+  asList(calc.serviceSelectedFeatures).forEach((featureId) => {
+    const feature = (catalog.features || []).find((item) => item.id === featureId);
+    if (!feature) return;
+    let monthlyPrice = 0;
+    let isOneTime = false;
+    if (feature.price === null || feature.price === undefined) {
+      monthlyPrice = asInt(quantities[featureId]) || 0;
+    } else if (feature.period === "monthly_per_guest" || feature.period === "monthly_per_admin") {
+      monthlyPrice = num(feature.price) * (asInt(quantities[featureId]) || 1);
+    } else if (feature.period === "dedicated") {
+      monthlyPrice = asInt(quantities[featureId]) || num(feature.price);
+      isOneTime = true;
+    } else {
+      monthlyPrice = num(feature.price);
+    }
+    additionalTotal += isOneTime ? monthlyPrice : monthlyPrice * selectedMonths;
+  });
+
+  let aiAmdTotal = 0;
+  if (asFlag(calc.serviceAiAmdEnabled)) {
+    if (String(calc.serviceAiAmdMode ?? "") === "attempts") {
+      aiAmdTotal = (asInt(calc.serviceAiAmdInitiations) * num(calc.serviceAiAmdInitiationPrice)) / 100;
+    } else {
+      const numbers = asInt(calc.serviceAiAmdNumbers);
+      const attempts = asInt(calc.serviceAiAmdAttempts);
+      aiAmdTotal = (numbers * attempts * num(calc.serviceAiAmdPrice)) / 100;
+    }
+  }
+
+  return {
+    licenseTotal: round(licenseTotal),
+    additionalTotal: round(additionalTotal),
+    aiAmdTotal: round(aiAmdTotal),
+    total: round(licenseTotal + additionalTotal + aiAmdTotal),
   };
 }

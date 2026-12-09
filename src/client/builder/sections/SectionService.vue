@@ -1,7 +1,21 @@
 <script setup lang="ts">
 /** Вкладка «Сервисные»: тариф, операторы, периоды, пакеты со своими ценами и бонусными днями, АИ-АMD, баннер. */
 import { SERVICE_PERIODS, serviceUserPriceFor } from "@shared/pricing";
-import { builderState, serviceBonusDays, serviceTariffs, serviceVisible } from "../state";
+import { formatMoney } from "../../format";
+import {
+  asNumberRecord,
+  builderState,
+  catalog,
+  serviceBonusDays,
+  serviceFeatureQuantity,
+  serviceFeatureSelected,
+  serviceTariffs,
+  serviceVisible,
+  setServiceFeatureCustomPrice,
+  setServiceFeatureMonths,
+  setServiceFeatureQuantity,
+  toggleServiceFeature,
+} from "../state";
 
 const toggleServicePeriod = (period: string): void => {
   const map = { ...((builderState.calc.serviceVisiblePeriods ?? {}) as Record<string, unknown>) };
@@ -32,6 +46,40 @@ const setServiceBonusDays = (period: string, value: string): void => {
   map[period] = value;
   builderState.calc.serviceBonusDays = map;
 };
+
+interface ServiceFeatureLike {
+  id: string;
+  name: string;
+  price: number | null;
+  period: string;
+  defaultMonths?: number;
+}
+
+const serviceFeatureExtraKind = (feature: ServiceFeatureLike): "guest" | "admin" | "dedicated" | "custom" | null => {
+  if (feature.price === null || feature.price === undefined) return "custom";
+  if (feature.period === "monthly_per_guest") return "guest";
+  if (feature.period === "monthly_per_admin") return "admin";
+  if (feature.period === "dedicated") return "dedicated";
+  return null;
+};
+
+const serviceFeaturePriceLabel = (feature: ServiceFeatureLike): string => {
+  if (feature.price === null || feature.price === undefined) return "по запросу";
+  if (feature.period === "monthly_per_guest") return `${formatMoney(feature.price)}/мес за гостя`;
+  if (feature.period === "monthly_per_admin") return `${formatMoney(feature.price)}/мес за админ`;
+  if (feature.period === "dedicated") return `${formatMoney(feature.price)} за ${feature.defaultMonths ?? 6} мес`;
+  return `${formatMoney(feature.price)}/мес`;
+};
+
+const serviceFeatureCustomValue = (feature: ServiceFeatureLike): string => {
+  const stored = asNumberRecord(builderState.calc.serviceFeatureQuantities)[feature.id];
+  if (stored !== undefined) return String(stored);
+  if (feature.period === "dedicated") return String(feature.price ?? 0);
+  return "";
+};
+
+const serviceFeatureMonths = (feature: ServiceFeatureLike): number =>
+  asNumberRecord(builderState.calc.serviceFeatureQuantities)[`${feature.id}-months`] ?? feature.defaultMonths ?? 6;
 </script>
 
 <template>
@@ -187,6 +235,78 @@ const setServiceBonusDays = (period: string, value: string): void => {
             />
           </label>
         </template>
+      </div>
+    </div>
+    <div class="mt-4 space-y-2">
+      <p class="text-sm font-semibold text-ink">Возможности</p>
+      <div v-for="feature in catalog?.features ?? []" :key="feature.id" class="text-sm">
+        <label class="flex cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            class="kp-check"
+            :checked="serviceFeatureSelected(feature.id)"
+            @change="toggleServiceFeature(feature.id)"
+          />
+          <span class="flex-1">{{ feature.name }}</span>
+          <span class="shrink-0 tabular-nums text-ink-mute">{{ serviceFeaturePriceLabel(feature) }}</span>
+        </label>
+        <div v-if="serviceFeatureSelected(feature.id) && serviceFeatureExtraKind(feature)" class="mt-2 ml-7 space-y-2">
+          <label
+            v-if="serviceFeatureExtraKind(feature) === 'guest' || serviceFeatureExtraKind(feature) === 'admin'"
+            class="flex flex-col gap-1"
+          >
+            <span class="text-xs text-ink-mute">
+              {{
+                serviceFeatureExtraKind(feature) === "guest"
+                  ? "Количество гостевых доступов"
+                  : "Количество администраторов"
+              }}
+            </span>
+            <input
+              :value="String(serviceFeatureQuantity(feature.id))"
+              type="number"
+              min="1"
+              class="input h-9 w-40"
+              @input="setServiceFeatureQuantity(feature.id, ($event.target as HTMLInputElement).value)"
+            />
+          </label>
+          <template v-if="serviceFeatureExtraKind(feature) === 'dedicated'">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-ink-mute">Стоимость, ₽</span>
+              <input
+                :value="serviceFeatureCustomValue(feature)"
+                type="number"
+                min="0"
+                step="1000"
+                class="input h-9 w-40"
+                @input="setServiceFeatureCustomPrice(feature.id, ($event.target as HTMLInputElement).value)"
+              />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-ink-mute">Количество месяцев</span>
+              <input
+                :value="String(serviceFeatureMonths(feature))"
+                type="number"
+                min="1"
+                step="1"
+                class="input h-9 w-40"
+                @input="setServiceFeatureMonths(feature.id, ($event.target as HTMLInputElement).value)"
+              />
+            </label>
+          </template>
+          <label v-if="serviceFeatureExtraKind(feature) === 'custom'" class="flex flex-col gap-1">
+            <span class="text-xs text-ink-mute">Стоимость, ₽</span>
+            <input
+              :value="serviceFeatureCustomValue(feature)"
+              type="number"
+              min="0"
+              step="1000"
+              placeholder="Укажите стоимость"
+              class="input h-9 w-40"
+              @input="setServiceFeatureCustomPrice(feature.id, ($event.target as HTMLInputElement).value)"
+            />
+          </label>
+        </div>
       </div>
     </div>
     <label class="mt-4 flex cursor-pointer items-center justify-between">

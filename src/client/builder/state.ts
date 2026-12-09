@@ -59,6 +59,8 @@ export const emptyCalc = (): CalcInput =>
     serviceAiAmdInitiations: "",
     serviceAiAmdInitiationPrice: 6,
     serviceProductsBanner: true,
+    serviceSelectedFeatures: [] as string[],
+    serviceFeatureQuantities: {} as Record<string, number>,
     showDiscoveryTariffs: false,
     startAmount: 0,
     startAmountDesc: "Рекомендуемая сумма для внесения на баланс.\nЭтого хватит на первое время работы.",
@@ -216,6 +218,30 @@ export const serviceAmd = computed((): { desc: string; total: number } | null =>
     total: (numbers * attempts * priceKop) / 100,
   };
 });
+
+/** Сервисные: свой выбор доп. услуг и количества/месяцы — отдельно от КОР-2, как serviceSelectedFeatures в оригинале. */
+export const serviceFeatureSelected = (id: string): boolean =>
+  asStringList(builderState.calc.serviceSelectedFeatures).includes(id);
+
+export const toggleServiceFeature = (id: string): void => {
+  builderState.calc.serviceSelectedFeatures = toggleInList(builderState.calc.serviceSelectedFeatures, id);
+};
+
+const serviceQuantities = (): Record<string, number> => asNumberRecord(builderState.calc.serviceFeatureQuantities);
+
+export const serviceFeatureQuantity = (id: string): number => serviceQuantities()[id] ?? 1;
+
+export const setServiceFeatureQuantity = (id: string, value: string): void => {
+  builderState.calc.serviceFeatureQuantities = { ...serviceQuantities(), [id]: Number(value) || 1 };
+};
+
+export const setServiceFeatureCustomPrice = (id: string, value: string): void => {
+  builderState.calc.serviceFeatureQuantities = { ...serviceQuantities(), [id]: Number(value) || 0 };
+};
+
+export const setServiceFeatureMonths = (id: string, value: string): void => {
+  builderState.calc.serviceFeatureQuantities = { ...serviceQuantities(), [`${id}-months`]: Number(value) || 1 };
+};
 
 export const PERIOD_CARDS = ["daily", "3", "6", "12"];
 

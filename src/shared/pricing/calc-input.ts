@@ -95,6 +95,8 @@ export const calcInputShape = shape({
   serviceAiAmdInitiations: unknownT(),
   serviceAiAmdInitiationPrice: unknownT(),
   serviceProductsBanner: unknownT(),
+  serviceSelectedFeatures: unknownT(),
+  serviceFeatureQuantities: unknownT(),
   showDiscoveryTariffs: unknownT(),
   templateRobotsSelected: unknownT(),
   templateRobotTelephony: unknownT(),

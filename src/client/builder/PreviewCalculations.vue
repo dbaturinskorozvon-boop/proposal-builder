@@ -26,6 +26,7 @@ import {
   kor2CalcDetails,
   robotCalcDetails,
   scoringDetails,
+  serviceTotals,
 } from "@shared/pricing";
 
 /** Разбивка расчётов автоинформатора и шаблонных роботов для документа КП. */
@@ -52,6 +53,8 @@ const discoveryRows = computed(() => {
 
 const trainerDetails = computed(() => aiTrainerDetails(builderState.calc));
 const scoring = computed(() => (builderState.calc.scoringToggle ? scoringDetails(builderState.calc) : null));
+
+const serviceTotalsValue = computed(() => (catalog.value ? serviceTotals(catalog.value, builderState.calc) : null));
 
 const AI_TRAINER_TARIFF_LIST = Object.values(AI_TRAINER_TARIFFS);
 </script>
@@ -187,6 +190,20 @@ const AI_TRAINER_TARIFF_LIST = Object.values(AI_TRAINER_TARIFFS);
         <p v-if="serviceBonusDays(period) > 0" class="mt-1 text-xs text-ink-mute">
           + {{ serviceBonusDays(period) }} {{ plural(serviceBonusDays(period), ["день", "дня", "дней"]) }} в подарок
         </p>
+      </div>
+    </div>
+    <div v-if="serviceTotalsValue" class="mt-3 border border-base-300 bg-base-200/60 p-4">
+      <div class="flex justify-between gap-4 text-sm">
+        <span class="text-ink-mute">Лицензия</span>
+        <span class="tabular-nums text-ink">{{ formatMoney(serviceTotalsValue.licenseTotal) }} ₽</span>
+      </div>
+      <div v-if="serviceTotalsValue.additionalTotal" class="mt-1 flex justify-between gap-4 text-sm">
+        <span class="text-ink-mute">Дополнительные услуги</span>
+        <span class="tabular-nums text-ink">{{ formatMoney(serviceTotalsValue.additionalTotal) }} ₽</span>
+      </div>
+      <div class="mt-2 flex justify-between gap-4 text-sm font-bold">
+        <span class="text-ink">Итого за период</span>
+        <span class="tabular-nums text-brand-dark">{{ formatMoney(serviceTotalsValue.total) }} ₽</span>
       </div>
     </div>
     <div v-if="serviceAmd && serviceAmd.total > 0" class="mt-3 border border-base-300 bg-base-200/60 p-4">
