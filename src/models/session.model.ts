@@ -25,3 +25,19 @@ export type SessionUserJson = Infer<typeof userShape>;
 /** Тело успешного действия без данных: { ok: true }. */
 export const okShape = shape({ ok: flag() });
 export type OkResponse = Infer<typeof okShape>;
+
+/**
+ * Учётка в контексте запроса: ровно это SessionAuthGuard кладёт в req.user (toSessionUser).
+ * Подмножество userShape — без полей, нужных только для ответа (isActive, блокировка, даты).
+ * Тип через Infer, роли — из единой таблицы roles.
+ */
+export const sessionUserShape = shape({
+  id: int(),
+  email: text(),
+  fullName: text(),
+  role: oneOf(roles, "manager"),
+  departments: list(text()),
+  managerId: maybeNumber(),
+  mustChangePassword: flag(),
+});
+export type SessionUser = Infer<typeof sessionUserShape>;

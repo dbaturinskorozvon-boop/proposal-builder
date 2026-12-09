@@ -2,11 +2,12 @@ import { AuditLog } from "../entities/audit-log.entity";
 import { Proposal } from "../entities/proposal.entity";
 import { User } from "../entities/user.entity";
 import { parseJsonArray, snapshotNames } from "./utils";
+import type { SessionUserJson } from "../models/session.model";
 
 /** SQLite хранит флаги целыми, фронт ждёт true/false — приводим в одном месте. */
 export const toBool = (value: number | null | undefined): boolean => Number(value) === 1;
 
-export function toUserJson(user: User) {
+export function toUserJson(user: User): SessionUserJson {
   return {
     id: user.id,
     email: user.email,

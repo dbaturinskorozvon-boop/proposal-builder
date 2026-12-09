@@ -1,4 +1,5 @@
-import { numberOr } from "../shared/shape";
+import { literal, union, type Infer } from "superstruct";
+import { clip, numberOr, nullableText, number, shape } from "../shared/shape";
 
 /**
  * Позиция состава КП — строка реестра (ТЗ 3.4, 3.6). Конструктор присылает, из чего сложилось КП:
@@ -6,21 +7,22 @@ import { numberOr } from "../shared/shape";
  * с итогами КП; ссылка на прайс (`ref`) — чтобы сервер мог позже пересчитать состав по актуальному
  * прайсу и повторное открытие в конструкторе могли собрать форму заново.
  */
-export interface ProposalItem {
-  /** ссылка на справочник: "operatorLicense.pro", "feature.auto_redial", "discovery:product/option"; null — цена задана вручную */
-  ref: string | null;
+export const proposalItemShape = shape({
+  /** ссылка на справочник: "operatorLicense.pro", "feature.auto_redial"; null — цена задана вручную */
+  ref: nullableText(120),
   /** имя позиции так, как она показана в КП */
-  name: string;
-  category: "product" | "addon";
+  name: clip(300, ""),
+  category: union([literal("product"), literal("addon")]),
   /** сумма позиции в месяц (уже с количеством); contribution = monthly * periodMonths + oneTime */
-  monthly: number;
+  monthly: number(0),
   /** разовая сумма позиции */
-  oneTime: number;
+  oneTime: number(0),
   /** количество (операторы, номера…) — для отчётов, на сумму не влияет */
-  qty: number;
+  qty: number(0),
   /** горизонт расчёта в месяцах */
-  periodMonths: number;
-}
+  periodMonths: number(0),
+});
+export type ProposalItem = Infer<typeof proposalItemShape>;
 
 /**
  * Состав из тела запроса: массив строк с именем и категорией. Числа приводятся, мусор отбрасывается;

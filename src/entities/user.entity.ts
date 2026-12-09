@@ -1,6 +1,7 @@
 import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 
-export type UserRole = "superadmin" | "rop" | "manager";
+import { roles, type Role as UserRole } from "../models/roles.model";
+export type { UserRole };
 
 @Entity("users")
 export class User {
@@ -17,7 +18,7 @@ export class User {
   @Column({ name: "full_name", type: "text" })
   fullName: string;
 
-  @Column({ type: "simple-enum", enum: ["superadmin", "rop", "manager"] })
+  @Column({ type: "simple-enum", enum: roles })
   role: UserRole;
 
   /** направления, к которым выпущен доступ; у менеджера — одно его */

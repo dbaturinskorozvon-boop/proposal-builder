@@ -4,32 +4,31 @@ import {
   unlockShape,
   usersListShape,
   type CreatedUser,
+  type CreateUserInput,
   type IssuedPassword,
+  type UpdateUserInput,
   type UsersList,
 } from "@models/users.model";
 import { userShape, type SessionUserJson } from "@models/session.model";
 import { request } from "../core";
 
 /** Роль из общей таблицы: клиент не выдумывает новых ролей. */
-export type UserRole = "superadmin" | "rop" | "manager";
+import type { Role as UserRole } from "@models/roles.model";
 
-/** Черновик учётки: пароль необязателен — сервер сгенерирует и покажет один раз. */
-export type CreateUserDraft = {
-  email: string;
-  fullName?: string | null;
-  role: UserRole;
-  departments?: string[];
-  password?: string;
-};
+export type { UserRole };
 
-/** Точечное обновление: переданы только изменённые поля, сервер применит их по одному. */
-export type UpdateUserPatch = {
-  fullName?: string | null;
-  role?: UserRole;
-  departments?: string[];
-  managerId?: number | null;
-  isActive?: boolean;
-};
+/**
+ * Черновик учётки: часть тела создания — сервер доприведёт дефолты по createUserShape.
+ * Тип выводится из схемы (Partial<Infer>), чтобы поля客户端 не расходились с сервером.
+ * Пароль необязателен — сервер сгенерирует и покажет один раз.
+ */
+export type CreateUserDraft = Partial<CreateUserInput>;
+
+/**
+ * Точечное обновление: переданы только изменённые поля, сервер применит их по одному.
+ * Часть тела обновления из схемы (Partial<Infer<typeof updateUserShape>>) — поля не дублируем вручную.
+ */
+export type UpdateUserPatch = Partial<UpdateUserInput>;
 
 /**
  * Учётки: список, создание, точечное обновление, сброс пароля и разблокировка.

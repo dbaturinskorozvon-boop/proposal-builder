@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import "./common/load-env";
 import express from "express";
-import { Logger, ValidationPipe } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
@@ -16,8 +16,6 @@ async function bootstrap(): Promise<void> {
   const expressApp: any = app.getHttpAdapter().getInstance();
   expressApp.set("trust proxy", 1);
 
-  // проверяем тело запроса на входе: битое поле не должно долетать до сервиса
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: false, forbidNonWhitelisted: false }));
   // любая ошибка наружу — один JSON с человеческим текстом: ни стека, ни HTML, ни «500 без слов»
   app.useGlobalFilters(new AllExceptionsFilter());
   app.enableShutdownHooks();

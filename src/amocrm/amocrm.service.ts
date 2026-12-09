@@ -12,9 +12,8 @@ import {
   fieldValuesByName,
   leadPrice,
   type AmoLead,
+  type AmoStage,
 } from "../models/amocrm.model";
-
-type Stage = { id: number; name: string };
 
 const chunk = <T>(list: T[], size: number): T[][] => {
   const out: T[][] = [];
@@ -65,7 +64,7 @@ export class AmocrmService {
 
   /** воронки и люди кэшируются: их много, а меняются редко */
   private pipelineNames = new Map<number, string>();
-  private stages = new Map<number, Map<number, Stage>>();
+  private stages = new Map<number, Map<number, AmoStage>>();
   private users = new Map<number, string>();
   private accountName: string | null = null;
   lastSyncAt: string | null = null;
@@ -144,14 +143,14 @@ export class AmocrmService {
   }
 
   /** этапы воронки: по ним решаем, чем закончилась сделка. Отдельный запрос на воронку — так отдаёт API. */
-  private async stagesOf(pipelineId: number): Promise<Map<number, Stage>> {
+  private async stagesOf(pipelineId: number): Promise<Map<number, AmoStage>> {
     const cached = this.stages.get(pipelineId);
     if (cached) return cached;
-    const map = new Map<number, Stage>();
+    const map = new Map<number, AmoStage>();
     try {
       const body = await this.call(`/api/v4/leads/pipelines/${pipelineId}/statuses`);
       for (const stage of amoStatuses(body)) {
-        if (stage.id > 0) map.set(stage.id, { id: stage.id, name: stage.name });
+        if (stage.id > 0) map.set(stage.id, stage);
       }
     } catch (error) {
       this.log.warn(`не удалось получить этапы воронки ${pipelineId}: ${String(error)}`);
@@ -188,7 +187,7 @@ export class AmocrmService {
    * Чем закончилась сделка: сперва по постоянному id этапа, потом по названию. Флагам не верим —
    * этот аккаунт их не присылает.
    */
-  private static outcome(stage?: Stage): string {
+  private static outcome(stage?: AmoStage): string {
     if (!stage) return "in_work";
     if (WON_IDS.has(stage.id)) return "paid";
     if (LOST_IDS.has(stage.id)) return "refused";
@@ -240,7 +239,7 @@ export class AmocrmService {
         row.pipelineId = deal.pipeline_id || null;
         row.pipelineName = row.pipelineId !== null ? (pipelines.get(row.pipelineId) ?? null) : null;
         row.stageId = deal.status_id || null;
-        const stages = row.pipelineId !== null ? await this.stagesOf(row.pipelineId) : new Map<number, Stage>();
+        const stages = row.pipelineId !== null ? await this.stagesOf(row.pipelineId) : new Map<number, AmoStage>();
         const stage = row.stageId !== null ? stages.get(row.stageId) : undefined;
         row.stageName = stage?.name ?? null;
         row.outcome = AmocrmService.outcome(stage);

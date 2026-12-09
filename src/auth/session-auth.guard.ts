@@ -34,7 +34,7 @@ export class SessionAuthGuard implements CanActivate {
       // 423 LOCKED: вход есть, но работать нельзя, пока пароль не свой
       throw new HttpException("Смените пароль при первом входе", 423);
     }
-    (request as any).user = user;
+    request.user = user;
     return true;
   }
 }

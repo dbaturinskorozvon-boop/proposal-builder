@@ -3,7 +3,8 @@
  * шаблонов, и для роутов Vue-приложения, и для заголовков. Группы бокового меню берутся из поля
  * group; roles — кого пускать в раздел (права всё равно проверяет API, гард лишь не мучает человека).
  */
-export type Role = "superadmin" | "rop" | "manager";
+import type { Role } from "../models/roles.model";
+export type { Role };
 
 export interface AdminSection {
   /** ключ раздела: он же data-section в разметке legacy и имя роута Vue */

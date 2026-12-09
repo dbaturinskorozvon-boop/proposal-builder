@@ -3,6 +3,7 @@ import { AuditService } from "../audit/audit.service";
 import { AmocrmService } from "./amocrm.service";
 import { ShapePipe } from "../shape/shape.pipe";
 import { clip, shape } from "../shared/shape";
+import type { Infer } from "superstruct";
 
 /**
  * Событие amoCRM. Номер сделки в разных версиях API гуляет по полям id / entity_id / object_id,
@@ -16,7 +17,7 @@ const webhookEvent = shape({
   entity_id: clip(40, ""),
   object_id: clip(40, ""),
 });
-type WebhookEvent = { type: string; entity_type: string; id: string; entity_id: string; object_id: string };
+type WebhookEvent = Infer<typeof webhookEvent>;
 
 /** номера сделки из события; нас интересуют только сделки (нас на них и подписывают) */
 const dealIdsOf = (event: WebhookEvent): string[] => {

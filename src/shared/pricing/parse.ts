@@ -1,15 +1,12 @@
 /**
- * Приведение сырых значений формы конструктора к числам, флагам и спискам —
- * как asInt/num/asFlag/asList в оригинале. Внутренний модуль пакета расчёта.
+ * Приведение сырых значений формы — тонкие обёртки над лист-схемами src/shared/shape:
+ * единый источник правила «строка → число/флаг/список», без рукописных parseInt/parseFloat.
+ * Внутренний модуль пакета расчёта.
  */
-export const asInt = (value: unknown): number => {
-  const parsed = parseInt(String(value ?? ""), 10);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-export const num = (value: unknown): number => {
-  const parsed = parseFloat(String(value ?? ""));
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-export const asFlag = (value: unknown): boolean => value === true || value === 1 || value === "1" || value === "true";
-export const asList = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+import { flag, int, list, numberOr, text } from "../shape";
+
+export const asInt = (value: unknown): number => int().create(value);
+export const num = (value: unknown): number => numberOr(value);
+export const asFlag = (value: unknown): boolean => flag().create(value);
+export const asList = (value: unknown): string[] => list(text()).create(value);
 export const round = (value: number): number => Math.round(value * 100) / 100;
