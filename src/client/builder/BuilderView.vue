@@ -503,14 +503,8 @@ const printKp = (): void => {
                   Клиент
                   <input v-model="builderState.meta.discoveryClientName" type="text" class="input h-9" />
                 </label>
-                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
-                  Дата КП
-                  <input v-model="builderState.meta.discoveryProposalDate" type="date" class="input h-9" />
-                </label>
-                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
-                  Действительно до
-                  <input v-model="builderState.meta.discoveryValidUntil" type="date" class="input h-9" />
-                </label>
+                <KpDateField v-model="builderState.meta.discoveryProposalDate" label="Дата КП" />
+                <KpDateField v-model="builderState.meta.discoveryValidUntil" label="Действительно до" />
               </template>
               <template v-if="builderState.meta.proposalType === 'service'">
                 <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
@@ -538,14 +532,8 @@ const printKp = (): void => {
                     class="input h-9"
                   />
                 </label>
-                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
-                  Дата КП
-                  <input v-model="builderState.meta.serviceProposalDate" type="date" class="input h-9" />
-                </label>
-                <label class="flex flex-col gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink-mute">
-                  Действительно до
-                  <input v-model="builderState.meta.serviceValidUntil" type="date" class="input h-9" />
-                </label>
+                <KpDateField v-model="builderState.meta.serviceProposalDate" label="Дата КП" />
+                <KpDateField v-model="builderState.meta.serviceValidUntil" label="Действительно до" />
               </template>
               <KpDateField v-model="builderState.meta.createdAt" label="Дата создания" />
               <KpDateField v-model="builderState.meta.validUntil" label="Действует до" />
