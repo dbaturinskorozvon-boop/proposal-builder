@@ -122,14 +122,19 @@ const setFeatureQuantity = (id: string, value: string): void => {
   };
 };
 const discoveryOption = (productId: string): string => {
-  const value = asNumberRecord(builderState.calc.selectedDiscovery);
+  const value = (builderState.calc.selectedDiscovery ?? {}) as Record<string, unknown>;
   return String(value[productId] ?? "");
 };
-const setDiscoveryOption = (productId: string, optionId: string): void => {
-  builderState.calc.selectedDiscovery = {
-    ...asNumberRecord(builderState.calc.selectedDiscovery),
-    [productId]: optionId,
+/** Опции дискавери-продукта: группа с единственным выбором, но повторный клик
+    по отмеченной снимает галочку (в отличие от radio). */
+const setDiscoveryOption = (productId: string, optionId: string, event: Event): void => {
+  const checked = (event.target as HTMLInputElement).checked;
+  const next: Record<string, unknown> = {
+    ...((builderState.calc.selectedDiscovery ?? {}) as Record<string, unknown>),
   };
+  if (checked) next[productId] = optionId;
+  else delete next[productId];
+  builderState.calc.selectedDiscovery = next;
 };
 
 const pickManager = (name: string): void => {
@@ -1053,11 +1058,10 @@ const printKp = (): void => {
                     class="flex cursor-pointer items-center gap-2 text-sm"
                   >
                     <input
-                      type="radio"
+                      type="checkbox"
                       class="kp-check"
-                      :name="'discovery-' + product.id"
                       :checked="discoveryOption(String(product.id)) === String(option.id)"
-                      @change="setDiscoveryOption(String(product.id), String(option.id))"
+                      @change="setDiscoveryOption(String(product.id), String(option.id), $event)"
                     />
                     <span>{{ option.name }}</span>
                     <span class="tabular-nums text-ink-mute">{{ formatMoney(option.price) }}</span>
