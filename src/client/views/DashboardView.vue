@@ -130,6 +130,5 @@ const points = computed(() => stats.value?.daily.map((row) => row.count) ?? []);
         </tbody>
       </KpTable>
     </template>
-    <p v-else-if="loading" class="text-sm text-ink/75">Загружаем обзор…</p>
   </section>
 </template>

@@ -25,9 +25,7 @@ const emit = defineEmits<{ (event: "print"): void; (event: "forceSave"): void }>
 const selectedBonuses = computed(() => asStringList(builderState.meta.bonuses));
 const bonusTitle = (id: string): string => content.value?.bonuses.find((bonus) => bonus.id === id)?.title ?? id;
 
-const selectedOffer = computed(() =>
-  offers.value.find((offer) => offer.id === builderState.calc.selectedSpecialOffer),
-);
+const selectedOffer = computed(() => offers.value.find((offer) => offer.id === builderState.calc.selectedSpecialOffer));
 
 /** Выбранные доп. услуги для блока документа: человеческое имя фичи и количество. */
 const selectedFeatures = computed(() =>

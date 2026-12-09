@@ -68,7 +68,7 @@ export class AddProposalItemsAndResets1700000005000 implements MigrationInterfac
       }
       if (!Array.isArray(items)) continue;
       for (const item of items) {
-        if (!item || typeof item !== "object" || typeof (item as any).name !== "string") continue;
+        if (!item || typeof item !== "object" || typeof (item as Record<string, unknown>).name !== "string") continue;
         const value = item as Record<string, unknown>;
         await queryRunner.query(
           `INSERT INTO "proposal_items"

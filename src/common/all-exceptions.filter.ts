@@ -22,12 +22,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const body = exception.getResponse();
+      const bodyMessage =
+        typeof body === "object" && body !== null ? (body as { message?: unknown }).message : undefined;
       const candidate =
         typeof body === "string"
           ? body
-          : Array.isArray((body as any)?.message)
-            ? (body as any).message.join("; ")
-            : String((body as any)?.message || exception.message);
+          : Array.isArray(bodyMessage)
+            ? bodyMessage.join("; ")
+            : String(bodyMessage || exception.message);
       message = candidate || exception.message;
     } else if (exception instanceof SyntaxError) {
       // тело запроса не является JSON — это вина клиента, а не приложения

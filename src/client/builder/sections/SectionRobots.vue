@@ -10,8 +10,7 @@ const TEMPLATE_ROBOT_LABELS: Record<string, string> = {
   warmPro: "Тёплый клиент Pro",
 };
 
-const robotSelected = (id: string): boolean =>
-  asStringList(builderState.calc.templateRobotsSelected).includes(id);
+const robotSelected = (id: string): boolean => asStringList(builderState.calc.templateRobotsSelected).includes(id);
 
 const toggleRobot = (id: string): void => {
   builderState.calc.templateRobotsSelected = toggleInList(builderState.calc.templateRobotsSelected, id);

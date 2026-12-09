@@ -22,8 +22,7 @@ const TELEPHONY_OPTIONS: { id: string; label: string }[] = [
   { id: "internod", label: "Интернод" },
 ];
 
-const telephonySelected = (type: string): boolean =>
-  asStringList(builderState.calc.telephonyTypes).includes(type);
+const telephonySelected = (type: string): boolean => asStringList(builderState.calc.telephonyTypes).includes(type);
 const featureSelected = (id: string): boolean => asStringList(builderState.calc.selectedFeatures).includes(id);
 
 const internodShown = (): boolean => telephonySelected("internod");

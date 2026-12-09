@@ -68,10 +68,7 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
 
 <template>
   <section class="space-y-4">
-    <form
-      class="flex flex-wrap items-end gap-3 border border-base-300 bg-base-100 p-4"
-      @submit.prevent="reload"
-    >
+    <form class="flex flex-wrap items-end gap-3 border border-base-300 bg-base-100 p-4" @submit.prevent="reload">
       <label class="flex w-44 flex-col gap-1 text-sm">
         Действие
         <select v-model="filters.action" class="select select-bordered h-10 focus:outline-none w-full">
@@ -82,12 +79,7 @@ const payloadShort = (payload: string | null): string => (payload ?? "").slice(0
       </label>
       <label class="flex w-44 flex-col gap-1 text-sm">
         Автор
-        <input
-          v-model="filters.actor"
-          type="text"
-          placeholder="почта"
-          class="input input-bordered h-10 w-full"
-        />
+        <input v-model="filters.actor" type="text" placeholder="почта" class="input input-bordered h-10 w-full" />
       </label>
       <div class="w-44">
         <KpDateField v-model="filters.from" label="С даты" />

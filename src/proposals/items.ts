@@ -54,7 +54,11 @@ export function compositionNames(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value
     .map((entry) =>
-      typeof entry === "string" ? entry : entry && typeof entry === "object" ? String((entry as any).name ?? "") : "",
+      typeof entry === "string"
+        ? entry
+        : entry && typeof entry === "object"
+          ? String((entry as { name?: unknown }).name ?? "")
+          : "",
     )
     .map((name) => name.trim())
     .filter(Boolean);
