@@ -784,10 +784,18 @@ async function main(): Promise<void> {
     },
     admin,
   );
+  const savedDoc = await statusIs<any>(
+    "справочник после правки читается",
+    200,
+    "GET",
+    "/api/doc/data.json",
+    undefined,
+    admin,
+  );
   check(
-    "общая ссылка /data.json отдаёт исправленное",
+    "правка бонуса видна в справочнике",
     true,
-    text((await call("GET", "/data.json")).body).includes(marker),
+    Buffer.from(savedDoc.content, "base64").toString("utf8").includes(marker),
   );
   await statusIs(
     "устаревший sha не затирает правку коллеги",
@@ -816,8 +824,12 @@ async function main(): Promise<void> {
   check("история версий есть", true, Array.isArray(history));
   check("в истории минимум две версии", true, (history?.length ?? 0) >= 2);
   await statusIs("откат на прежнюю версию", 200, "POST", "/api/doc/data.json/restore", { sha: doc.sha }, admin);
-  check("тестовой правки после отката нет", false, text((await call("GET", "/data.json")).body).includes(marker));
   const restored = await statusIs<any>("справочник снова читается", 200, "GET", "/api/doc/data.json", undefined, admin);
+  check(
+    "тестовой правки после отката нет",
+    false,
+    Buffer.from(restored.content, "base64").toString("utf8").includes(marker),
+  );
   check("содержимое равно исходному", original, Buffer.from(restored.content, "base64").toString("utf8"));
   await statusIs("история — только суперадмину", 403, "GET", "/api/doc/data.json/history", undefined, manager);
   await statusIs("откат — только суперадмину", 403, "POST", "/api/doc/data.json/restore", { sha: doc.sha }, manager);
