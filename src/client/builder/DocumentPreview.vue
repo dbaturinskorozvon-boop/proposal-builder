@@ -450,7 +450,7 @@ const validityDate = computed(() => {
     margin-top: 14px !important;
   }
   .kp-price-grid {
-    margin-top: 8px !important;
+    margin-top: 18px !important;
   }
   .kp-price-card p {
     margin-top: 2px !important;
