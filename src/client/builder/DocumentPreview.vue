@@ -407,14 +407,14 @@ const validityDate = computed(() => {
   .kp-hero h1 {
     font-size: 1.7rem;
   }
-  /* печать: бейдж «Ваш тариф» внутри справа вверху, нижние чипы на всю ширину с переносом */
+  /* бейдж «Ваш тариф» как на экране: по центру, на верхней границе карточки */
   .kp-price-chip {
-    top: 4px !important;
-    right: 4px !important;
-    left: auto !important;
-    transform: none !important;
-    font-size: 0.5rem !important;
-    padding: 1px 4px !important;
+    top: -9px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    font-size: 0.55rem !important;
+    padding: 1px 6px !important;
   }
   .kp-price-foot {
     width: 100%;
