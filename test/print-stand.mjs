@@ -13,8 +13,15 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 900 
 const page = await context.newPage();
 
 if (email && pass) {
-  const r = await page.request.post(`${base}/api/login`, { data: { email, password: pass } });
-  if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
+  const next = process.env.KP_ADMIN_NEW || "Stand-Print-2026";
+  const first = await page.request.post(`${base}/api/login`, { data: { email, password: pass } });
+  if (!first.ok()) throw new Error(`login failed: ${first.status()}`);
+  // свежий экземпляр требует принудительную смену пароля — проходим её и входим заново
+  const change = await page.request.post(`${base}/api/password`, { data: { current: pass, next } });
+  if (change.ok()) {
+    const again = await page.request.post(`${base}/api/login`, { data: { email, password: next } });
+    if (!again.ok()) throw new Error(`relogin failed: ${again.status()}`);
+  }
 }
 
 await page.goto(`${base}/`, { waitUntil: "networkidle" });
