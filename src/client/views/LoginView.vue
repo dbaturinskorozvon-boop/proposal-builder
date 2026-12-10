@@ -36,7 +36,7 @@ const submit = async (): Promise<void> => {
 
 <template>
   <div class="flex min-h-screen items-center justify-center bg-ink-deep p-6">
-    <form class="w-full max-w-sm bg-base-100 p-8 shadow-xl" @submit.prevent="submit">
+    <form class="w-full max-w-sm rounded-box bg-base-100 p-8 shadow-xl" @submit.prevent="submit">
       <img :src="logo" alt="Скорозвон" width="164" height="54" class="h-auto w-40" />
       <h1 class="mt-3 text-2xl font-black tracking-tight text-ink">Вход в админку КП</h1>
       <div class="mt-6 space-y-4">
@@ -50,7 +50,7 @@ const submit = async (): Promise<void> => {
         <KpInput v-model="password" label="Пароль" type="password" />
       </div>
       <p v-if="error" role="alert" class="mt-4 text-sm text-error">{{ error }}</p>
-      <KpButton type="submit" :disabled="busy">Войти</KpButton>
+      <KpButton type="submit" :disabled="busy" class="mt-6 w-full">Войти</KpButton>
     </form>
   </div>
 </template>
