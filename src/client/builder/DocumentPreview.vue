@@ -298,7 +298,7 @@ const validityDate = computed(() => {
             <p v-for="paragraph in ABOUT_SERVICE.paragraphs" :key="paragraph" class="mt-2 text-sm text-ink/75">
               {{ paragraph }}
             </p>
-            <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <div class="kp-benefits mt-4 grid gap-4 md:grid-cols-2">
               <div class="bg-base-200 p-5">
                 <h3 class="text-sm font-bold text-ink">{{ ADVANTAGES.title }}</h3>
                 <ul class="mt-3 space-y-2 text-sm text-ink/75">
@@ -334,7 +334,7 @@ const validityDate = computed(() => {
               </li>
             </ul>
           </div>
-          <div>
+          <div class="kp-validity">
             <h2 class="text-base font-bold text-ink">Срок действия предложения</h2>
             <p class="mt-2 text-sm text-ink/75">
               Предложение действительно {{ VALIDITY_DAYS }} дней — до {{ validityDate }} г.
@@ -443,8 +443,17 @@ const validityDate = computed(() => {
     margin-top: 2px !important;
     margin-bottom: 2px !important;
   }
-  /* блок «о сервисе» с карточками преимуществ не рвётся между страницами */
+  /* блок «о сервисе» с карточками не рвётся и уплотнён, чтобы влез на первую страницу */
   .kp-about {
+    break-inside: avoid;
+  }
+  .kp-benefits > div {
+    padding: 12px !important;
+  }
+  .kp-benefits ul li {
+    margin-top: 4px !important;
+  }
+  .kp-validity {
     break-inside: avoid;
   }
   .kp-price-grid {
