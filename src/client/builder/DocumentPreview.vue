@@ -168,7 +168,7 @@ const validityDate = computed(() => {
                 >
                   <span
                     v-if="String(builderState.calc.period ?? '') === card.period"
-                    class="kp-chip absolute -top-3 left-1/2 -translate-x-1/2 bg-ink text-base-100"
+                    class="kp-price-chip kp-chip absolute -top-3 left-1/2 -translate-x-1/2 bg-ink text-base-100"
                   >
                     Ваш тариф
                   </span>
@@ -399,13 +399,17 @@ const validityDate = computed(() => {
   }
   /* печать/PDF: шапка компактнее, карточки цен одной ровной сеткой */
   .kp-hero {
-    padding: 12px 20px;
+    padding: 16px 24px;
   }
   .kp-hero-deco {
     display: none !important;
   }
   .kp-hero h1 {
-    font-size: 1.35rem;
+    font-size: 1.7rem;
+  }
+  /* бейдж «Ваш тариф» не выпирает над границей карточки в печати */
+  .kp-price-chip {
+    top: 6px !important;
   }
   .kp-price-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
