@@ -421,6 +421,9 @@ const validityDate = computed(() => {
   }
   .kp-price-foot {
     width: 100%;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center;
     white-space: normal !important;
     font-size: 0.55rem !important;
     padding: 2px 4px !important;
