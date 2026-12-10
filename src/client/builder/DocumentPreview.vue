@@ -120,7 +120,9 @@ const validityDate = computed(() => {
       </KpButton>
     </header>
     <div class="kp-doc-wrap bg-gradient-to-br from-brand-50 via-base-200 to-base-200 px-6 py-6">
-      <div class="mx-auto max-w-5xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]">
+      <div
+        class="kp-doc mx-auto max-w-5xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]"
+      >
         <div class="kp-hero relative overflow-hidden bg-gradient-to-br from-ink-deep to-ink px-9 py-8 text-base-100">
           <div class="kp-hero-deco pointer-events-none absolute -right-12 -top-20 size-56 bg-brand/20 blur-3xl"></div>
           <div
@@ -429,13 +431,20 @@ const validityDate = computed(() => {
     padding: 8px !important;
   }
   .kp-doc-wrap {
+    background: #fff !important;
     padding: 0 !important;
   }
+  /* документ на всю ширину страницы, без рамки и тени */
+  .kp-doc {
+    max-width: 100% !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
   .kp-doc-body {
-    padding: 16px !important;
+    padding: 20px 24px !important;
   }
   .kp-doc-body > * + * {
-    margin-top: 12px !important;
+    margin-top: 14px !important;
   }
   .kp-price-grid {
     margin-top: 8px !important;
