@@ -119,7 +119,7 @@ const validityDate = computed(() => {
         <i class="fa-solid fa-print mr-2" aria-hidden="true"></i>Печать / PDF
       </KpButton>
     </header>
-    <div class="bg-gradient-to-br from-brand-50 via-base-200 to-base-200 px-6 py-6">
+    <div class="kp-doc-wrap bg-gradient-to-br from-brand-50 via-base-200 to-base-200 px-6 py-6">
       <div class="mx-auto max-w-5xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]">
         <div class="kp-hero relative overflow-hidden bg-gradient-to-br from-ink-deep to-ink px-9 py-8 text-base-100">
           <div class="kp-hero-deco pointer-events-none absolute -right-12 -top-20 size-56 bg-brand/20 blur-3xl"></div>
@@ -151,7 +151,7 @@ const validityDate = computed(() => {
             <h2 class="flex items-center gap-2 text-base font-bold text-ink">
               <span class="text-sm font-black tabular-nums text-ink">01</span>Тарификация в сервисе
             </h2>
-            <div class="mt-3 bg-base-200/70 p-4">
+            <div class="kp-tariff-box mt-3 bg-base-200/70 p-4">
               <p class="text-sm font-semibold text-ink">
                 Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
               </p>
@@ -179,10 +179,10 @@ const validityDate = computed(() => {
                   <p class="mt-1 text-xs text-ink-mute">{{ formatMoney(card.perUser) }} за 1 пользователя</p>
                   <p class="mt-4 border-t border-base-300 pt-2 text-xs text-ink-mute">Итого к оплате:</p>
                   <p class="mb-3 mt-1 text-lg font-bold tabular-nums text-ink">{{ formatMoney(card.total) }}</p>
-                  <span v-if="card.saving > 0" class="kp-chip mt-auto bg-ink text-base-100">
+                  <span v-if="card.saving > 0" class="kp-price-foot kp-chip mt-auto bg-ink text-base-100">
                     Выгода {{ formatMoney(card.saving) }}
                   </span>
-                  <span v-else class="kp-chip mt-auto bg-base-200 text-ink-mute">Базовая цена</span>
+                  <span v-else class="kp-price-foot kp-chip mt-auto bg-base-200 text-ink-mute">Базовая цена</span>
                 </div>
               </div>
             </div>
@@ -372,7 +372,7 @@ const validityDate = computed(() => {
    тёмный герой и чипы сохраняют цвет (print-color-adjust), блоки не рвутся между страницами. */
 @media print {
   @page {
-    margin: 12mm;
+    margin: 8mm;
   }
   body {
     background: #fff;
@@ -407,9 +407,34 @@ const validityDate = computed(() => {
   .kp-hero h1 {
     font-size: 1.7rem;
   }
-  /* бейдж «Ваш тариф» не выпирает над границей карточки в печати */
+  /* печать: бейдж «Ваш тариф» внутри справа вверху, нижние чипы на всю ширину с переносом */
   .kp-price-chip {
-    top: 6px !important;
+    top: 4px !important;
+    right: 4px !important;
+    left: auto !important;
+    transform: none !important;
+    font-size: 0.55rem !important;
+  }
+  .kp-price-foot {
+    width: 100%;
+    white-space: normal !important;
+    font-size: 0.55rem !important;
+    padding: 2px 4px !important;
+    text-align: center;
+  }
+  .kp-tariff-box {
+    margin-top: 8px !important;
+    padding: 8px !important;
+  }
+  .kp-doc-wrap {
+    padding: 0 !important;
+  }
+  .kp-price-grid {
+    margin-top: 8px !important;
+  }
+  .kp-price-card p {
+    margin-top: 2px !important;
+    margin-bottom: 2px !important;
   }
   .kp-price-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
