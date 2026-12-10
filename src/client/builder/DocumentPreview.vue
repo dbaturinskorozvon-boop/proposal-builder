@@ -146,7 +146,7 @@ const validityDate = computed(() => {
           </div>
         </div>
 
-        <div class="space-y-6 p-8">
+        <div class="kp-doc-body space-y-6 p-8">
           <div v-if="totals">
             <h2 class="flex items-center gap-2 text-base font-bold text-ink">
               <span class="text-sm font-black tabular-nums text-ink">01</span>Тарификация в сервисе
@@ -413,7 +413,8 @@ const validityDate = computed(() => {
     right: 4px !important;
     left: auto !important;
     transform: none !important;
-    font-size: 0.55rem !important;
+    font-size: 0.5rem !important;
+    padding: 1px 4px !important;
   }
   .kp-price-foot {
     width: 100%;
@@ -428,6 +429,12 @@ const validityDate = computed(() => {
   }
   .kp-doc-wrap {
     padding: 0 !important;
+  }
+  .kp-doc-body {
+    padding: 16px !important;
+  }
+  .kp-doc-body > * + * {
+    margin-top: 12px !important;
   }
   .kp-price-grid {
     margin-top: 8px !important;
