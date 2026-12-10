@@ -412,7 +412,8 @@ const validityDate = computed(() => {
     top: -9px !important;
     left: 50% !important;
     right: auto !important;
-    transform: translateX(-50%) !important;
+    translate: -50% 0 !important;
+    transform: none !important;
     font-size: 0.55rem !important;
     padding: 1px 6px !important;
   }
