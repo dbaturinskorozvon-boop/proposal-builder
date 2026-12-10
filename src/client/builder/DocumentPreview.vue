@@ -448,9 +448,16 @@ const validityDate = computed(() => {
     break-inside: avoid;
   }
   .kp-benefits > div {
-    padding: 12px !important;
+    padding: 8px !important;
+  }
+  .kp-benefits ul {
+    margin-top: 6px !important;
   }
   .kp-benefits ul li {
+    margin-top: 2px !important;
+    font-size: 0.72rem !important;
+  }
+  .kp-about > p {
     margin-top: 4px !important;
   }
   .kp-validity {
