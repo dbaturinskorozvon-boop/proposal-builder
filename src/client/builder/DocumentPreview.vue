@@ -121,12 +121,14 @@ const validityDate = computed(() => {
     </header>
     <div class="bg-gradient-to-br from-brand-50 via-base-200 to-base-200 px-6 py-6">
       <div class="mx-auto max-w-5xl border border-base-300/60 bg-base-100 shadow-[0_4px_24px_rgb(15_52_79/0.10)]">
-        <div class="relative overflow-hidden bg-gradient-to-br from-ink-deep to-ink px-9 py-8 text-base-100">
-          <div class="pointer-events-none absolute -right-12 -top-20 size-56 bg-brand/20 blur-3xl"></div>
-          <div class="pointer-events-none absolute -bottom-24 left-1/3 size-48 bg-base-100/10 blur-3xl"></div>
+        <div class="kp-hero relative overflow-hidden bg-gradient-to-br from-ink-deep to-ink px-9 py-8 text-base-100">
+          <div class="kp-hero-deco pointer-events-none absolute -right-12 -top-20 size-56 bg-brand/20 blur-3xl"></div>
+          <div
+            class="kp-hero-deco pointer-events-none absolute -bottom-24 left-1/3 size-48 bg-base-100/10 blur-3xl"
+          ></div>
           <span
             aria-hidden="true"
-            class="pointer-events-none absolute -bottom-6 right-6 select-none text-7xl font-black tracking-tighter text-base-100/5"
+            class="kp-hero-deco pointer-events-none absolute -bottom-6 right-6 select-none text-7xl font-black tracking-tighter text-base-100/5"
           >
             СКОРОЗВОН
           </span>
@@ -153,11 +155,11 @@ const validityDate = computed(() => {
               <p class="text-sm font-semibold text-ink">
                 Тариф «{{ tariffLabel }}» для {{ Number(builderState.calc.operatorsCount) || 0 }} пользователей
               </p>
-              <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div class="kp-price-grid mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <div
                   v-for="card in periodCards"
                   :key="card.period"
-                  class="relative flex flex-col items-start border bg-base-100 p-4 text-left shadow-sm transition-shadow hover:shadow-md"
+                  class="kp-price-card relative flex flex-col items-start border bg-base-100 p-4 text-left shadow-sm transition-shadow hover:shadow-md"
                   :class="
                     String(builderState.calc.period ?? '') === card.period
                       ? 'border-brand ring-2 ring-brand/30'
@@ -394,6 +396,31 @@ const validityDate = computed(() => {
   * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  /* печать/PDF: шапка компактнее, карточки цен одной ровной сеткой */
+  .kp-hero {
+    padding: 12px 20px;
+  }
+  .kp-hero-deco {
+    display: none !important;
+  }
+  .kp-hero h1 {
+    font-size: 1.35rem;
+  }
+  .kp-price-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .kp-price-card {
+    box-shadow: none !important;
+    padding: 8px !important;
+    break-inside: avoid;
+  }
+  .kp-price-card p {
+    font-size: 0.62rem;
+  }
+  .kp-price-card .text-xl {
+    font-size: 0.95rem;
   }
 }
 </style>
