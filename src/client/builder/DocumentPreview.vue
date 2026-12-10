@@ -293,7 +293,7 @@ const validityDate = computed(() => {
               }}
             </p>
           </div>
-          <div>
+          <div class="kp-about">
             <h2 class="text-base font-bold text-ink">{{ ABOUT_SERVICE.title }}</h2>
             <p v-for="paragraph in ABOUT_SERVICE.paragraphs" :key="paragraph" class="mt-2 text-sm text-ink/75">
               {{ paragraph }}
@@ -442,6 +442,10 @@ const validityDate = computed(() => {
   .kp-price-card p {
     margin-top: 2px !important;
     margin-bottom: 2px !important;
+  }
+  /* блок «о сервисе» с карточками преимуществ не рвётся между страницами */
+  .kp-about {
+    break-inside: avoid;
   }
   .kp-price-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
