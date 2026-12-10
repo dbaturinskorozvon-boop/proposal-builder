@@ -1,13 +1,22 @@
-// Стенд печати КП: рендер живого конструктора в print-media и численная проверка вёрстки.
-// Запуск (на сервере, в контейнере с playwright):
-//   docker cp test/print-stand.mjs browser-playwright:/tmp/e2e/ && \
-//   docker exec browser-playwright sh -c 'cd /tmp/e2e && KP_BASE_URL=http://176.53.245.238:8180 node print-stand.mjs'
-// Артефакты: /tmp/kp-print.pdf, /tmp/kp-print-top.png, /tmp/kp-print-bottom.png (внутри контейнера).
+// Стенд печати КП: рендер конструктора в print-media и численная проверка вёрстки документа.
+// Запуск: test/print-stand.sh — сам поднимает тестовый экземпляр на /tmp (боевую не трогает),
+// логинится сид-учёткой из INITIAL_ACCESS.txt и гоняет Chromium в контейнере browser-playwright.
+// Артефакты прогона (внутри контейнера): /tmp/kp-print.pdf, /tmp/kp-print-top.png, /tmp/kp-print-bottom.png.
 import { chromium } from "@playwright/test";
 
-const base = process.env.KP_BASE_URL || "http://176.53.245.238:8180";
-const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
-const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+const base = process.env.KP_BASE_URL || "http://176.53.245.238:18082";
+const email = process.env.KP_ADMIN_EMAIL;
+const pass = process.env.KP_ADMIN_PASS;
+
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || "/usr/bin/chromium" });
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const page = await context.newPage();
+
+if (email && pass) {
+  const r = await page.request.post(`${base}/api/login`, { data: { email, password: pass } });
+  if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
+}
+
 await page.goto(`${base}/`, { waitUntil: "networkidle" });
 await page.waitForSelector(".kp-hero", { timeout: 20000 });
 await page.emulateMedia({ media: "print" });
@@ -26,20 +35,19 @@ const metrics = await page.evaluate(() => {
     const fr = foot ? foot.getBoundingClientRect() : null;
     const br = badge ? badge.getBoundingClientRect() : null;
     const tr = title ? title.getBoundingClientRect() : null;
-    const hit = br && tr && !(br.right <= tr.left || br.left >= tr.right || br.bottom <= tr.top || br.top >= tr.bottom);
-    return { footOverflowPx: fr ? Math.round(fr.right - cr.right) : 0, badgeOnTitle: !!hit };
+    const hit =
+      !!br && !!tr && !(br.right <= tr.left || br.left >= tr.right || br.bottom <= tr.top || br.top >= tr.bottom);
+    return { footOverflowPx: fr ? Math.round(fr.right - cr.right) : 0, badgeOnTitle: hit };
   });
   const body = document.querySelector(".kp-doc-body");
+  const hero = document.querySelector(".kp-hero");
   return JSON.stringify({
     cols,
     heights: rects.map((r) => Math.round(r.height)),
     tops: rects.map((r) => Math.round(r.y)),
     per,
     bodyPadTop: body ? getComputedStyle(body).paddingTop : "",
-    heroH: Math.round(
-      (document.querySelector(".kp-hero") || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect()
-        .height,
-    ),
+    heroH: hero ? Math.round(hero.getBoundingClientRect().height) : 0,
   });
 });
 console.log("METRICS " + metrics);
