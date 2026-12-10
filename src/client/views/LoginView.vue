@@ -47,7 +47,7 @@ const submit = async (): Promise<void> => {
           placeholder="name@skorozvon.ru"
           @focusout="email = normalizeEmail(email)"
         />
-        <KpInput v-model="password" label="Пароль" type="password" />
+        <KpInput v-model="password" label="Пароль" type="password" reveal />
       </div>
       <p v-if="error" role="alert" class="mt-4 text-sm text-error">{{ error }}</p>
       <KpButton type="submit" :disabled="busy" class="mt-6 w-full">Войти</KpButton>

@@ -40,8 +40,8 @@ const submit = async (): Promise<void> => {
       <h1 class="mt-3 text-xl font-semibold text-ink">Смена пароля</h1>
       <p class="mt-2 text-sm text-ink/70">Вы вошли с первичным паролем — задайте свой, сессии обновятся.</p>
       <div class="mt-6 space-y-4">
-        <KpInput v-model="current" label="Текущий пароль" type="password" />
-        <KpInput v-model="next" label="Новый пароль" type="password" />
+        <KpInput v-model="current" label="Текущий пароль" type="password" reveal />
+        <KpInput v-model="next" label="Новый пароль" type="password" reveal />
       </div>
       <p v-if="error" role="alert" class="mt-4 text-sm text-error">{{ error }}</p>
       <KpButton type="submit" :disabled="busy">Сменить пароль</KpButton>
